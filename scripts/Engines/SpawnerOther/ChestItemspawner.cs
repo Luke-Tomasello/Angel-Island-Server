@@ -21,6 +21,11 @@
 
 /* Scripts\Engines\Spawner\ChestItemspawner.cs
  * CHANGELOG
+ *  11/27/2026, Adam (Spawner definitions)
+ *     - Carry custom chest spawn items with the spawner as a portable loot definition.
+ *     - Upgrade legacy loot pack references when loading and persist only the definition.
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized entity references through the active reader.
  *  7/15/2024, Adam
  *      Complete rewrite:
  *      1. Obsolete ChestLootPackSpawner. ChestItemspawner now supports loot packs
@@ -78,6 +83,8 @@ namespace Server.Items
                 : new ArrayList();
 
             copy.m_MyItems = new ArrayList();
+            copy.m_LootDefinition = m_LootDefinition;
+            copy.m_DefinitionItemCount = m_DefinitionItemCount;
 
             return base.Dupe(copy, amount);
         }
@@ -123,44 +130,35 @@ namespace Server.Items
         }
 
         #region Loot Pack
-        private Container m_LootPack;
-        [CopyableAttribute(CopyType.DoNotRelink)]
-        [CommandProperty(AccessLevel.GameMaster)]
-        public Container? LootPack
+        private const int DefinitionSaveVersion = 8;
+        internal Container? LegacyLootPack { get; set; }
+        private SpawnObjectDefinition? m_LootDefinition;
+        private int m_DefinitionItemCount;
+
+        internal SpawnObjectDefinition? GetLootDefinition() => m_LootDefinition;
+
+        internal void CaptureLootDefinition(IEntity source)
         {
-            get { return m_LootPack; }
-            set
-            {
-                if (m_LootPack == value)
-                    return;
-
-                if (m_LootPack != null && !m_LootPack.Deleted)
-                {
-                    m_LootPack.SpawnerTempRefCount--;
-
-                    if (CanDeleteTemplate(m_LootPack))
-                        m_LootPack.Delete();
-                }
-
-                if (value != null && value.Parent is Container parent)
-                    parent.RemoveItem(value);
-
-                m_LootPack = value;
-
-                if (m_LootPack != null && !m_LootPack.Deleted)
-                {
-                    m_LootPack.MoveToIntStorage();
-                    m_LootPack.SpawnerTempRefCount++;
-                }
-            }
+            if (source is not Container pack)
+                throw new InvalidOperationException("Select a container as the chest spawner loot pack.");
+            SpawnObjectDefinition definition = SpawnObjectDefinition.Capture(pack);
+            using (definition.Create()) { }
+            InstallLootDefinition(definition, pack.PeekItems.Count);
         }
-        private bool CanDeleteTemplate(IEntity o)
+
+        internal void InstallLootDefinition(SpawnObjectDefinition definition, int count)
         {
-            if (o is Mobile m && m.SpawnerTempRefCount == 0) { return true; }
-            else if (o is Item i && i.SpawnerTempRefCount == 0) { return true; }
-            return false;
+            m_LootDefinition = definition;
+            m_DefinitionItemCount = count;
+            InvalidateProperties();
         }
-        //[CommandProperty(AccessLevel.GameMaster)]
+
+        internal void ClearLootDefinition()
+        {
+            m_LootDefinition = null;
+            m_DefinitionItemCount = 0;
+            InvalidateProperties();
+        }
         #endregion Loot Pack
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -622,20 +620,24 @@ namespace Server.Items
                 }
             }
 
-            if (m_LootPack != null && !m_LootPack.Deleted && m_LootPack.Items != null && m_LootPack.Items.Count > 0)
+            using SpawnObjectDefinition.Instance? instance = m_LootDefinition?.Create();
+            Container? pack = instance?.Root as Container;
+            if (pack is { Deleted: false } && pack.PeekItems.Count > 0)
             {
-                List<Item> list = new List<Item>();
-                foreach (Item item in m_LootPack.Items)
-                    list.Add((Item)item);
+                Item[] contents = pack.PeekItems.ToArray();
+                foreach (Item item in contents)
+                    pack.RemoveItem(item);
 
-                foreach (Item item in list)
-                    m_LootPack.RemoveItem(item);
-
-                foreach (Item item in list)
-                    ItemCache.Add(new KeyValuePair<Item, int>(Utility.Dupe(item), DisplayID(item)));
-
-                foreach (Item item in list)
-                    m_LootPack.AddItem(item);
+                try
+                {
+                    foreach (Item item in contents)
+                        ItemCache.Add(new KeyValuePair<Item, int>(Utility.Dupe(item), DisplayID(item)));
+                }
+                finally
+                {
+                    foreach (Item item in contents)
+                        pack.AddItem(item);
+                }
             }
 
             if (m_RandomItem)
@@ -647,8 +649,7 @@ namespace Server.Items
             if (m_MyItemNames != null)
                 total += m_MyItemNames.Count;
 
-            if (m_LootPack != null && m_LootPack.Items != null)
-                total += m_LootPack.Items.Count;
+            total += m_DefinitionItemCount;
 
             return total;
         }
@@ -792,25 +793,21 @@ namespace Server.Items
             if (m_Timer != null)
                 m_Timer.Stop();
 
-            if (this.LootPack != null && this.LootPack.Deleted == false)
-            {
-                m_LootPack.SpawnerTempRefCount--;
-                if (CanDeleteTemplate(m_LootPack))
-                    this.LootPack.Delete();
-            }
         }
 
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
 
-            writer.Write((int)6); // version 
+            writer.Write(DefinitionSaveVersion);
+            writer.Write(m_LootDefinition?.Text);
+            if (m_LootDefinition != null)
+                writer.WriteEncodedInt(m_DefinitionItemCount);
 
             // version 6 - added container list
             for (int ix = 0; ix < ContainerList.Count; ix++)
                 // we write the nulls too. May want to optimize this
                 writer.Write(ContainerList[ix]);
-            writer.Write(m_LootPack);
             writer.Write(m_Select);
             //writer.Write(m_LootPackChance);
 
@@ -859,11 +856,18 @@ namespace Server.Items
 
             switch (version)
             {
+                case DefinitionSaveVersion:
+                case 7:
+                    m_LootDefinition = SpawnObjectDefinition.Read(reader.ReadString(), mobile: false);
+                    if (m_LootDefinition != null)
+                        m_DefinitionItemCount = reader.ReadEncodedInt();
+                    goto case 6;
                 case 6:
                     {   // read back the list - may contain nulls
                         for (int ix = 0; ix < ContainerList.Count; ix++)
                             ContainerList[ix] = reader.ReadItem() as Container;
-                        m_LootPack = reader.ReadItem() as Container;
+                        if (version < DefinitionSaveVersion)
+                            LegacyLootPack = reader.ReadItem() as Container;
                         m_Select = reader.ReadUShort();
                         //m_LootPackChance = reader.ReadDouble();
                         goto case 5;
@@ -925,10 +929,10 @@ namespace Server.Items
                                 int result = 0;
                                 if (SpawnerType.GetType(typeName) == null)
                                     if (Utility.StringToInt(typeName, ref result))
-                                        if (World.FindItem(result) is Container)
+                                        if (reader.ResolveEntity(result) is Container pack)
                                         {
-                                            System.Diagnostics.Debug.Assert(m_LootPack == null);
-                                            m_LootPack = World.FindItem(result) as Container;
+                                            System.Diagnostics.Debug.Assert(LegacyLootPack == null);
+                                            LegacyLootPack = pack;
                                             continue;
                                         }
                             }
@@ -952,7 +956,7 @@ namespace Server.Items
 
                         for (int i = 0; i < count; ++i)
                         {
-                            IEntity? e = World.FindEntity(reader.ReadInt());
+                            IEntity? e = reader.ReadEntity();
 
                             if (e != null)
                                 m_MyItems.Add(e);

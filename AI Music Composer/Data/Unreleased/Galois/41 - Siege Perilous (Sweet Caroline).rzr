@@ -1,0 +1,214 @@
+# Song: Siege Perilous (Sweet Caroline)
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +943 -e -b .24 -cs .08 +306 -e -dh .36 +328 .35 +306 -e -b .24 -cs .08' 
+say '[play +943 -e -dh .24 -cs .08 +306 -e -b .36 +943 -e -dh .24 -cs .08 +306 -e -b .24 +328 .08' 
+say '[play +943 -e -b -dh .23 -cs -eh .07 +306 -e -dh -fsh .36 +328 .35 +306 -e -b -dh .23 -cs -eh .07' 
+say '[play +943 -e -dh -fsh .23 -cs -eh .07 +306 -e -b -dh .35 +943 -e -dh -fsh .23 -cs -eh .07 +306 -e -b -dh .23 +328 .08' 
+say '[play +943 -e -dh -fsh .23 -eh -gsh .07 +306 -e -fsh -ah .36 +328 .35 +306 -e -dh -fsh .23 -eh -gsh .07' 
+say '[play +943 -e fs a .33 +306 -a .34 +328 -e e gs .33 +306 -e .34' 
+say '[play +943 -e a cs .33 +306 -e -b .34 +328 -e gs b .33 +306 -e -b .23 +328 .08' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -e cs .24 dh .08 +306 -e eh .25 eh .08' 
+say '[play +943 -a .34 +306 -e .34 +328 -a .34 +306 -e .25 +328 .08' 
+say '[play +943 -d -fs d .33 +306 -d -fs d .33 +328 -d b .24 cs .08 +306 -d .16 dh .19' 
+say '[play +943 -d dh .34 +306 -d dh .18 cs .16 +328 -d .15 b .17 +306 -d .25 +328 .08' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -a a .23 b .1 +306 -a .1 cs .23' 
+say '[play +943 -a e cs .33 +306 -e .34 +328 -a cs .23 b .1 +306 -e .1 a .23' 
+say '[play +943 -e e -eh .33 +306 -fs .35 +328 -gs .35 +306 -e .35' 
+say '[play +943 -b .35 +306 -a .35 +328 -gs .35 +306 -e .25 +328 .08' 
+wait 11100
+say '♪ When it began,' 
+wait 3000
+say '♪ It was just an idea;' 
+wait 3200
+say '♪ Now that we're here' 
+wait 1700
+say '♪ It's going strong!' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -e cs .24 dh .08 +306 -e eh .25 eh .08' 
+say '[play +943 -a .34 +306 -e .34 +328 -a .34 +306 -e .25 +328 .08' 
+say '[play +943 -d -fs d .33 +306 -d -fs d .33 +328 -d b .24 cs .08 +306 -d .16 dh .19' 
+say '[play +943 -d dh .34 +306 -d dh .25 dh .08 +328 -d .25 b .08 +306 -d .25 +328 .08' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -a a .23 b .1 +306 -a .1 cs .23' 
+say '[play +943 -a e cs .33 +306 -e .34 +328 -a cs .23 b .1 +306 -e .1 a .23' 
+say '[play +943 -e e b .33 +306 -e cs .34 +328 -e b .34 +306 -e a .34' 
+say '[play +943 -e e gs .33 +306 -e d fs .33 +328 -e csl e .33 +306 -e -b d .23 +328 .08' 
+wait 4500
+say '♪ Was in the spring,' 
+wait 3000
+say '♪ Now Spring's become the summer,' 
+wait 3200
+say '♪ I am so glad' 
+wait 1500
+say '♪ You've come along!' 
+say '[play +943 -a csl e .33 +306 -e .35 +328 -a +e .34 +306 -e .35' 
+say '[play +943 -cs .35 +306 -e .35 +328 -a .35 +306 -e .26 +306 .08' 
+say '[play +943 -fs csl fs .33 +306 -fs .07 +gs .18 +fs .08 +328 -a .08 +fs .24 +306 -fs .35' 
+say '[play +943 fs .35 +306 csl .35 +328 -a .35 +306 -fs .26 +306 .08' 
+say '[play +943 -e -gs -b .33 +306 -gs .07 +gs .18 +gs .08 +328 -b .08 +gs .24 +306 -gs +fs .12 +e .2' 
+say '[play +943 -gsh .35 +306 -eh .35 +328 -b .35 +306 -gs .26 +306 .08' 
+say '[play +943 -d -a -fsh .33 +306 -a .07 +a .18 +a .08 +328 -dh .08 +a .24 +306 -a .35' 
+say '[play +943 -dh .35 +306 -cs e .34 +328 -b fs +a .33 +306 -a fs +b .26 +306 .08' 
+say '[play +943 -e gs +b .33 +306 -e -b e .33 +328 -gs e gs .33 +306 -a fs a .26 +306 .08' 
+say '[play +943 -b gs b .21 +296 .05 +295 .04 +934 -e e gs .07 +935 .1 +943 .1' 
+say '[play +934 -e fs a .07 +935 .1 +943 .1 +934 -e gs b .07 +935 .1 +943 .1' 
+wait 4200
+say '♪ Swords,' 
+wait 2900
+say '♪ Crossing swords,' 
+wait 3100
+say '♪ Casting spells' 
+wait 3100
+say '♪ Flashing steel,' 
+wait 1700
+say '♪ Banking loot!' 
+say '[play +328 -a +a +cs .33 +306 -csl e .34 +328 -csl -a +e .33 +306 -csl -a +fs .24 +306 -a +csl +fs .06' 
+say '[play +943 -d .35 +306 -d -fs .34 +328 -d a dh .34 +306 -d a cs .34' 
+say '[play +943 -d -a fs .33 +306 -d -fs .34 +328 -d +fs .17 fs +dh .16 +306 -d -fs .17 fs +dh .16' 
+say '[play +943 -d .17 a +cs .16 +306 -d -fs .34 +328 -d fs +b .34 +306 -d fs +a .34' 
+say '[play +943 -e -b +e .34 +306 -e gs b .17 -bh .16 +328 -e -gs .34 +306 -fs gs b .17 -bh .16' 
+say '[play +943 -gs -b .34 +306 -e gs b .17 -bh .16 +328 -e fs a .34 +306 -e gs b .34' 
+wait 4000
+say '♪ SIEGE' 
+wait 800
+say '♪ PERILOUS' 
+wait 3000
+say '♪ Good times never' 
+wait 1800
+say '♪ Seemed so good!' 
+say '[play +943 -a +a +cs .33 +306 -csl e .34 +328 -csl -a +e .33 +306 -csl -a +fs .24 +306 -a +csl +fs .06' 
+say '[play +943 -d .35 +306 -d -fs .34 +328 -d a dh .34 +306 -d a cs .34' 
+say '[play +943 -d -a fs .33 +306 -d -fs .34 +328 -d +fs .17 fs +dh .16 +306 -d -fs .17 fs +dh .16' 
+say '[play +943 -d .17 a +cs .16 +306 -d -fs .34 +328 -d fs +b .34 +306 -d fs +a .34' 
+say '[play +943 -e gs +b .34 +306 -gs -b .34 +328 -d fs a .34 +306 -fs -a .34' 
+say '[play +943 -e e gs .34 +306 -e -gs .34 +328 -b d fs .34 +306 -d -fs .34' 
+wait 3700
+say '♪ In' 
+wait 800
+say '♪ Covetous,' 
+wait 2900
+say '♪ Taking risks' 
+wait 1200
+say '♪ I never should...' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -e cs .24 dh .08 +306 -e eh .25 eh .08' 
+say '[play +943 -a .34 +306 -e .34 +328 -a .34 +306 -e .25 +328 .08' 
+say '[play +943 -d -fs d .33 +306 -d -fs d .33 +328 -d b .24 cs .08 +306 -d .16 dh .19' 
+say '[play +943 -d dh .34 +306 -d dh .18 cs .16 +328 -d .15 b .17 +306 -d .25 +328 .08' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -a a .23 b .1 +306 -a .1 cs .23' 
+say '[play +943 -a e cs .33 +306 -e .34 +328 -a cs .23 b .1 +306 -e .1 a .23' 
+say '[play +943 -e e -eh .33 +306 -fs .35 +328 -gs .35 +306 -e .35' 
+say '[play +943 -b .35 +306 -a .35 +328 -gs .35 +306 -e .25 +328 .08' 
+wait 4900
+say '♪ By Britain Bank,' 
+wait 3000
+say '♪ Chattin' with all the locals,' 
+wait 3200
+say '♪ Shout at the bard' 
+wait 1700
+say '♪ Strike up a tune!' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -e cs .24 dh .08 +306 -e eh .25 eh .08' 
+say '[play +943 -a .34 +306 -e .35 +328 -a .34 +306 -e .25 +328 .08' 
+say '[play +943 -d -fs d .33 +306 -d -fs d .33 +328 -d b .24 cs .08 +306 -d .16 dh .19' 
+say '[play +943 -d dh .34 +306 -d dh .25 dh .08 +328 -d .25 b .08 +306 -d .25 +328 .08' 
+say '[play +943 -a csl .34 +306 -a csl .34 +328 -a a .23 b .1 +306 -a .1 cs .23' 
+say '[play +943 -a e cs .33 +306 -e .34 +328 -a cs .23 b .1 +306 -e .1 a .23' 
+say '[play +943 -e e b .33 +306 -e cs .34 +328 -e b .34 +306 -e a .34' 
+say '[play +943 -e e gs .33 +306 -e d fs .33 +328 -e csl e .33 +306 -e -b d .23 +328 .08' 
+wait 4100
+say '♪ Go venture forth!' 
+wait 3000
+say '♪ To win fame and fortune,' 
+wait 3200
+say '♪ Watch out for reds,' 
+wait 1700
+say '♪ Mark me a rune!' 
+say '[play +943 -a csl e .33 +306 -e .35 +328 -a +e .34 +306 -e .35' 
+say '[play +943 -cs .35 +306 -e .35 +328 -a .35 +306 -e .26 +306 .08' 
+say '[play +943 -fs csl fs .33 +306 -fs .07 +gs .18 +fs .08 +328 -a .08 +fs .24 +306 -fs .35' 
+say '[play +943 fs .35 +306 csl .35 +328 -a .35 +306 -fs .26 +306 .08' 
+say '[play +943 -e -gs -b .33 +306 -gs .07 +gs .18 +gs .08 +328 -b .08 +gs .24 +306 -gs +fs .12 +e .2' 
+say '[play +943 -gsh .35 +306 -eh .35 +328 -b .35 +306 -gs .26 +306 .08' 
+say '[play +943 -d -a -fsh .33 +306 -a .07 +a .18 +a .08 +328 -dh .08 +a .24 +306 -a .35' 
+say '[play +943 -dh .35 +306 -cs e .34 +328 -b fs +a .33 +306 -a fs +b .26 +306 .08' 
+say '[play +943 -e gs +b .33 +306 -e -b e .33 +328 -gs e gs .33 +306 -a fs a .26 +306 .08' 
+say '[play +943 -b gs b .21 +296 .05 +295 .04 +934 -e e gs .07 +935 .1 +943 .1' 
+say '[play +934 -e fs a .07 +935 .1 +943 .1 +934 -e gs b .07 +935 .1 +943 .1' 
+wait 4400
+say '♪ Swords,' 
+wait 3000
+say '♪ Crossing swords,' 
+wait 3200
+say '♪ Casting spells' 
+wait 3200
+say '♪ Flashing steel,' 
+wait 1800
+say '♪ Banking loot!' 
+say '[play +328 -a +a +cs .33 +306 -csl e .34 +328 -csl -a +e .33 +306 -csl -a +fs .24 +306 -a +csl +fs .06' 
+say '[play +943 -d .35 +306 -d -fs .34 +328 -d a dh .34 +306 -d a cs .34' 
+say '[play +943 -d -a fs .33 +306 -d -fs .34 +328 -d +fs .17 fs +dh .16 +306 -d -fs .17 fs +dh .16' 
+say '[play +943 -d .17 a +cs .16 +306 -d -fs .34 +328 -d fs +b .34 +306 -d fs +a .34' 
+say '[play +943 -e -b +e .34 +306 -e gs b .17 -bh .16 +328 -e -gs .34 +306 -fs gs b .17 -bh .16' 
+say '[play +943 -gs -b .34 +306 -e gs b .17 -bh .16 +328 -e fs a .34 +306 -e gs b .34' 
+wait 3600
+say '♪ SIEGE' 
+wait 800
+say '♪ PERILOUS' 
+wait 3000
+say '♪ Good times never' 
+wait 1800
+say '♪ Seemed so good!' 
+say '[play +943 -a +a +cs .33 +306 -csl e .34 +328 -csl -a +e .33 +306 -csl -a +fs .24 +306 -a +csl +fs .06' 
+say '[play +943 -d .35 +306 -d -fs .34 +328 -d a dh .34 +306 -d a cs .34' 
+say '[play +943 -d -a fs .33 +306 -d -fs .34 +328 -d +fs .17 fs +dh .16 +306 -d -fs .17 fs +dh .16' 
+say '[play +943 -d .17 a +cs .16 +306 -d -fs .34 +328 -d fs +b .34 +306 -d fs +a .34' 
+say '[play +943 -e gs +b .34 +306 -gs -b .34 +328 -d fs a .34 +306 -fs -a .34' 
+say '[play +943 -e e gs .34 +306 -e -gs .34 +328 -b d fs .34 +306 -d -fs .34' 
+wait 3600
+say '♪ In' 
+wait 800
+say '♪ Covetous,' 
+wait 3000
+say '♪ Taking risks' 
+wait 1200
+say '♪ I never should...' 
+say '[play +943 -e -b .24 -cs .08 +306 -e -dh .36 +328 .35 +306 -e -b .24 -cs .08' 
+say '[play +943 -e -dh .24 -cs .08 +306 -e -b .36 +943 -e -dh .24 -cs .08 +306 -e -b .24 +328 .08' 
+say '[play +943 -e -b -dh .23 -cs -eh .07 +306 -e -dh -fsh .36 +328 .35 +306 -e -b -dh .23 -cs -eh .07' 
+say '[play +943 -e -dh -fsh .23 -cs -eh .07 +306 -e -b -dh .35 +943 -e -dh -fsh .23 -cs -eh .07 +306 -e -b -dh .23 +328 .08' 
+say '[play +943 -e -dh -fsh .23 -eh -gsh .07 +306 -e -fsh -ah .36 +328 .35 +306 -e -dh -fsh .23 -eh -gsh .07' 
+say '[play +943 -e fs a .33 +306 -a .34 +328 -e e gs .33 +306 -e eh .34' 
+say '[play +943 -e cs eh .33 +306 -e -b eh .33 +328 -e gs b eh .19 +295 .05 +943 .04 +934 -e -b eh .07 +935 .1 +943 .1' 
+say '[play +328 -a +a +cs .33 +306 -csl e .34 +328 -csl -a +e .33 +306 -csl -a +fs .24 +306 -a +csl +fs .06' 
+say '[play +943 -d .35 +306 -d -fs .34 +328 -d a dh .34 +306 -d a cs .34' 
+say '[play +943 -d -a fs .33 +306 -d -fs .34 +328 -d +fs .17 fs +dh .16 +306 -d -fs .17 fs +dh .16' 
+say '[play +943 -d .17 a +cs .16 +306 -d -fs .34 +328 -d fs +b .34 +306 -d fs +a .34' 
+say '[play +943 -e -b +e .34 +306 -e gs b .17 -bh .16 +328 -e -gs .34 +306 -fs gs b .17 -bh .16' 
+say '[play +943 -gs -b .34 +306 -e gs b .17 -bh .16 +328 -e fs a .34 +306 -e gs b .34' 
+wait 15200
+say '♪ SIEGE' 
+wait 700
+say '♪ PERILOUS' 
+wait 3000
+say '♪ Good times never' 
+wait 1800
+say '♪ Seemed so good!' 
+say '[play +943 -a +a +cs .33 +306 -csl e .34 +328 -csl -a +e .33 +306 -csl -a +fs .24 +306 -a +csl +fs .06' 
+say '[play +943 -d .35 +306 -d -fs .34 +328 -d a dh .34 +306 -d a cs .34' 
+say '[play +943 -d -a fs .33 +306 -d -fs .34 +328 -d +fs .17 fs +dh .16 +306 -d -fs .17 fs +dh .16' 
+say '[play +943 -d .17 a +cs .16 +306 -d -fs .34 +328 -d fs +b .34 +306 -d fs +a .34' 
+say '[play +943 -e -b +gs .34 +306 -gs -b .34 +328 -d fs a .34 +306 -fs -a .34' 
+say '[play +943 -e e gs .36 +306 -e -gs .38 +328 -b d fs .42 +306 -d -fs .5' 
+say '[play +943 -a .02 csl .03 e .04 a .05 cs .07 ah' 
+wait 3700
+say '♪ In' 
+wait 800
+say '♪ Covetous,' 
+wait 3000
+say '♪ Taking risks' 
+wait 1200
+say '♪ I never should...' 

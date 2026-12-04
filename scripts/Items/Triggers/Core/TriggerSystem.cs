@@ -21,6 +21,8 @@
 
 /* Items/Triggers/Core/TriggerSystem.cs
  * CHANGELOG:
+ *  11/25/2026, Adam (FreezeDry retirement)
+ *      Suppress triggers while FreezeDryPackage stages a backup or converts a legacy capture.
  *  3/13/2024, Adam (spawner.OnTick(external: true))
  *      When triggering an event spawner, we need to inform the spawner this request came 'externally' so that the spawner won't clean up the spawn
  *          on restart if the event has ended.
@@ -128,7 +130,7 @@ namespace Server.Items.Triggers
             if (!result && (item is ITrigger) && (Core.Debug || Core.RuleSets.TestCenterRules()))
                 item.SendMessageNearby(string.Format("(Trigger was blocked because of EventSchedule for event {0})", (item as ITrigger).Event));
 
-            return result && !FDFile.FDBackupInProgress;
+            return result && !FreezeDryPackage.FDBackupInProgress;
         }
         private static bool CheckEventInternal(Item item)
         {

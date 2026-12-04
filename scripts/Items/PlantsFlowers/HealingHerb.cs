@@ -21,6 +21,8 @@
 
 /* Scripts/Items/FlowersPlants/HealingHerb.cs
  *	ChangeLog:
+ *	11/28/2026, Adam
+ *	    Duplicate healing herbs with their original stack art table.
  *	3/21/2024, Adam
  *	    Updated to be derived from StackableItem
  *	3/18/2024, Adam
@@ -39,6 +41,13 @@ namespace Server.Items
         {
 
         }
+
+        private HealingHerb(int[] graphics)
+            : base("a healing herb", graphics)
+        {
+        }
+
+        protected override StackableItem CreateStackableCopy(int[] graphics) => new HealingHerb(graphics);
 
         public HealingHerb(Serial serial)
             : base(serial)

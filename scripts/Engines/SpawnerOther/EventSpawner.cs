@@ -1,5 +1,8 @@
 ﻿/* scripts\Engines\SpawnerOther\EventSpawner.cs
  * ChangeLog
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Copy the exact event schedule into the new spawner or gate.
+ *      Apply the FreezeDry event window and clean up spawned objects when the installation is archived.
  *  11/8/26, Adam (shard time)
  *      Changelog added. OffsetFromUTC marked obsolete; EventTimeZone added (an event's own time zone for typing and showing its times: see Event.cs).
  *  10/17/21, Adam (EventSpawner)
@@ -18,6 +21,20 @@ namespace Server.Mobiles
     public class EventSpawner : Spawner
     {
         private Event m_event;
+
+        internal void SetFreezeDrySchedule(DateTime now, bool active, bool archived)
+        {
+            m_event.SetFreezeDrySchedule(now, active);
+
+            // Timer expiry normally leaves externally triggered spawns running in the world.
+            if (archived && GetFlag(SpawnerAttribs.External))
+                Timer.DelayCall(() =>
+                {
+                    if (!Deleted && IsIntMapStorage && Map == Map.Internal)
+                        RemoveObjects();
+                });
+        }
+
         #region Event Properties
         [CommandProperty(AccessLevel.GameMaster)]
         public bool TimerRunning
@@ -30,6 +47,7 @@ namespace Server.Mobiles
             get { return m_event.EventRunning; }
         }
         [CommandProperty(AccessLevel.GameMaster)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public string EventStart
         {
             get { return m_event.EventStart; }
@@ -39,6 +57,7 @@ namespace Server.Mobiles
             }
         }
         [CommandProperty(AccessLevel.GameMaster)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public string EventEnd
         {
             get { return m_event.EventEnd; }
@@ -59,12 +78,14 @@ namespace Server.Mobiles
             }
         }
         [CommandProperty(AccessLevel.Seer)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public string EventTimeZone
         {
             get { return m_event.EventTimeZone; }
             set { m_event.EventTimeZone = value; InvalidateProperties(); }
         }
         [CommandProperty(AccessLevel.Seer)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public TimeSpan Countdown
         {
             get { return m_event.Countdown; }
@@ -75,6 +96,7 @@ namespace Server.Mobiles
             }
         }
         [CommandProperty(AccessLevel.Seer)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public TimeSpan Duration
         {
             get { return m_event.Duration; }
@@ -100,6 +122,7 @@ namespace Server.Mobiles
             { return m_event.Timezone; }
         }
         [CommandProperty(AccessLevel.GameMaster)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public bool EventDebug
         {
             get { return m_event.EventDebug; }
@@ -136,6 +159,15 @@ namespace Server.Mobiles
             }
         }
         #endregion hidden properties
+        public override Item Dupe(int amount)
+        {
+            if (base.Dupe(amount) is not EventSpawner copy)
+                return null;
+
+            m_event.CopyScheduleTo(copy.m_event);
+            return copy;
+        }
+
         [Constructable]
         public EventSpawner()
             : base()

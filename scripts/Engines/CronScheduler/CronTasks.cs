@@ -21,6 +21,19 @@
 
 /* Scripts\Engines\CronScheduler\CronTasks.cs
  * CHANGELOG:
+ *  11/23/2026, Adam (inmate parole kick defers to AIParoleExit.CheckParole; synchronous sweep; honest tally)
+ *      The inmate-management parole kick hand-rolled its own release test (no counts, no murders, minimum sentence
+ *      served) instead of asking the parole exit's own authority, AIParoleExit.CheckParole -- the same test the
+ *      parole-office teleporter uses. When the parole checks were centralized into CheckParole, it gained two holds
+ *      the cron never inherited: an IP/concurrent limit (a second account still logged in from this address) and a
+ *      Tor exit node. So a concurrent-login inmate (sent to prison with no sentence by design, released only once
+ *      their other account logs out) was wrongly paroled a few minutes later with "the staff no longer wish to feed
+ *      you." The cron now defers to CheckParole, so cron and teleporter agree; CheckParole re-evaluates the IP limit
+ *      live, so a connected inmate is freed the moment the conflict clears, no relog needed.
+ *      Also folded the deferred per-inmate Tick back into the Worker: the online inmate population is tiny, so there
+ *      was no load to spread over a timer (unlike the bulk-cleanup jobs, which defer a Delete() over a window). The
+ *      work is now done inline in ProcessInmate, which fixed the long-dead "N inmates touched" console tally -- it
+ *      was always 0, because the count was printed before the deferred Tick ever ran and nothing incremented it.
  *  11/22/2026, Adam (no autosave during a maintenance)
  *      The automatic save doesn't run while a maintenance is scheduled (Maintenance.Scheduled): the maintenance makes
  *      its own final save. Maintenance turned saves off for its countdown, which made AutoSave.SavesEnabled mean two
@@ -2683,18 +2696,17 @@ namespace Server.Engines.CronScheduler
                     {
                         iChecked++;
 
-                        // leave staff alone
-                        // 6/22/2021, adam: Commenting thisout since staff (me) uses regular characters to test the system.
-                        //Server.Accounting.Account acct = compState.Mobile.Account as Server.Accounting.Account;
-                        //if (acct.GetAccessLevel() > AccessLevel.Player)
-                        //continue;
-
-                        // leave staff alone
+                        // Judge by the character's own access level, not the account's: staff test the prison with
+                        //  ordinary Player characters, so a Player character is an inmate candidate even on a staff account.
                         PlayerMobile? pm = compState.Mobile as PlayerMobile;
                         if (pm == null || pm.AccessLevel != AccessLevel.Player)
                             continue;
 
-                        Timer.DelayCall(TimeSpan.FromSeconds(Utility.RandomDouble(.75, 1.5)), new TimerStateCallback(Tick), new object?[] { pm, null });
+                        // The online inmate population is tiny, so there is nothing to spread over a timer (unlike the
+                        //  bulk-cleanup jobs, which defer a Delete() over a window): decide and act inline, and count the
+                        //  inmates we actually touch so the summary below is honest.
+                        if (ProcessInmate(pm))
+                            InmatesTouched++;
                     }
                 }
             }
@@ -2708,79 +2720,82 @@ namespace Server.Engines.CronScheduler
             return iChecked;
         }
 
-        private void Tick(object state)
+        /// <summary>
+        /// Review one connected inmate inline (the online inmate population is small, so there is nothing to spread over
+        /// timers). Returns true if we acted on them -- paroled, or jailed a misplaced inmate flag -- so the caller's tally
+        /// is honest. Each inmate is isolated in its own try/catch: a fault on one is logged and never aborts the sweep.
+        /// </summary>
+        private bool ProcessInmate(PlayerMobile pm)
         {
-            object[] aState = (object[])state;
-            PlayerMobile? pm = aState[0] as PlayerMobile;
             try
             {
-                // look for inmates
                 if (pm.PrisonInmate == true)
-                {   // if they are already in jail, that's good enough
+                {   // an inmate
                     if (pm.Region.Name == "Jail")
-                        return;
+                        return false;   // already in a jail: that's good enough, nothing to do
 
-                    // if they are on Angel Island, make sure they have a reason to be there
                     if (pm.Region != null && pm.Region.IsPrisonRules)
-                    {
-                        if (pm.ShortTermCriminalCounts == 0 && pm.ShortTermMurders == 0 && DateTime.UtcNow > pm.MinimumSentence)
-                        {   // kick them from the island, unless a release veto (ConfinementVetoes) refuses it: then they stay,
-                            //  and GameMaster+ staff are told
-                            if (Server.Engines.ConfinementSystem.ConfinementVetoes.RefuseAutomated(pm, pm.Map, "the prison's parole kick"))
-                                return;
+                    {   // in a prison: they need a reason to be there. Defer to the parole exit's own authority
+                        //  (AIParoleExit.CheckParole) -- the same test the parole-office teleporter runs -- so the cron and
+                        //  the teleporter always agree. CheckParole covers what the old hand-rolled test missed: an IP /
+                        //  concurrent limit (a second account still logged in from this address) and a Tor exit node both
+                        //  keep the inmate here, and the IP limit is re-checked live, so a connected inmate leaves the
+                        //  moment it clears.
+                        if (AIParoleExit.CheckParole(pm, afterBoot: false) != AIParoleExit.ParoleDenial.None)
+                            return false;   // still a reason to be here: leave them
 
-                            AIParoleExit pe = new AIParoleExit();
-                            pe.DoTeleport(pm);
-                            pe.Delete();
+                        // a release veto (ConfinementVetoes) can still refuse the automated parole: then they stay, GM+ told
+                        if (Server.Engines.ConfinementSystem.ConfinementVetoes.RefuseAutomated(pm, pm.Map, "the prison's parole kick"))
+                            return false;
 
-                            // tell them what just happened
-                            pm.SendMessage("The Angel Island Prison staff no longer wish to feed you, you must leave now.");
+                        AIParoleExit pe = new AIParoleExit();
+                        pe.DoTeleport(pm);
+                        pe.Delete();
 
-                            // tell staff
-                            Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("Staff message from SYSTEM:"));
-                            Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("{0} had no counts, so was kicked from prison.", pm));
-
-                            // log the fact
-                            LogHelper Logger = new LogHelper("InmateManagement.log", false, true);
-                            Logger.Log(LogType.Mobile, pm, "Kicked from Angel Island Prison because they had no STMs or Criminal Counts.");
-                            Logger.Finish();
-                        }
-
-                    }
-                    else
-                    {   // you cannot be out in the world with your inmate flag set
-                        // the system is automatically jailing this player.
-                        Server.Commands.Jail.JailPlayer jt = new Server.Commands.Jail.JailPlayer(pm, 3, "Caught in the world with inmate flag == true.", false);
-                        jt.GoToJail();
+                        // tell them what just happened
+                        pm.SendMessage("The Angel Island Prison staff no longer wish to feed you, you must leave now.");
 
                         // tell staff
                         Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("Staff message from SYSTEM:"));
-                        Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("{0} was sent to jail. (inmate flag set, but player not in prison.)", pm));
+                        Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("{0} had no counts, so was kicked from prison.", pm));
 
                         // log the fact
-                        LogHelper Logger = new LogHelper("InmateManagement.log", false, true);
-                        Logger.Log(LogType.Mobile, pm, "Caught in the world with inmate flag == true.");
-                        Logger.Finish();
+                        LogHelper logger = new LogHelper("InmateManagement.log", false, true);
+                        logger.Log(LogType.Mobile, pm, "Kicked from Angel Island Prison because they had no STMs or Criminal Counts.");
+                        logger.Finish();
+                        return true;
                     }
+
+                    // an inmate flag out in the world: the player cannot roam with it set, so jail them
+                    Server.Commands.Jail.JailPlayer jtWorld = new Server.Commands.Jail.JailPlayer(pm, 3, "Caught in the world with inmate flag == true.", false);
+                    jtWorld.GoToJail();
+
+                    // tell staff
+                    Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("Staff message from SYSTEM:"));
+                    Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("{0} was sent to jail. (inmate flag set, but player not in prison.)", pm));
+
+                    // log the fact
+                    LogHelper worldLogger = new LogHelper("InmateManagement.log", false, true);
+                    worldLogger.Log(LogType.Mobile, pm, "Caught in the world with inmate flag == true.");
+                    worldLogger.Finish();
+                    return true;
                 }
-                else
-                {   // visitors can hang out here
-                    if (pm.Region != null && pm.Region.IsPrisonRules && !pm.PrisonVisitor)
-                    {
-                        // you cannot be on Angel Island without your inmate flag set
-                        // the system is automatically jailing this player.
-                        Server.Commands.Jail.JailPlayer jt = new Server.Commands.Jail.JailPlayer(pm, 3, "Caught on Angel Island without inmate flag == true.", false);
-                        jt.GoToJail();
 
-                        // tell staff
-                        Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("Staff message from SYSTEM:"));
-                        Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("{0} was sent to jail. (inmate flag not set, but player in prison.)", pm));
+                // not an inmate: visitors may hang out in a prison, but anyone else inside one is a bug -- jail them
+                if (pm.Region != null && pm.Region.IsPrisonRules && !pm.PrisonVisitor)
+                {
+                    Server.Commands.Jail.JailPlayer jtPrison = new Server.Commands.Jail.JailPlayer(pm, 3, "Caught on Angel Island without inmate flag == true.", false);
+                    jtPrison.GoToJail();
 
-                        // log the fact
-                        LogHelper Logger = new LogHelper("InmateManagement.log", false, true);
-                        Logger.Log(LogType.Mobile, pm, "Caught on Angel Island without inmate flag == true.");
-                        Logger.Finish();
-                    }
+                    // tell staff
+                    Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("Staff message from SYSTEM:"));
+                    Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, string.Format("{0} was sent to jail. (inmate flag not set, but player in prison.)", pm));
+
+                    // log the fact
+                    LogHelper prisonLogger = new LogHelper("InmateManagement.log", false, true);
+                    prisonLogger.Log(LogType.Mobile, pm, "Caught on Angel Island without inmate flag == true.");
+                    prisonLogger.Finish();
+                    return true;
                 }
             }
             catch (Exception e)
@@ -2789,6 +2804,8 @@ namespace Server.Engines.CronScheduler
                 System.Console.WriteLine("Exception Caught in Inmate Management code: " + e.Message);
                 System.Console.WriteLine(e.StackTrace);
             }
+
+            return false;
         }
     }
     #endregion InmateManagement

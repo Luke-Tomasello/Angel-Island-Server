@@ -1,0 +1,41 @@
+# Song: You Are My Sunshine
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play cl .26 f .26 e g .25' 
+say '[play -f cl a .14 -c .09 -f .26 -f cl a .24 -g .26' 
+say '[play -a .16 -f .09 cl a .25 cl gs .14 -c .09 f a .25' 
+say '[play -f -a f .14 cl .09 -f .26 -a f .25 -f .26' 
+say '[play -g .26 -a f .25 -as g .15 -f .09 -c a .25' 
+say '[play -d as .25 g .08 f .08 d .08 -as dh .25 -c .26' 
+say '[play -as -dh .15 -f .09 as dh .25 -f a c .24 e as .25' 
+say '[play -f cl a .14 -c .09 -f .26 -g .26 -a .26' 
+say '[play -as .16 -c .09 -a f .25 -as g .25 -c a .25' 
+say '[play d as .15 -as .09 -g .25 -f as dh .24 -as .26' 
+say '[play -c .16 -f .09 -as f dh .24 e c .14 -c .09 d as .25' 
+say '[play -f cl a .24 -cl .14 g .09 -f -a f .24 -e .26' 
+say '[play -d .16 -f .09 -g .26 -f -a f .24 e g .25' 
+say '[play -f cl a .24 -cl .26 -f a .25 -as d as .24' 
+say '[play -cl e g .14 -d .09 -e cl .25 -cl -as g .24 cl a .25' 
+say '[play -f -a f .24 -cl .26 -d .26 -e .26' 
+say '[play -f .26 cl .26 f .26 e g .25' 
+say '[play -f cl a .14 -c .09 -f .26 -f cl a .24 -g .26' 
+say '[play -a .16 -f .09 cl a .25 cl gs .14 -c .09 f a .25' 
+say '[play -f -a f .14 cl .09 -f .26 -a f .25 -f .26' 
+say '[play -g .26 -a f .25 -as g .15 -f .09 -c a .25' 
+say '[play -d as .25 g .08 f .08 d .08 -as dh .25 -c .26' 
+say '[play -as -dh .15 -f .09 as dh .25 -f a c .24 e as .25' 
+say '[play -f cl a .14 -c .09 -f .26 -g .26 -a .26' 
+say '[play -as .16 -c .09 -a f .25 -as g .25 -c a .25' 
+say '[play d as .15 -as .09 -g .25 -f as dh .24 -as .26' 
+say '[play -c .16 -f .09 -as f dh .24 e c .14 -c .09 d as .25' 
+say '[play -f cl a .24 -cl .14 g .09 -f -a f .24 -e .26' 
+say '[play -d .16 -f .09 -g .26 -f -a f .24 e g .25' 
+say '[play -f cl a .24 -cl .26 -f a .25 -as d as .24' 
+say '[play -cl e g .14 -d .11 -e cl .28 -cl -as g .4 cl a .5' 
+say '[play -f .02 -a .02 f .03 c .04 fh' 

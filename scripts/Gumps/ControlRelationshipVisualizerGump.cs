@@ -3,7 +3,7 @@
  *   RunUO                   : May 1, 2002
  *   portions copyright      : (C) The RunUO Software Team
  *   email                   : info@runuo.com
- *   
+ *
  *   Angel Island UO Shards  : March 25, 2004
  *   portions copyright      : (C) 2004-2026 Tomasello Software LLC.
  *   email                   : luke@tomasello.com
@@ -19,98 +19,391 @@
  *
  ***************************************************************************/
 
-/* Scripts/Gumps/ControlDebuggerRelationshipVisualizerGump.cs
+/* Scripts/Gumps/ControlRelationshipVisualizerGump.cs
  * ChangeLog
+ *  12/1/2026, Adam
+ *      Render the [CD walk as a colored, indented tree. The caller (ControlDebugger) builds the body HTML
+ *      (one line per node: role chip, type, serial, the slot each link travels on, and the node's key
+ *      settings); this gump just frames it with a title, a subtitle, a role legend, and a scrollable panel.
+ *      Select or target a controller to locate its row and blink its location for the viewer.
+ *      Compare two routes and clear the viewer's path highlights when the graph closes.
  *  6/1/2024, Adam,
  *		implementation
  */
 
-using Server.Network;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Server.Commands;
+using Server.Network;
+using Server.Targeting;
 
 namespace Server.Gumps
 {
     public class ControlRelationshipVisualizerGump : Gump
     {
-        private Mobile m_Mobile;
-        private List<string> m_Chains;
+        internal const AccessLevel RequiredAccess = AccessLevel.Seer;
+        internal readonly record struct Row(Item Item, string Html, bool Primary);
 
-        public ControlRelationshipVisualizerGump(Mobile mobile, List<string> chains)
-            : base(110, 100)
+        private const int RowsPerPage = 12;
+        private const int BlinkSelected = 1;
+        private const int FindInGraph = 2;
+        private const int PreviousPage = 3;
+        private const int NextPage = 4;
+        private const int PreviousLink = 5;
+        private const int NextLink = 6;
+        private const int HighlightBranch = 7;
+        private const int CompareBranch = 8;
+        private const int ClearHighlights = 9;
+        private const int FirstRowButton = 10;
+        private const int MarkerArt = 0x376A;
+        private const int MarkerHue = 0x47E;
+
+        // Role legend (colors match ControlDebugger.RoleColor).
+        private const string Legend =
+            "<basefont color=#7ED07E>[IN] input" +
+            "<basefont color=#AAAAAA>   " +
+            "<basefont color=#E6C565>[LOGIC] gate/timing" +
+            "<basefont color=#AAAAAA>   " +
+            "<basefont color=#7AB8FF>[OUT] speech/spawn/effect";
+
+        private readonly GraphView m_Graph;
+        private readonly int m_Selected;
+        private readonly Link[] m_Links;
+        private readonly int m_SelectedLink;
+        private Link? SelectedLink => m_Links.Length != 0 ? m_Links[m_SelectedLink] : null;
+
+        internal static void Show(Mobile from, string subtitle, Row[] rows,
+            IEnumerable<(Item Parent, string Slot, Item Child, bool First)> edges)
         {
-            m_Mobile = mobile;
-            m_Chains = chains;
+            if (from.Deleted || from.AccessLevel < RequiredAccess)
+                return;
 
-            mobile.CloseGump(typeof(ControlRelationshipVisualizerGump));
+            if (from.Target is FindControllerTarget pending)
+                pending.Cancel(from, TargetCancelType.Overriden);
+            from.CloseGump(typeof(ControlRelationshipVisualizerGump));
+            var graph = new GraphView(from, subtitle, rows, edges.Select(edge => new Link(edge.Parent, edge.Slot, edge.Child)));
+            graph.Show(0);
+        }
+
+        private ControlRelationshipVisualizerGump(GraphView graph, int selected, int selectedLink)
+            : base(80, 40)
+        {
+            m_Graph = graph;
+            m_Selected = selected;
+            m_Links = graph.Outgoing(graph.Rows[selected].Item).ToArray();
+            m_SelectedLink = selectedLink;
+            Row[] rows = graph.Rows;
 
             Closable = true;
             Resizable = true;
-
             AddPage(0);
 
-            AddBackground(0, 0, 420, 280, 5054);
+            AddBackground(0, 0, 640, 550, 5054);
+            Panel(12, 22);
+            AddHtml(12, 13, 616, 20, "<center><basefont color=#FFFFFF>Control Relationship Visualizer</center>", false, false);
+            Panel(38, 20);
+            AddHtml(16, 39, 608, 18, $"<basefont color=#C8C8C8>{graph.Subtitle}", false, false);
 
-            AddImageTiled(10, 10, 400, 20, 2624);
-            AddAlphaRegion(10, 10, 400, 20);
-
-            AddHtml(10, 10, 400, 20, Color(Center("Control Relationship Visualizer"), 0xFFFFFF), false, false);
-
-            AddImageTiled(10, 40, 400, 200, 2624);
-            AddAlphaRegion(10, 40, 400, 200);
-
-            // The following warning is more appropriate for AI than the localized warning.
-            String WarningString = string.Empty;//  string.Format("You are about to demolish your house. A deed to the house will be placed in your {0}. All items in the house will remain behind and can be freely picked up by anyone. Once the house is demolished, anyone can attempt to place a new house on the vacant land. Are you sure you wish to continue?", m_Mobile.Red ? "backpack" : "bank box");
-            foreach (string ch in m_Chains)
+            Panel(62, 284);
+            int start = selected / RowsPerPage * RowsPerPage;
+            int end = Math.Min(rows.Length, start + RowsPerPage);
+            for (int index = start; index < end; index++)
             {
-                string[] tokens = ch.Split("=>", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-                tokens[0] = Color(tokens[0], /*0x0000FF*/0xFF7A59);
-                for (int ix = 0; ix < tokens.Length; ix++)
-                {
-                    WarningString += tokens[ix] + " => ";
-                    //if (ix > 0 && ix % 3 == 0)
-                    //    WarningString += "<br>";
-                }
-                // cleanup the tail
-                if (WarningString.EndsWith("<br>"))
-                    WarningString = WarningString.Substring(0, WarningString.LastIndexOf("<br>"));
-                if (WarningString.EndsWith(" => "))
-                    WarningString = WarningString.Substring(0, WarningString.LastIndexOf(" => "));
-
-                WarningString += "<br>";
+                int y = 66 + (index - start) * 21;
+                AddButton(18, y, index == selected ? 4007 : 4005, 4007, FirstRowButton + index, GumpButtonType.Reply, 0);
+                AddHtml(54, y + 1, 566, 20, rows[index].Html, false, false);
             }
-            //WarningString = WarningString.Replace("BASEFONT", "\"Verdana\", 8");
-            //WarningString = "<p style=\"font-size:8px\">" + WarningString + "</p>";
-            AddHtml(10, 40, 400, 200, WarningString, false, true);
+            if (start > 0)
+                AddButton(18, 322, 4014, 4016, PreviousPage, GumpButtonType.Reply, 0);
+            if (end < rows.Length)
+                AddButton(592, 322, 4005, 4007, NextPage, GumpButtonType.Reply, 0);
+            AddLabel(260, 322, 1152, $"{start + 1}-{end} of {rows.Length}");
 
-            //			AddHtmlLocalized( 10, 40, 400, 200, 1061795, 32512, false, true ); /* You are about to demolish your house.
-            //																				* You will be refunded the house's value directly to your bank box.
-            //																				* All items in the house will remain behind and can be freely picked up by anyone.
-            //																				* Once the house is demolished, anyone can attempt to place a new house on the vacant land.
-            //																				* This action will not un-condemn any other houses on your account, nor will it end your 7-day waiting period (if it applies to you).
-            //																				* Are you sure you wish to continue?
-            //																				*/
+            Panel(350, 30);
+            AddHtml(16, 354, 540, 22, Legend, false, false);
+            AddButton(560, 352, 4005, 4007, 0, GumpButtonType.Reply, 0);
+            AddHtmlLocalized(592, 353, 40, 20, 1060675, 32767, false, false); // CLOSE
 
-            AddImageTiled(10, 250, 400, 20, 2624);
-            AddAlphaRegion(10, 250, 400, 20);
+            Panel(384, 74);
+            AddHtml(16, 388, 606, 38, $"<basefont color=#FFFFFF>Selected<br>{rows[selected].Html.TrimStart(' ')}", false, true);
+            AddButton(18, 430, 4005, 4007, BlinkSelected, GumpButtonType.Reply, 0);
+            AddLabel(54, 431, 1152, "Blink Selected");
+            AddButton(204, 430, 4005, 4007, FindInGraph, GumpButtonType.Reply, 0);
+            AddLabel(240, 431, 1152, "Find in Graph");
 
-            //AddButton(10, 250, 4005, 4007, 1, GumpButtonType.Reply, 0);
-            //AddHtmlLocalized(40, 250, 170, 20, 1011036, 32767, false, false); // OKAY
+            Panel(462, 76);
+            if (SelectedLink is Link link)
+            {
+                if (m_SelectedLink > 0)
+                    AddButton(18, 466, 4014, 4016, PreviousLink, GumpButtonType.Reply, 0);
+                if (m_SelectedLink + 1 < m_Links.Length)
+                    AddButton(592, 466, 4005, 4007, NextLink, GumpButtonType.Reply, 0);
+                AddLabel(54, 467, 1152, $"{m_SelectedLink + 1}/{m_Links.Length}  {link.Slot} to {link.Child.GetType().Name} {link.Child.Serial}");
+                AddButton(18, 490, 4005, 4007, HighlightBranch, GumpButtonType.Reply, 0);
+                AddLabel(54, 491, 1152, "Highlight Branch");
+                if (graph.Primary is Link primary && primary != link)
+                {
+                    AddButton(218, 490, 4005, 4007, CompareBranch, GumpButtonType.Reply, 0);
+                    AddLabel(254, 491, 1152, "Compare Branch");
+                }
+            }
+            else
+                AddLabel(18, 467, 1152, "No outgoing links in this view.");
 
-            //AddButton(210, 250, 4005, 4007, 0, GumpButtonType.Reply, 0);
-            //AddHtmlLocalized(240, 250, 170, 20, 1011012, 32767, false, false); // CANCEL
+            if (graph.Primary != null)
+            {
+                AddButton(423, 490, 4005, 4007, ClearHighlights, GumpButtonType.Reply, 0);
+                AddLabel(459, 491, 1152, "Clear Highlights");
+            }
+            AddHtml(18, 515, 602, 20, graph.HighlightLegend, false, false);
+        }
 
-            AddButton(10, 250, 4005, 4007, 1, GumpButtonType.Reply, 0);
-            AddHtmlLocalized(40, 250, 170, 20, 1060675, 32767, false, false); // CLOSE
-
+        private void Panel(int y, int height)
+        {
+            AddImageTiled(12, y, 616, height, 2624);
+            AddAlphaRegion(12, y, 616, height);
         }
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            if (info.ButtonID == 1)
+            if (state.Mobile is not Mobile from || from != m_Graph.Viewer || from.AccessLevel < RequiredAccess)
             {
-                ;
+                m_Graph.Clear();
+                return;
+            }
+
+            int start = m_Selected / RowsPerPage * RowsPerPage;
+            switch (info.ButtonID)
+            {
+                case 0:
+                    m_Graph.Clear();
+                    break;
+                case BlinkSelected:
+                    Blink(from, m_Graph.Rows[m_Selected].Item);
+                    m_Graph.Show(m_Selected, m_SelectedLink);
+                    break;
+                case FindInGraph:
+                    from.SendMessage("Target a controller or item in this graph.");
+                    from.Target = new FindControllerTarget(this);
+                    break;
+                case PreviousPage when start > 0:
+                    m_Graph.Show(start - RowsPerPage);
+                    break;
+                case NextPage when start + RowsPerPage < m_Graph.Rows.Length:
+                    m_Graph.Show(start + RowsPerPage);
+                    break;
+                case PreviousLink when m_SelectedLink > 0:
+                    m_Graph.Show(m_Selected, m_SelectedLink - 1);
+                    break;
+                case NextLink when m_SelectedLink + 1 < m_Links.Length:
+                    m_Graph.Show(m_Selected, m_SelectedLink + 1);
+                    break;
+                case HighlightBranch when SelectedLink is Link link:
+                    m_Graph.Highlight(link);
+                    m_Graph.Show(m_Selected, m_SelectedLink);
+                    break;
+                case CompareBranch when SelectedLink is Link other && m_Graph.Primary is Link primary && primary != other:
+                    m_Graph.Highlight(other, compare: true);
+                    m_Graph.Show(m_Selected, m_SelectedLink);
+                    break;
+                case ClearHighlights:
+                    m_Graph.Clear();
+                    m_Graph.Show(m_Selected, m_SelectedLink);
+                    break;
+                default:
+                    int index = info.ButtonID - FirstRowButton;
+                    if (index >= start && index < Math.Min(m_Graph.Rows.Length, start + RowsPerPage))
+                        m_Graph.Show(index);
+                    else
+                        m_Graph.Show(m_Selected, m_SelectedLink);
+                    break;
+            }
+        }
+
+        public override void OnServerClose(NetState owner) => m_Graph.Clear();
+
+        private static bool IsAvailable(Mobile from, Item item) =>
+            !item.Deleted && ReferenceEquals(World.FindItem(item.Serial), item) && BaseCommand.IsAccessible(from, item);
+
+        private static bool IsInView(Mobile from, Item item, Point3D location) =>
+            item.Map != null && item.Map != Map.Internal && from.Map == item.Map && Utility.InUpdateRange(from, location);
+
+        private static void Blink(Mobile from, Item item)
+        {
+            if (!IsAvailable(from, item))
+            {
+                from.SendMessage("ControlDebugger: the selected item is unavailable. Run [CD again to refresh.");
+                return;
+            }
+
+            Point3D location = item.GetWorldLocation();
+            if (!IsInView(from, item, location))
+            {
+                from.SendMessage($"ControlDebugger: {item.Serial} is at {location} on {item.Map}. Move within view to blink it.");
+                return;
+            }
+
+            from.Send(new LocationEffect(location, MarkerArt, 10, 16, MarkerHue, 0));
+            item.LabelToHued(from, $"{item.GetType().Name} {item.Serial}", MarkerHue);
+            from.SendMessage($"ControlDebugger: blinked {item.GetType().Name} {item.Serial}.");
+        }
+
+        private readonly record struct Link(Item Parent, string Slot, Item Child);
+
+        private sealed class GraphView(Mobile viewer, string subtitle, Row[] rows, IEnumerable<Link> links)
+        {
+            private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+            private static readonly int GreenHue = Utility.RandomSpecialHue(Utility.ColorSelect.Green, Utility.GetStableHashCode(0));
+            private static readonly int RedHue = Utility.RandomSpecialHue(Utility.ColorSelect.Red, Utility.GetStableHashCode(0));
+            private static readonly int SharedHue = Utility.RandomSpecialHue(Utility.ColorSelect.Gold, Utility.GetStableHashCode(0));
+
+            private readonly ILookup<Item, Link> m_Outgoing = links.ToLookup(link => link.Parent);
+            private readonly Dictionary<Item, int> m_Markers = new();
+            private Link? m_Comparison;
+            private Timer? m_RefreshTimer;
+            private NetState? m_Connection;
+
+            public Mobile Viewer => viewer;
+            public string Subtitle => subtitle;
+            public Row[] Rows => rows;
+            public Link? Primary { get; private set; }
+
+            public string HighlightLegend =>
+                $"<basefont color=#7ED07E>Green {Describe(Primary, "branch")}" +
+                $"<basefont color=#F08080>   Red {Describe(m_Comparison, "comparison")}" +
+                "<basefont color=#E6C565>   Gold shared";
+
+            private static string Describe(Link? link, string empty) =>
+                link is Link active ? $"{active.Parent.Serial} {active.Slot}" : empty;
+
+            public IEnumerable<Link> Outgoing(Item item) => m_Outgoing[item];
+
+            public void Show(int selected, int selectedLink = 0)
+            {
+                if (!viewer.Deleted && viewer.AccessLevel >= RequiredAccess)
+                    viewer.SendGump(new ControlRelationshipVisualizerGump(this, selected, selectedLink));
+                else
+                    Clear();
+            }
+
+            public void Highlight(Link link, bool compare = false)
+            {
+                m_Connection = viewer.NetState;
+                if (m_Connection == null)
+                {
+                    Clear();
+                    return;
+                }
+
+                if (compare)
+                    m_Comparison = link;
+                else
+                {
+                    Primary = link;
+                    m_Comparison = null;
+                }
+
+                m_Markers.Clear();
+                foreach (Item item in Trace(Primary!.Value))
+                    m_Markers[item] = GreenHue;
+                if (m_Comparison is Link other)
+                    foreach (Item item in Trace(other))
+                        m_Markers[item] = m_Markers.ContainsKey(item) ? SharedHue : RedHue;
+
+                SendMarkers();
+                m_RefreshTimer ??= Timer.DelayCall(RefreshInterval, RefreshInterval, Refresh);
+            }
+
+            private HashSet<Item> Trace(Link link)
+            {
+                HashSet<Item> reached = new();
+                Stack<Item> pending = new();
+                pending.Push(link.Child);
+                while (pending.TryPop(out Item? item))
+                {
+                    // Returning to the fork ends this route. Its other slots belong to their own branches.
+                    if (!reached.Add(item) || item == link.Parent)
+                        continue;
+                    foreach (Link next in Outgoing(item))
+                        pending.Push(next.Child);
+                }
+                return reached;
+            }
+
+            private void Refresh()
+            {
+                bool open = viewer.FindGump(typeof(ControlRelationshipVisualizerGump)) is ControlRelationshipVisualizerGump gump &&
+                    gump.m_Graph == this;
+                bool targeting = viewer.Target is FindControllerTarget target && target.IsFor(this);
+                if (viewer.Deleted || viewer.AccessLevel < RequiredAccess || viewer.NetState != m_Connection ||
+                    m_Connection == null || (!open && !targeting))
+                    Clear();
+                else
+                    SendMarkers();
+            }
+
+            private void SendMarkers()
+            {
+                foreach ((Item item, int hue) in m_Markers)
+                {
+                    if (!IsAvailable(viewer, item))
+                        continue;
+                    Point3D location = item.GetWorldLocation();
+                    if (IsInView(viewer, item, location))
+                        viewer.Send(new LocationEffect(location, MarkerArt, 10, 16, hue, 0));
+                }
+            }
+
+            public void Clear()
+            {
+                m_RefreshTimer?.Stop();
+                m_RefreshTimer = null;
+                m_Connection = null;
+                Primary = null;
+                m_Comparison = null;
+                m_Markers.Clear();
+            }
+        }
+
+        private sealed class FindControllerTarget(ControlRelationshipVisualizerGump graph)
+            : Target(-1, false, TargetFlags.None)
+        {
+            private int m_Selection = graph.m_Selected;
+            private bool m_Reopen = true;
+
+            internal bool IsFor(GraphView view) => graph.m_Graph == view;
+
+            protected override void OnTarget(Mobile from, object target)
+            {
+                if (from != graph.m_Graph.Viewer || from.AccessLevel < RequiredAccess)
+                    return;
+
+                if (target is Item item && BaseCommand.IsAccessible(from, item))
+                {
+                    int match = Array.FindIndex(graph.m_Graph.Rows, row => row.Primary && row.Item == item);
+                    if (match >= 0)
+                    {
+                        m_Selection = match;
+                        from.SendMessage($"ControlDebugger: selected {item.GetType().Name} {item.Serial}.");
+                        return;
+                    }
+                }
+
+                from.SendMessage("ControlDebugger: that item is outside the displayed graph.");
+            }
+
+            protected override void OnTargetCancel(Mobile from, TargetCancelType cancelType)
+            {
+                m_Reopen = cancelType is not (TargetCancelType.Overriden or TargetCancelType.Disconnected);
+            }
+
+            protected override void OnTargetFinish(Mobile from)
+            {
+                if (m_Reopen && from == graph.m_Graph.Viewer)
+                    graph.m_Graph.Show(m_Selection, m_Selection == graph.m_Selected ? graph.m_SelectedLink : 0);
+                else
+                    graph.m_Graph.Clear();
             }
         }
     }

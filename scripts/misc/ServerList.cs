@@ -21,6 +21,9 @@
 
 /* Scripts/Misc/ServerList.cs
  * Changelog:
+ *  12/3/26, Adam (Test Center list name)
+ *      List the standalone shard as Test Center.
+ *      Use the shared name for the standalone shard.
  *  11/17/26, Adam (list name)
  *      The Angel Island Music Conservatory is "Music Conservatory" in the list (Core.MusicConservatoryListName): its full
  *      name ran over the client's Latency and Packet Loss columns. The shard still calls itself by its full name.
@@ -158,7 +161,7 @@ namespace Server.Misc
             new("Mortalis",         SocketOptions.MortalisPort,         CoreAI.FeatureBits.MortalisVisible),
             new("UO Seasons",       SocketOptions.SeasonsPort,          CoreAI.FeatureBits.SeasonsVisible),
             new("Upheaval",         SocketOptions.UpheavalPort,         CoreAI.FeatureBits.UpheavalVisible),
-            new("Upheaval Test",    SocketOptions.TestCenterPort,       CoreAI.FeatureBits.TestCenterVisible),
+            new(Core.TestCenterName, SocketOptions.TestCenterPort,     CoreAI.FeatureBits.TestCenterVisible),
             // the Music Conservatory (-uomc), by its short list name: the full name (31 characters, the packet holds 32)
             //  runs over the client's Latency and Packet Loss columns
             new(Core.MusicConservatoryListName, SocketOptions.MusicConservatoryPort, CoreAI.FeatureBits.MusicConservatoryVisible),

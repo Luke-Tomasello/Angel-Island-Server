@@ -21,6 +21,8 @@
 
 /* Items/Triggers/Broadcaster.cs
  * CHANGELOG:
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized entity references through the active reader.
  *  6/5/2024, Adam
  *      SystemMessage: Old behavior: generated SysMessage unconditionally (did not factor in a targeted item, mobile, or spawner.)
  *      New behavior: if a targeted item, mobile, or spawner is specified, that thing must exist for the message to be generated.
@@ -386,7 +388,7 @@ namespace Server.Items.Triggers
                         m_MessageAscii = reader.ReadBool();
 
                         m_MessageType = (BcMessageType)reader.ReadByte();
-                        m_Target = World.FindEntity(reader.ReadInt()) as IEntity;
+                        m_Target = reader.ReadEntity() as IEntity;
 
                         m_SoundID = reader.ReadInt();
 

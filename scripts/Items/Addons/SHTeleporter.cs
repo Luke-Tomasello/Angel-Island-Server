@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/SHTeleporter.cs
  * ChangeLog
+ *  11/25/26, Adam
+ *      Preserve Solen teleporter layouts and settings so mirrored entrances can relink on the destination facet.
  *  6/5/04, Pix
  *		Merged in 1.0RC0 code.
  */
@@ -131,6 +133,12 @@ namespace Server.Items
         public override void OnDoubleClickDead(Mobile m)
         {
             OnDoubleClick(m);
+        }
+
+        internal void CopySettingsFrom(SHTeleComponent source)
+        {
+            m_Active = source.m_Active;
+            m_TeleOffset = source.m_TeleOffset;
         }
 
         public override void Serialize(GenericWriter writer)
@@ -382,6 +390,23 @@ namespace Server.Items
         }
 
         public override bool ShareHue { get { return false; } }
+
+        public override Item Dupe(int amount)
+        {
+            if (m_UpTele == null || m_RightTele == null || m_DownTele == null || m_LeftTele == null)
+                return null;
+
+            SHTeleporter copy = new(m_External);
+            if (FinishDupe(copy, amount) == null)
+                return null;
+
+            copy.m_UpTele.CopySettingsFrom(m_UpTele);
+            copy.m_RightTele.CopySettingsFrom(m_RightTele);
+            copy.m_DownTele.CopySettingsFrom(m_DownTele);
+            copy.m_LeftTele.CopySettingsFrom(m_LeftTele);
+            // The mirror relinks each destination when its counterpart has been copied.
+            return copy;
+        }
 
         public void ChangeActive(bool active)
         {

@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/AddonComponent.cs
  * ChangeLog
+ *  11/24/2026, Adam (F2T)
+ *      Copy component appearance without recoloring the entire addon.
  *  11/1/2023, Adam (Addons to go)
  *      When redeedable addons are 'dropped' they are automatically converted to their respective deed.
  *      This, of course, only applies addons that are movable. 
@@ -324,6 +326,15 @@ namespace Server.Items
                     m_Addon.Hue = value;
             }
         }
+        internal void CopyAppearanceFrom(AddonComponent source)
+        {
+            ItemID = source.ItemID;
+            base.Hue = source.Hue;
+            Name = source.Name;
+            Light = source.Light;
+            Deco = source.Deco;
+        }
+
         public virtual bool NeedsWall { get { return false; } }
         public virtual Point3D WallPosition { get { return Point3D.Zero; } }
 

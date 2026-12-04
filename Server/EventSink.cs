@@ -21,6 +21,8 @@
 
 /* Server/EventSink.cs
  * CHANGELOG
+ *  12/2/2026, Adam (Legacy save regression)
+ *      Let load, startup, and save callback failures stop the disposable worker.
  *  3/23/2024, Adam (BoatMovingEventHandler)
  *      Add and capture boat moving events. 
  *      In this way, we can simulate mobile OnMovement() (useful for seafaring events using our motion sensor)
@@ -1943,7 +1945,7 @@ namespace Server
                     {
                         currentDelegate.Invoke();
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!LegacySaveWorker.Active)
                     {
                         // Log an exception
                         Utility.Monitor.WriteLine(ex.Message, ConsoleColor.Red);
@@ -1962,7 +1964,7 @@ namespace Server
                     {
                         currentDelegate.Invoke();
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!LegacySaveWorker.Active)
                     {
                         // Log an exception
                         Utility.Monitor.WriteLine(ex.Message, ConsoleColor.Red);
@@ -1983,7 +1985,7 @@ namespace Server
                     {
                         currentDelegate.Invoke(e);
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!LegacySaveWorker.Active)
                     {
                         // Log an exception
                         EventSink.InvokeLogException(new LogExceptionEventArgs(ex));
@@ -2043,7 +2045,7 @@ namespace Server
                     {
                         currentDelegate.Invoke();
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!LegacySaveWorker.Active)
                     {
                         // Log an exception
                         EventSink.InvokeLogException(new LogExceptionEventArgs(ex));

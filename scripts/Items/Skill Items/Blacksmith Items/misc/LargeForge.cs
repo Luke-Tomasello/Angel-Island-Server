@@ -19,6 +19,11 @@
  *
  ***************************************************************************/
 
+/* CHANGELOG:
+ *  11/28/2026, Adam
+ *      Duplicate legacy forges with their own adjoining components.
+ */
+
 namespace Server.Items
 {
     [Server.Engines.Craft.Forge]
@@ -26,6 +31,12 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
         private InternalItem2? m_Item2;
+
+        [OwnedItem]
+        public Item? FirstComponent => m_Item;
+
+        [OwnedItem]
+        public Item? SecondComponent => m_Item2;
 
         [Constructable]
         public LargeForgeWest()
@@ -40,6 +51,17 @@ namespace Server.Items
         public LargeForgeWest(Serial serial)
             : base(serial)
         {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            if (m_Item is not { Deleted: false } || m_Item2 is not { Deleted: false })
+                return null;
+
+            LargeForgeWest copy = new();
+            Utility.CopyProperties(m_Item, copy.m_Item);
+            Utility.CopyProperties(m_Item2, copy.m_Item2);
+            return base.Dupe(copy, amount);
         }
 
         public override void OnLocationChange(Point3D oldLocation)
@@ -209,6 +231,12 @@ namespace Server.Items
         private InternalItem? m_Item;
         private InternalItem2? m_Item2;
 
+        [OwnedItem]
+        public Item? FirstComponent => m_Item;
+
+        [OwnedItem]
+        public Item? SecondComponent => m_Item2;
+
         [Constructable]
         public LargeForgeEast()
             : base(0x197A)
@@ -223,12 +251,16 @@ namespace Server.Items
             : base(serial)
         {
         }
+
         public override Item Dupe(int amount)
-        {   // these composite items are problematic because we have no BaseAddon which we would used to reconstruct
-            //  Instead we just dupe the graphic.
-            Item new_component = new Item(this.ItemID);
-            Utility.CopyProperties(this, new_component);
-            return base.Dupe(new_component, amount);
+        {
+            if (m_Item is not { Deleted: false } || m_Item2 is not { Deleted: false })
+                return null;
+
+            LargeForgeEast copy = new();
+            Utility.CopyProperties(m_Item, copy.m_Item);
+            Utility.CopyProperties(m_Item2, copy.m_Item2);
+            return base.Dupe(copy, amount);
         }
         public override void OnLocationChange(Point3D oldLocation)
         {
@@ -293,13 +325,6 @@ namespace Server.Items
                 : base(serial)
             {
             }
-            public override Item Dupe(int amount)
-            {   // these composite items are problematic because we have no BaseAddon which we would used to reconstruct
-                //  Instead we just dupe the graphic.
-                Item new_component = new Item(this.ItemID);
-                Utility.CopyProperties(this, new_component);
-                return base.Dupe(new_component, amount);
-            }
             public override void OnLocationChange(Point3D oldLocation)
             {
                 if (m_Item != null)
@@ -355,13 +380,6 @@ namespace Server.Items
             public InternalItem2(Serial serial)
                 : base(serial)
             {
-            }
-            public override Item Dupe(int amount)
-            {   // these composite items are problematic because we have no BaseAddon which we would used to reconstruct
-                //  Instead we just dupe the graphic.
-                Item new_component = new Item(this.ItemID);
-                Utility.CopyProperties(this, new_component);
-                return base.Dupe(new_component, amount);
             }
             public override void OnLocationChange(Point3D oldLocation)
             {

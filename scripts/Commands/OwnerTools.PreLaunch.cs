@@ -1,3 +1,7 @@
+/* Changelog
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Protect retained legacy storage during the pre-launch container wipe.
+ */
 ﻿/***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -380,23 +384,6 @@ namespace Server.Commands
 
         public static int EmptyContainers()
         {
-            #region Get Loot Packs (protected)
-            var lootPacks = new List<Container>();
-            foreach (Item item in World.Items.Values)
-            {
-                if (item == null || item.Deleted) continue;
-
-                if (item is Spawner s)
-                {
-                    if (s.LootPack is Container sl) lootPacks.Add(sl);
-                    if (s.ArtifactPack is Container sap) lootPacks.Add(sap);
-                    if (s.CarvePack is Container scp) lootPacks.Add(scp);
-                }
-                else if (item is ChestItemSpawner cis && cis.LootPack is Container cislp)
-                    lootPacks.Add(cislp);
-            }
-            #endregion
-
             int total_items = 0;
             var containers = new List<Container>();
 
@@ -408,7 +395,8 @@ namespace Server.Commands
                 if (IsProtected(item))
                     continue;
 
-                if (lootPacks.Contains(cont))
+                Item root = item.RootParent as Item ?? item;
+                if (root.SpawnerTempItem || root.SpawnerTempRefCount != 0)
                     continue;
 
                 containers.Add(cont);

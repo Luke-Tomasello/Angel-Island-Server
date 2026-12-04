@@ -21,6 +21,8 @@
 
 /* Server/Utility.cs
  * ChangeLog:
+ *  12/1/2026, Adam (Event building)
+ *      Check whether a requested type is an event object for staff command reminders.
  *  11/16/2026, Adam (version)
  *      BuildVersion() and BuildRevision() read the version stamped into GMN Core at build (Directory.Build.targets:
  *      Major.Minor from GMN Core.csproj, then the SVN revision), not "Core 6.info": BuildInfo is retired, and
@@ -4413,10 +4415,9 @@ namespace Server
         }
         #endregion Loot
         #region Event Objects
-        public static bool IsEventObject(Item item)
-        {
-            return event_object_types.Contains(item.GetType());
-        }
+        public static bool IsEventObject(Item item) => IsEventObject(item.GetType());
+
+        internal static bool IsEventObject(Type type) => event_object_types.Contains(type);
         private static List<Type> restricted_object_types = new() { typeof(Teleporter), typeof(Sungate), typeof(Spawner), typeof(KeywordTeleporter), typeof(ConfirmationSungate) };
         public static bool IsRestrictedObject(Item item)
         {

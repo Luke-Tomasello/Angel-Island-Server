@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/RareFactory/RareFactory.cs
  * ChangeLog:
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Preserve sheet music composer identity when copying portable loot.
  *  6/13/07, Adam
  *      Add an exception hack that returns a boobie prizeinto AcquireRare() until I can get to the 
  *      bottom of some error:
@@ -555,6 +557,9 @@ namespace Server.Engines
                         {
                             new_item = (Item)o;
                             MirrorItem(new_item, copy);
+                            // The sheet's Owner setter can clear the account ID when its composer is absent.
+                            if (copy is Server.Misc.RolledUpSheetMusic)
+                                new_item.OwnerGUID = copy.OwnerGUID;
                             Patch(new_item);            // See comments on Patch();
                         }
                     }

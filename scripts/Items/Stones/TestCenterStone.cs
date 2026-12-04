@@ -19,6 +19,12 @@
  *
  ***************************************************************************/
 
+/* Scripts/Items/Stones/TestCenterStone.cs
+ * CHANGELOG:
+ *  12/3/2026, Adam:
+ *      Limit the giving stone to the standalone Test Center shard.
+ */
+
 using Server.Diagnostics;
 using Server.Engines;
 using Server.Engines.Craft;
@@ -34,6 +40,8 @@ namespace Server.Items
 {
     public class TestCenterStone : Item
     {
+        internal static readonly Point3D WestBritainBankLocation = new Point3D(1426, 1693, 0);
+
         const int MemoryTime = 30;          // how long (seconds) we remember this player
         public static void Initialize()
         {
@@ -206,10 +214,7 @@ namespace Server.Items
             "withdraw", "deposit", "stable" , "claim", "train",
         };
 
-        private bool TestCenterEnvironment()
-        {   // test center server or test center map
-            return Core.RuleSets.TestCenterRules() || this.Map == Map.TestCenter;
-        }
+        private static bool TestCenterEnvironment() => Core.RuleSets.TestCenterRules();
         public override void OnSpeech(SpeechEventArgs e)
         {
             base.OnSpeech(e);

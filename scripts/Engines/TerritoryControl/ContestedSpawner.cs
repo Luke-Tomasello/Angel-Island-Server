@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\TerritoryControl\ContestedSpawner.cs
  * CHANGELOG:
+ *   11/28/2026, Adam:
+ *      - Omit live guardian web membership from duplicate spawners.
  *   5/22/2026, Adam:
  *      - Initial checkin
  *      - See TerritorySystem for an architectural overview
@@ -44,6 +46,7 @@ namespace Server.Engines.TerritoryControl
         private Timer? m_LevelTimer;
         private bool _deactivated;
 
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public GuardianWeb? Web { get; set; }
 
         [CommandProperty(AccessLevel.GameMaster)]

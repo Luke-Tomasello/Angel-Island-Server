@@ -22,6 +22,16 @@
 
 /* Server/Utility.ObjectCopy.cs
  * ChangeLog:
+ *  11/29/26, Adam (Door duplication)
+ *      Delegate property copying to the source item when its properties require custom handling.
+ *  11/27/26, Adam (Object ownership)
+ *      Share ownership discovery across FreezeDry, spawner templates, and the Felucca to Trammel mirror.
+ *  11/25/26, Adam (F2T)
+ *      Discover owner-managed item attachments separately from references that need relinking.
+ *  11/24/2026, Adam
+ *      Added ItemReferenceProperties: the single authoritative set of item-to-item reference properties
+ *      (Item/IEntity, indexers skipped, CopyableAttribute honored), shared by deep-dupe relink,
+ *      world-mirror relink and dupe validation so they can no longer disagree.
  *  10/6/2026
  *      Moved from Utility.cs as part of a structural cleanup; no behavior change.
  *      Object duplication, property copying, layers, creature template copying and property introspection.
@@ -35,6 +45,7 @@ using Server.Multis;
 using Server.Regions;
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -1114,6 +1125,111 @@ namespace Server
 
             return ItemProperties.ToArray();
         }
+        public static PropertyInfo[] OwnedItemProperties(Type type)
+        {
+            return type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                .Where(prop => prop.CanRead && prop.GetIndexParameters().Length == 0
+                    && typeof(Item).IsAssignableFrom(prop.PropertyType)
+                    && Attribute.IsDefined(prop, typeof(OwnedItemAttribute)))
+                .ToArray();
+        }
+
+        private static readonly ConcurrentDictionary<Type, PropertyInfo[]> m_OwnedItemProperties = new();
+
+#nullable enable annotations
+        // Keep the source slot so callers can identify the attachment supplied by a duplicate owner.
+        internal readonly record struct OwnedItemAttachment(Item Item, PropertyInfo? Property, int ComponentIndex)
+        {
+            internal string Name => Property?.Name ?? $"Components[{ComponentIndex}]";
+
+            internal Item? FindOn(Item owner)
+            {
+                if (Property != null)
+                    return Property.GetValue(owner) as Item;
+
+                if (owner is BaseAddon { Components: { } components } && ComponentIndex < components.Count)
+                    return components[ComponentIndex] as AddonComponent;
+
+                return null;
+            }
+        }
+
+#nullable disable annotations
+        internal static IEnumerable<OwnedItemAttachment> OwnedItemAttachments(Item owner)
+        {
+            if (owner is BaseAddon { Components: { } components })
+                for (int i = 0; i < components.Count; i++)
+                    if (components[i] is AddonComponent { Deleted: false } component)
+                        yield return new OwnedItemAttachment(component, null, i);
+
+            foreach (PropertyInfo property in m_OwnedItemProperties.GetOrAdd(owner.GetType(), OwnedItemProperties))
+                if (property.GetValue(owner) is Item { Deleted: false } part)
+                    yield return new OwnedItemAttachment(part, property, -1);
+        }
+
+        internal static IEnumerable<Item> DirectlyOwnedItems(IEntity owner)
+        {
+            IEnumerable<Item> contents = owner switch
+            {
+                Item item => item.PeekItems,
+                Mobile mobile => mobile.Items,
+                _ => Array.Empty<Item>()
+            };
+
+            foreach (Item child in contents)
+                if (child is { Deleted: false })
+                    yield return child;
+
+            if (owner is Item parent)
+                foreach (OwnedItemAttachment attachment in OwnedItemAttachments(parent))
+                    yield return attachment.Item;
+        }
+
+        internal static List<IEntity> OwnedObjectGraph(IEntity root)
+        {
+            List<IEntity> objects = new() { root };
+            HashSet<Serial> seen = new() { root.Serial };
+            for (int i = 0; i < objects.Count; i++)
+                foreach (Item child in DirectlyOwnedItems(objects[i]))
+                    if (seen.Add(child.Serial))
+                        objects.Add(child);
+
+            return objects;
+        }
+
+        // The single authoritative definition of "an item-to-item reference property": a read/write
+        // property whose type is an Item or IEntity, excluding indexers and anything CopyableAttribute
+        // marks DoNotCopy or DoNotRelink. Deep-dupe relink, world-mirror relink, and dupe validation all
+        // walk this exact set, so they can never disagree about which references to carry or check.
+        // (Discovery of which referenced items to *duplicate* is a separate concern and lives elsewhere.)
+        public static PropertyInfo[] ItemReferenceProperties(Item item)
+        {
+            List<PropertyInfo> result = new();
+            Type type = item.GetType();
+            PropertyInfo[] props = ItemRWProperties(item);
+
+            for (int i = 0; i < props.Length; i++)
+            {
+                PropertyInfo prop = props[i];
+
+                if (prop.GetIndexParameters().Length != 0)
+                    continue;
+
+                if (!typeof(Item).IsAssignableFrom(prop.PropertyType) && !typeof(IEntity).IsAssignableFrom(prop.PropertyType))
+                    continue;
+
+                if (Attribute.IsDefined(prop, typeof(OwnedItemAttribute)))
+                    continue;
+
+                CopyableAttribute ca = GetCA(type, prop.Name);
+                if (ca != null && (ca.CopyType == CopyType.DoNotCopy || ca.CopyType == CopyType.DoNotRelink))
+                    continue;
+
+                result.Add(prop);
+            }
+
+            return result.ToArray();
+        }
         public static PropertyInfo[] RegionRWProperties(Region region)
         {
             List<PropertyInfo> RegionProperties = new();
@@ -1362,6 +1478,11 @@ namespace Server
             if (src == null || dest == null || src == dest)
                 return;
 
+            src.CopyPublicPropertiesTo(dest);
+        }
+
+        internal static void CopyPropertyValues(Item src, Item dest, Type skipDeclaringType = null)
+        {
             /* 2/8/2024, Adam
              * CAUTION: CopyProperties
              * CopyProperties does not work for all items.
@@ -1382,6 +1503,9 @@ namespace Server
                 PropertyInfo[] props = ItemRWProperties(src);
                 for (int i = 0; i < props.Length; i++)
                 {
+                    if (props[i].DeclaringType == skipDeclaringType)
+                        continue;
+
                     try
                     {
                         // some properties have side effects, they should be marked as Do Not Copy
@@ -1401,16 +1525,6 @@ namespace Server
                 }
             }
             #endregion  CopyProperties
-
-            // we now handle BaseDoor explicitly in DupeUtility.Dupe()
-            //#region  CopyProperties Override
-            ///* some items like BaseDoor do not dupe properly. E.g., OpenedID is calculated, so copying that 'calculated' value to the new door's
-            // * OpenedID gets you a wrong OpenedID when it is recalculated on the destination door. (ClosedID has the same problem.)
-            // * BaseDoor's CopyProperties corrects this odd behavior.
-            // * Unfortunately, calling the item's CopyProperties() will recopy the Item's properties, but this is only a handful of simple objects.
-            // */
-            //src.CopyProperties(dest);
-            //#endregion  CopyProperties Override
 
 #if DEBUG
             #region Verify

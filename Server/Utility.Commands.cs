@@ -22,6 +22,8 @@
 
 /* Server/Utility.Commands.cs
  * ChangeLog:
+ *  11/30/2026, Adam (Staff item remapping)
+ *      Match the requested type using ordinal case-insensitive names and preserve the other arguments.
  *  10/6/2026
  *      Moved from Utility.cs as part of a structural cleanup; no behavior change.
  *      Staff commands implemented in Utility; owns Utility.Initialize().
@@ -40,41 +42,40 @@ namespace Server
     {
         #region Staff Commands
         #region Remap Staff Commands
+        private static readonly Dictionary<string, string> m_EventItemNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [nameof(Spawner)] = nameof(EventSpawner),
+            [nameof(Moongate)] = nameof(EventSungate),
+            [nameof(Teleporter)] = nameof(EventTeleporter),
+            [nameof(ConfirmationMoongate)] = nameof(EventConfirmationSungate),
+        };
+
         /// <summary>
-        /// In order to protect the integrity of our map, We no longer allow staff to create Spawners, Moongates, or Teleporters.
-        /// We remap these particular items to their 'Event' equivalents which are limited in duration.
-        /// Note: we may add provisions for allowing staff to build these things in some 'world building mode'.
+        /// Use event equivalents for staff building on a production shard.
+        /// Owners, Test Center rules, and Debug builds use the requested type.
         /// </summary>
-        /// <param name="from"></param>
-        /// <param name="args"></param>
-        public static bool AccessLevelRemap(Mobile from, string[] args)
+        public static bool AccessLevelRemap(Mobile? from, string[]? args)
         {
             if (from == null || from.AccessLevel == AccessLevel.Owner)
                 return false;
 
-            // not for the production world.
             if (Core.RuleSets.TestCenterRules() || Core.Debug)
                 return false;
 
             return ItemRemap(args);
         }
-        public static bool ItemRemap(string[] args)
-        {
-            bool remapped = false;
-            if (args != null)
-                for (int i = 0; i < args.Length; i++)
-                {
-                    if (args[i].ToLower() == "spawner")
-                    { args[i] = "EventSpawner"; remapped = true; }
-                    if (args[i].ToLower() == "moongate")
-                    { args[i] = "EventSungate"; remapped = true; }
-                    if (args[i].ToLower() == "teleporter")
-                    { args[i] = "EventTeleporter"; remapped = true; }
-                    if (args[i].ToLower() == "confirmationmoongate")
-                    { args[i] = "EventConfirmationSungate"; remapped = true; }
-                }
 
-            return remapped;
+        /// <summary>
+        /// Replace the type name at the start of the argument list with its event equivalent.
+        /// </summary>
+        public static bool ItemRemap(string[]? args)
+        {
+            if (args == null || args.Length == 0 || args[0] is not string name ||
+                !m_EventItemNames.TryGetValue(name, out string? eventName))
+                return false;
+
+            args[0] = eventName;
+            return true;
         }
         #endregion Remap Staff Commands
 

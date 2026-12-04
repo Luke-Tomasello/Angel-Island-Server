@@ -19,6 +19,11 @@
  *
  ***************************************************************************/
 
+/* CHANGELOG:
+ *  11/28/2026, Adam
+ *      Expose the second piece as an owned attachment for duplication.
+ */
+
 namespace Server.Items
 {
     [FlipableAttribute(0x155E, 0x155F, 0x155C, 0x155D)]
@@ -145,6 +150,9 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [Constructable]
         public DecorativeSwordNorth()
             : base(0x1565)
@@ -255,6 +263,9 @@ namespace Server.Items
     public class DecorativeSwordWest : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public DecorativeSwordWest()
@@ -367,6 +378,9 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [Constructable]
         public DecorativeDAxeNorth()
             : base(0x1569)
@@ -477,6 +491,9 @@ namespace Server.Items
     public class DecorativeDAxeWest : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public DecorativeDAxeWest()

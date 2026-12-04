@@ -21,10 +21,47 @@
 
 /* Scripts\Engines\Misc\MirrorFelucca.cs
  * CHANGELOG
+ *  12/3/2026, Adam (ScrubUndefinedRegions)
+ *      Extract PatchV199's "Custom Region" cleanup into MirrorFelucca.ScrubUndefinedRegions(): delete and unregister
+ *      any still-default-named "Custom Region" controllers and regions, world-wide (not just one facet). PatchV199
+ *      and the [F2T command both call it before the mirror, so [F2T now matches PatchV199's behavior.
+ *      Add mirror, format, and legacy roster modes and save the created objects.
+ *      Clear the rebuildable Trammel footprint before copying and keep legacy guessing in the roster command.
+ *      Copy lamps with their addon roots and skip loose internal lights.
+ *      Keep live guildstones on their own facet and exclude them from duplication.
+ *      Detach cauldron liquid shared with Felucca before clearing an old Trammel copy.
+ *      Install the West Britain giving stone only on the standalone Test Center shard.
+ *      Keep the startup setup path for PatchV199 and preserve independent Trammel objects during a staff rebuild.
+ *  11/30/2026, Adam (FreezeDry event mirrors)
+ *      Protect installed Trammel events and restore Felucca-only packages under separate receipts.
+ *  11/29/2026, Adam (Door duplication)
+ *      Reclaim shared Felucca house doors before deleting the old Trammel addons.
+ *  11/28/2026, Adam
+ *      Count unsupported functional dupes as copy failures.
+ *      Exclude personal storage, redeemable rewards, docked boats, and ownership-bound controllers.
+ *  11/27/2026, Adam
+ *      Discover attachments through the shared ownership walk and match each to its owner's duplicate.
+ *      Mirror placed containers without copying their contents as loose items.
+ *  11/25/2026, Adam
+ *      Use one table of protected rectangles for the Trammel wipe and Felucca copy.
+ *      Protect the Test Center portal footprint on both facets, including during fixture setup.
+ *      Report one failed addon per type before canceling the rebuild.
+ *      Copy marked attachments with their owners and index them for the map-wide relink.
+ *      Keep Felucca-owned attachments from older mirrors out of the Trammel wipe.
+ *  11/24/2026, Adam
+ *      F2T rebuilds Trammel with functional addons, preserves the starting area, and installs Test Center fixtures.
+ *      The addon-component -> Static flatten now calls the shared DupeUtility.FlattenComponentToStatic
+ *      (was an inline new Static + CopyProperties); behavior unchanged, one flatten implementation shared.
+ *  11/24/2026, Adam
+ *      Relink and validate now use the shared, authoritative Utility.ItemReferenceProperties walk and
+ *      the shared DupeUtility.ValidateDupe (map-aware), instead of local reflection copies. Behavior of
+ *      the mirror is unchanged; the validator is now map-aware (tells an intentionally shared reference
+ *      from a failed relink) and ValidateDupe takes the itemMap.
  *  4/23/2026, Adam
  *      Initial version
  */
 
+using Server.Commands;
 using Server.Diagnostics;
 using Server.Engines.ChampionSpawn;
 using Server.Items;
@@ -45,90 +82,274 @@ using static Server.Multis.StaticHousing.StaticHouseHelper;
 
 namespace Server.Engines
 {
-    public static class MirrorFelucca
+    public static partial class MirrorFelucca
     {
+        private const string StartingAreaRegionName = "New Player Starting Zone";
+        private static readonly Rectangle2D[] ProtectedAreas =
+        {
+            Utility.WorldMap.NewPlayerStartingArea,
+            new Rectangle2D(1168, 3622, 8, 6), // Test Center portals, through (1175, 3627) inclusive
+        };
+        private static readonly Point3D[] TestCenterPortalLocations = { new Point3D(1173, 3625, 5), new Point3D(1172, 3625, 5) };
+
+        public static void Initialize()
+        {
+            CommandSystem.Register("F2T", AccessLevel.Owner, F2T_OnCommand);
+            CommandSystem.Register("FeluccaToTrammel", AccessLevel.Owner, F2T_OnCommand);
+        }
+
+        [Usage("F2T -mirror | -format | -roster")]
+        [Description("Install, format, or adopt a roster for the Felucca mirror on Trammel.")]
+        private static void F2T_OnCommand(CommandEventArgs e)
+        {
+            if (Core.RuleSets.LoginServerRules())
+            {
+                e.Mobile.SendMessage("F2T is available on game shards.");
+                return;
+            }
+
+            const string usage = "Usage: [F2T -mirror | -format | -roster";
+            if (e.Length != 1)
+            {
+                e.Mobile.SendMessage(usage);
+                return;
+            }
+
+            FreezeDryPackage.RunCommand(e.Mobile, "F2T", () => e.GetString(0).ToLowerInvariant() switch
+            {
+                "-mirror" => $"F2T: mirror installed with {MirrorToTrammel(e)} updates. Save the world to keep its roster.",
+                "-format" => FormatMirror(),
+                "-roster" => AdoptMirror(),
+                _ => usage
+            });
+        }
+
         public static string DataFileName { get { return Path.Combine(Core.DataDirectory, "StaticRegions.xml"); } }
         public static string SaveFileName = "Saves/StaticRegions.xml";
 
         public static int MirrorToTrammel(CommandEventArgs e)
         {
             Mobile? m = e?.Mobile;
-            Console.WriteLine("MirrorFelucca: starting Felucca -> Trammel mirror...");
-
-            // --- Setup Phase ---
-            Console.WriteLine("MirrorFelucca: capturing Custom Housing Area...");
-            CustomHousingAreaSnapshot cha = CaptureCustomHousingArea();
-            Console.WriteLine("MirrorFelucca: captured {0} custom house(s).", cha.Houses.Count);
-
-            Console.WriteLine("MirrorFelucca: stashing New Player Starting Area...");
-            m_NewPlayerStartingAreaStash = StashNewPlayerStartingArea();
-            Console.WriteLine("MirrorFelucca: stashed {0} object(s) from the New Player Starting Area.", m_NewPlayerStartingAreaStash.Count);
-
-            Console.WriteLine("MirrorFelucca: calculating ineligible items...");
-            HashSet<Item> ineligibleItems = CalcIneligibleItems();
-            Console.WriteLine("MirrorFelucca: {0} ineligible item(s) found.", ineligibleItems.Count);
-
-            bool newPlayerStartingAreaDisabled = false;
-            if (CoreAI.IsDynamicFeatureSet(CoreAI.FeatureBits.NewPlayerStartingArea))
+            bool initialSetup = m == null; // PatchV199 sets up a world for the first time.
+            if (FindRoster() != null)
             {
-                Console.WriteLine("MirrorFelucca: disabling Trammel new player starting area...");
-                newPlayerStartingAreaDisabled = true;
-                CoreAI.ClearDynamicFeature(CoreAI.FeatureBits.NewPlayerStartingArea);
+                if (initialSetup)
+                    return 0;
+                throw new InvalidOperationException("Felucca has already been mirrored. Run [F2T -format first.");
             }
 
-            Console.WriteLine("MirrorFelucca: disabling known Trammel controllers...");
-            int controllersUnregistered = DisableKnownTrammelControllers();
-            Console.WriteLine("MirrorFelucca: {0} controller(s) disabled.", controllersUnregistered);
+            Console.WriteLine("MirrorFelucca: starting Felucca -> Trammel mirror...");
 
-            Console.WriteLine("MirrorFelucca: unregistering Trammel regions...");
-            int regionsUnregistered = UnregisterTrammelRegions();
-            Console.WriteLine("MirrorFelucca: {0} region(s) unregistered.", regionsUnregistered);
+            CustomHousingAreaSnapshot housing = CaptureCustomHousingArea();
+            var displays = housing.Houses.Select(house => (house.HouseLocation, house.HouseBlueprintID)).ToHashSet();
+            HashSet<BaseHouse> protectedHouses = BaseHouse.Instances.Keys.Where(house =>
+                !house.Deleted && house.Map == Map.Trammel && house.Owner is PlayerMobile owner &&
+                (owner.AccessLevel == AccessLevel.Player || house is not StaticHouse display ||
+                    !displays.Contains((display.Location, display.HouseBlueprintID)))).ToHashSet();
 
-            Console.WriteLine("MirrorFelucca: wiping Trammel items...");
-            int trammelItemsDeleted = WipeTrammel();
-            Console.WriteLine("MirrorFelucca: {0} Trammel item(s) deleted.", trammelItemsDeleted);
+            bool InProtectedHouse(Point3D location, int height) =>
+                protectedHouses.Count != 0 &&
+                BaseHouse.FindHouseAt(location, Map.Trammel, height, parcel: true) is BaseHouse house &&
+                protectedHouses.Contains(house);
 
-            Console.WriteLine("MirrorFelucca: loading mirrored Trammel static regions...");
-            int regionsBefore = Region.Regions.Count;
-            LoadRegions();
-            int regionsLoaded = Region.Regions.Count - regionsBefore;
-            Console.WriteLine("MirrorFelucca: {0} Trammel static region(s) loaded.", regionsLoaded);
+            bool ProtectedPlacement(Point3D location) => IsProtectedLocation(location) || InProtectedHouse(location, 16);
 
-            // --- Setup Summary (before long mirror operation) ---
-            MirrorSetupResult setup = new MirrorSetupResult
-            {
-                CustomHousesCaptured = cha.Houses.Count,
-                StartingAreaStashed = m_NewPlayerStartingAreaStash.Count,
-                IneligibleItems = ineligibleItems.Count,
-                NewPlayerStartingAreaDisabled = newPlayerStartingAreaDisabled,
-                ControllersUnregistered = controllersUnregistered,
-                RegionsUnregistered = regionsUnregistered,
-                RegionsLoaded = regionsLoaded,
-                TrammelItemsDeleted = trammelItemsDeleted
-            };
-
-            Console.WriteLine("MirrorFelucca: setup phase complete. Beginning item mirror...");
-
-            // --- Long Mirror Operation ---
-            Console.WriteLine("MirrorFelucca: copying Felucca items to Trammel...");
+            var events = FreezeDryPackage.PrepareFeluccaEventMirrors(ProtectedPlacement);
             NetState.FlushAll();
-            NetState.Pause();
-
-            MirrorResult mirrorResult;
+            bool pause = !NetState.IsPaused;
+            if (pause)
+                NetState.Pause();
             try
             {
-                mirrorResult = FeluccaToTrammel(cha, ineligibleItems);
+                HashSet<IEntity> existing = new(WorldEntities(), ReferenceEqualityComparer.Instance);
+                var roster = new MirrorRoster();
+                bool installed = false;
+                try
+                {
+                    MirrorSetupResult setup;
+                    MirrorResult result;
+                    FreezeDryPackage.SetFeluccaMirrorBaseline(events, baseline: true);
+                    try
+                    {
+                        (setup, result) = RebuildTrammel(events, roster, initialSetup, housing, protectedHouses, InProtectedHouse);
+                    }
+                    finally
+                    {
+                        try { FreezeDryPackage.SetFeluccaMirrorBaseline(events, baseline: false); }
+                        finally { RecordMirrorMembers(roster, existing); }
+                    }
+
+                    int restored = FreezeDryPackage.RestoreMirroredEvents(events, roster);
+                    installed = true;
+                    MirrorFeluccaReport.Output(m, setup, result);
+                    return result.TotalUpdated + restored;
+                }
+                finally
+                {
+                    if (!installed && roster.Members.Count == 0 && !OwnedRegions(roster).Any() && !MirrorEventCopies(roster).Any())
+                        roster.Delete();
+                }
             }
             finally
             {
-                NetState.Resume();
+                if (pause)
+                    NetState.Resume();
+            }
+        }
+
+        /// <summary>
+        /// Delete and unregister any still-default-named custom regions -- those left with the placeholder name
+        /// "Custom Region" -- world-wide (the name is the only discriminator; there is no facet filter). These are
+        /// leftover, unconfigured custom regions and their controllers. Returns the number scrubbed. Called by the
+        /// [F2T command and by PatchV199 before the Felucca -> Trammel rebuild.
+        /// </summary>
+        public static int ScrubUndefinedRegions() => ScrubUndefinedRegions(null);
+
+        private static int ScrubUndefinedRegions(Func<Point3D, int, bool>? inProtectedHouse)
+        {
+            int count = 0;
+            HashSet<Region> protectedRegions = new();
+
+            foreach (Item item in World.Items.Values)
+                if (item is CustomRegionControl crc)
+                    if (crc.CustomRegion is StaticRegion sr && sr.Name == "Custom Region")
+                    {
+                        if ((crc.Map == Map.Felucca || crc.Map == Map.Trammel) && IsProtectedLocation(crc.Location) ||
+                            crc.Map == Map.Trammel && inProtectedHouse?.Invoke(crc.Location, crc.ItemData.Height) == true)
+                        {
+                            protectedRegions.Add(sr);
+                            continue;
+                        }
+
+                        crc.Registered = false;
+                        crc.Delete();
+                        count++;
+                    }
+
+            foreach (Region region in Region.Regions)
+            {
+                if (region is StaticRegion sRegion)
+                {
+                    if (sRegion.Name == "Custom Region" && !protectedRegions.Contains(sRegion) &&
+                        !((sRegion.Map == Map.Felucca || sRegion.Map == Map.Trammel) &&
+                            sRegion.Coords.Any(area => ProtectedAreas.Any(rectangle => rectangle.Intersects(area)))))
+                    {
+                        sRegion.Registered = false;
+                        count++;
+                    }
+                }
             }
 
-            // --- Final Report ---
-            MirrorFeluccaReport.Output(m, setup, mirrorResult);
-
-            return mirrorResult.TotalUpdated;
+            return count;
         }
+
+        private static (MirrorSetupResult Setup, MirrorResult Result) RebuildTrammel(
+            FreezeDryPackage.FeluccaEventMirror[] events, MirrorRoster roster, bool initialSetup,
+            CustomHousingAreaSnapshot housing, HashSet<BaseHouse> protectedHouses, Func<Point3D, int, bool> inProtectedHouse)
+        {
+            StaticRegion startingRegion = GetStartingAreaRegion();
+            HashSet<Item> protectedTrammelItems = GetProtectedItems(Map.Trammel);
+            foreach (BaseHouse house in protectedHouses)
+            {
+                protectedTrammelItems.Add(house);
+                if (house.Sign != null)
+                    protectedTrammelItems.Add(house.Sign);
+                protectedTrammelItems.UnionWith(house.Doors.OfType<Item>());
+                protectedTrammelItems.UnionWith(house.Addons.OfType<Item>());
+                protectedTrammelItems.UnionWith(house.LockDowns.OfType<Item>());
+                protectedTrammelItems.UnionWith(house.Secures.OfType<SecureInfo>().Select(secure => secure.Item));
+            }
+            if (protectedHouses.Count != 0)
+                protectedTrammelItems.UnionWith(World.Items.Values.Where(item =>
+                    !item.Deleted && item.Map == Map.Trammel && item.Parent == null &&
+                    inProtectedHouse(item.Location, item.ItemData.Height)).Select(GetWorldItem));
+
+            protectedTrammelItems.UnionWith(CollectMirrorGraph(protectedTrammelItems).OfType<Item>());
+            HashSet<Item> protectedFeluccaItems = GetProtectedItems(Map.Felucca);
+            HashSet<Item> ineligibleItems = CalcIneligibleItems();
+            ineligibleItems.UnionWith(events.SelectMany(plan => plan.Source.Members).OfType<Item>());
+            var ownedItems = CollectOwnedItems(ineligibleItems);
+            Item[] sources = World.Items.Values
+                .Where(item => ShouldCopy(item, ineligibleItems, protectedFeluccaItems) &&
+                    !inProtectedHouse(item.Location, item.ItemData.Height)).ToArray();
+            housing.Houses.RemoveAll(house => inProtectedHouse(house.HouseLocation, 16));
+
+            // Construct and check addon graphs before changing the destination.
+            Dictionary<BaseAddon, BaseAddon> addons = PrepareAddons(sources);
+            try
+            {
+                foreach (BaseHouseDoorAddon source in addons.Keys.OfType<BaseHouseDoorAddon>())
+                    source.ReclaimDoorFromOldMirror();
+
+                MirrorSetupResult setup = new MirrorSetupResult
+                {
+                    CustomHousesCaptured = housing.Houses.Count,
+                    ProtectedItemsPreserved = protectedTrammelItems.Count,
+                    IneligibleItems = ineligibleItems.Count
+                };
+                if (!initialSetup)
+                    setup.UndefinedRegionsScrubbed = ScrubUndefinedRegions(inProtectedHouse);
+
+                setup.RegionsUnregistered = UnregisterTrammelRegions(startingRegion, protectedTrammelItems);
+                setup.TrammelItemsDeleted = WipeTrammel(protectedTrammelItems, protectedFeluccaItems, ownedItems, inProtectedHouse);
+
+                int regionsBefore = Region.Regions.Count;
+                LoadTrammelRegions(SaveFileName, false, roster.RestoreId, out bool loadedDefinitions);
+                if (!loadedDefinitions)
+                    LoadTrammelRegions(DataFileName, true, roster.RestoreId, out _);
+                if (!StaticRegion.XmlDatabase.Contains(startingRegion))
+                    StaticRegion.XmlDatabase.Add(startingRegion);
+                startingRegion.ShardConfig = Spawner.ShardConfig.Core;
+                startingRegion.Registered = true;
+                setup.RegionsLoaded = Region.Regions.Count - regionsBefore;
+
+                return (setup, FeluccaToTrammel(sources, housing, addons, ownedItems));
+            }
+            finally
+            {
+                foreach (BaseAddon addon in addons.Values)
+                    addon.Delete();
+            }
+        }
+
+        private static Dictionary<BaseAddon, BaseAddon> PrepareAddons(IEnumerable<Item> sources)
+        {
+            Dictionary<BaseAddon, BaseAddon> copies = new();
+            Dictionary<Type, BaseAddon> failedByType = new();
+            try
+            {
+                foreach (BaseAddon source in sources.OfType<BaseAddon>())
+                {
+                    Item? copy = DupeUtility.Dupe(source, DupeUtility.DupeFlags.None);
+                    if (copy is not BaseAddon addon || !source.HasMatchingComponents(addon))
+                    {
+                        if (copy != source)
+                            copy?.Delete();
+                        failedByType.TryAdd(source.GetType(), source);
+                        continue;
+                    }
+
+                    copies.Add(source, addon);
+                    addon.Map = Map.Internal;
+                }
+
+                if (failedByType.Count != 0)
+                {
+                    string details = string.Join(", ", failedByType.Values.Select(addon =>
+                        $"{addon.GetType().Name} {addon.Serial} at {addon.Location}"));
+                    throw new InvalidOperationException($"Trammel was left intact. Could not copy addon types: {details}.");
+                }
+
+                return copies;
+            }
+            catch
+            {
+                foreach (BaseAddon addon in copies.Values)
+                    addon.Delete();
+                throw;
+            }
+        }
+
         public static class MirrorFeluccaReport
         {
             public static void Output(Mobile? m, MirrorSetupResult setup, MirrorResult mirror)
@@ -144,13 +365,14 @@ namespace Server.Engines
 
             private static IEnumerable<string> BuildLines(MirrorSetupResult setup, MirrorResult mirror)
             {
-                yield return "Trammel conversion complete.";
-                yield return string.Format("new player starting area disabled: {0}", setup.NewPlayerStartingAreaDisabled);
+                yield return mirror.ItemsFailed == 0 ? "Trammel conversion complete." : "Trammel conversion completed with item copy failures.";
+                yield return string.Format("protected item roots preserved: {0}", setup.ProtectedItemsPreserved);
                 yield return string.Format("ineligible items skipped: {0}", setup.IneligibleItems);
-                yield return string.Format("controllers disabled: {0}", setup.ControllersUnregistered);
+                if (setup.UndefinedRegionsScrubbed != 0)
+                    yield return $"scrubbed {setup.UndefinedRegionsScrubbed} undefined Custom Region objects.";
                 yield return string.Format("regions unregistered: {0}", setup.RegionsUnregistered);
                 yield return string.Format("Trammel static regions loaded: {0}", setup.RegionsLoaded);
-                yield return string.Format("items deleted from Trammel: {0}", setup.TrammelItemsDeleted);
+                yield return string.Format("objects cleared from Trammel: {0}", setup.TrammelItemsDeleted);
 
                 yield return string.Format("items considered: {0}", mirror.ItemsConsidered);
                 yield return string.Format("items copied from Felucca: {0}", mirror.ItemsCopied);
@@ -158,7 +380,8 @@ namespace Server.Engines
 
                 yield return string.Format("custom houses captured: {0}", setup.CustomHousesCaptured);
                 yield return string.Format("custom houses rebuilt: {0}", mirror.CustomHousesRebuilt);
-                yield return string.Format("starting area objects restored: {0}", mirror.StartingAreaObjectsRestored);
+                yield return string.Format("functional addons copied: {0}", mirror.AddonsCopied);
+                yield return string.Format("Test Center stones and portals configured: {0}", mirror.TestCenterFixturesConfigured);
 
                 yield return string.Format("general item references relinked: {0}", mirror.GeneralRelinked);
                 yield return string.Format("spawners defragged: {0}", mirror.SpawnersDefragged);
@@ -201,6 +424,24 @@ namespace Server.Engines
 
             return list;
         }
+        private static Dictionary<Serial, (Item Owner, Utility.OwnedItemAttachment Attachment)> CollectOwnedItems(HashSet<Item> ineligibleItems)
+        {
+            Dictionary<Serial, (Item Owner, Utility.OwnedItemAttachment Attachment)> ownedItems = new();
+            foreach (Item owner in World.Items.Values)
+            {
+                if (owner.Deleted || owner.Map != Map.Felucca)
+                    continue;
+
+                foreach (Utility.OwnedItemAttachment attachment in Utility.OwnedItemAttachments(owner))
+                {
+                    ineligibleItems.Add(attachment.Item);
+                    ownedItems.TryAdd(attachment.Item.Serial, (owner, attachment));
+                }
+            }
+
+            return ownedItems;
+        }
+
         private static void DecomposeItems(IEnumerable<Item> items, HashSet<Item> list)
         {
             if (items == null || list == null)
@@ -218,21 +459,16 @@ namespace Server.Engines
             if (!list.Add(item))
                 return;
 
-            // If this item is not an addon, there is nothing deeper to decompose.
-            if (item is not BaseAddon addon || addon.Components == null)
+            if (item is not BaseAddon addon)
                 return;
 
-            foreach (AddonComponent component in addon.Components)
+            foreach (Utility.OwnedItemAttachment attachment in Utility.OwnedItemAttachments(addon))
             {
-                if (component == null || component.Deleted)
-                    continue;
-
-                // Add the component itself.
-                DecomposeItemGraph(component, list);
+                DecomposeItemGraph(attachment.Item, list);
 
                 // Some components point to another addon; decompose that addon too.
-                if (component.Addon != null && component.Addon != addon)
-                    DecomposeItemGraph(component.Addon, list);
+                if (attachment.Item is AddonComponent { Addon: { } componentOwner } && componentOwner != addon)
+                    DecomposeItemGraph(componentOwner, list);
             }
         }
         public static void LoadRegions()
@@ -240,8 +476,12 @@ namespace Server.Engines
             if (LoadTrammelRegions(SaveFileName, false) == 0)
                 LoadTrammelRegions(DataFileName, true);
         }
-        public static int LoadTrammelRegions(string fileName, bool initRegistration)
+        public static int LoadTrammelRegions(string fileName, bool initRegistration) =>
+            LoadTrammelRegions(fileName, initRegistration, null, out _);
+
+        private static int LoadTrammelRegions(string fileName, bool initRegistration, string? rosterId, out bool loadedDefinitions)
         {
+            loadedDefinitions = false;
             int count = 0;
 
             try
@@ -276,6 +516,14 @@ namespace Server.Engines
 
                     StaticRegion region = new StaticRegion();
                     region.Load(xmlElem);
+                    loadedDefinitions = true;
+                    if (rosterId != null)
+                    {
+                        if (region.Name == StartingAreaRegionName ||
+                            StaticRegion.XmlDatabase.Any(existing => existing.Map == Map.Trammel && SameRegionFootprint(existing, region)))
+                            continue;
+                        region.MirrorRosterId = rosterId;
+                    }
 
                     if (initRegistration)
                         region.Registered = Spawner.ShouldShardEnable(region.ShardConfig);
@@ -308,54 +556,38 @@ namespace Server.Engines
 
             return false;
         }
-        private static int DisableKnownTrammelControllers()
+        private static int UnregisterTrammelRegions(StaticRegion startingRegion, HashSet<Item> protectedItems)
         {
-            int count = 0;
-            CustomRegionControl? crc;
-
-            crc = World.FindItem(0x401003D1) as CustomRegionControl;
-            if (crc != null)
+            HashSet<Region> preserved = new() { startingRegion };
+            foreach (Item item in protectedItems)
             {
-                Debug.Assert(crc.CustomRegion == null || crc.CustomRegion.Map == Map.Trammel);
-                //crc.Registered = false;
-                Region.RemoveRegion(crc.CustomRegion);
-                count++;
+                if (item is CustomRegionControl custom && custom.CustomRegion != null)
+                    preserved.Add(custom.CustomRegion);
+                else if (item is StaticRegionControl control && control.StaticRegion != null)
+                    preserved.Add(control.StaticRegion);
+                else if (item is BaseHouse { Region: { } region })
+                    preserved.Add(region);
             }
-
-            crc = World.FindItem(0x40100E18) as CustomRegionControl;
-            if (crc != null)
-            {
-                Debug.Assert(crc.CustomRegion == null || crc.CustomRegion.Map == Map.Trammel);
-                //crc.Registered = false;
-                Region.RemoveRegion(crc.CustomRegion);
-                count++;
-            }
-
-            return count;
-        }
-        private static int UnregisterTrammelRegions()
-        {
-            int count = 0;
 
             Region[] regions = new Region[Region.Regions.Count];
             Region.Regions.CopyTo(regions, 0);
-
-            foreach (Region rx in regions)
+            int count = 0;
+            foreach (Region region in regions)
             {
-                if (rx == null)
+                if (region == null || region.Map != Map.Trammel || preserved.Contains(region))
                     continue;
 
-                if (rx.Map != Map.Trammel)
-                    continue;
-
-                //rx.Unregister();
-                Region.RemoveRegion(rx);
+                Region.RemoveRegion(region);
                 count++;
             }
 
+            StaticRegion.XmlDatabase.RemoveAll(region => region.Map == Map.Trammel && !preserved.Contains(region));
             return count;
         }
-        private static MirrorResult FeluccaToTrammel(CustomHousingAreaSnapshot cha, HashSet<Item> ineligibleItems)
+
+        private static MirrorResult FeluccaToTrammel(Item[] sources, CustomHousingAreaSnapshot cha,
+            Dictionary<BaseAddon, BaseAddon> addons,
+            Dictionary<Serial, (Item Owner, Utility.OwnedItemAttachment Attachment)> ownedItems)
         {
             // Result object capturing metrics for this mirror operation
             MirrorResult result = new MirrorResult();
@@ -364,19 +596,25 @@ namespace Server.Engines
             // This is the backbone of all post-duplication fixups
             Dictionary<Serial, Item> itemMap = new Dictionary<Serial, Item>();
 
-            HashSet<Type> seenTypeMismatches = new HashSet<Type>();
             HashSet<Type> seenNullDupes = new HashSet<Type>();
 
-            // Snapshot the world items to avoid enumeration issues during mutation
-            Item[] items = new Item[World.Items.Values.Count];
-            World.Items.Values.CopyTo(items, 0);
-
-            // --- Phase 1: Duplicate eligible items and build remap table ---
-            foreach (Item item in items)
+            // Duplicate eligible world items and record the source owners for the attachment pass.
+            foreach (Item item in sources)
             {
-                // Skip items that should not be duplicated (ownership, spawners, etc.)
-                if (!ShouldCopy(item, ineligibleItems))
+                if (item.Deleted)
                     continue;
+
+                if (item is BaseAddon sourceAddon)
+                {
+                    BaseAddon addon = addons[sourceAddon];
+                    addon.MoveToWorld(sourceAddon.Location, Map.Trammel);
+                    addons.Remove(sourceAddon);
+                    itemMap.Add(sourceAddon.Serial, addon);
+                    result.ItemsConsidered++;
+                    result.ItemsCopied++;
+                    result.AddonsCopied++;
+                    continue;
+                }
 
                 // Track all items we attempt to process
                 result.ItemsConsidered++;
@@ -385,7 +623,7 @@ namespace Server.Engines
                 bool wasRegistered = UnregisterRegionController(item);
 
                 // Perform the duplication
-                Item newItem = Dupe(item);
+                Item? newItem = DupeUtility.Dupe(item);
 
                 // Handle failure case (rare but important for diagnostics)
                 if (newItem == null)
@@ -408,22 +646,6 @@ namespace Server.Engines
                     continue;
                 }
 
-                // Type integrity check: did we get the same type back?
-                // Static results are expected for intentional flattening paths, such as
-                // AddonComponent -> Static and final visual fallback -> Static.
-                if (newItem.GetType() != item.GetType() && newItem is not Static)
-                {
-                    Type t = item.GetType();
-
-                    if (seenTypeMismatches.Add(t))
-                    {
-                        Console.WriteLine(
-                            "MirrorFelucca WARNING: Type mismatch during Dupe. Source: {0}, Result: {1}",
-                            t.FullName,
-                            newItem.GetType().FullName);
-                    }
-                }
-
                 // Successful duplication
                 result.ItemsCopied++;
 
@@ -442,34 +664,47 @@ namespace Server.Engines
                 "MirrorFelucca: rebuilt {0} custom house display(s).",
                 result.CustomHousesRebuilt);
 
-            // --- Phase 2b: Restore New Player Starting Area ---
-            Console.WriteLine("MirrorFelucca: restoring New Player Starting Area...");
-            result.StartingAreaObjectsRestored = RestoreNewPlayerStartingArea(m_NewPlayerStartingAreaStash);
-            Console.WriteLine(
-                "MirrorFelucca: restored {0} object(s) to the New Player Starting Area.",
-                result.StartingAreaObjectsRestored);
+            // Install the map's fixed fixtures and repair relationships to the new objects.
+            result.TestCenterFixturesConfigured = EnsureTestCenterFixtures(itemMap);
 
-            // --- Phase 2c: Fix up logical relationships using remap table ---
+            LogHelper logger = new LogHelper("Link Failures.log", overwrite: true, sline: true, quiet: true);
+            HashSet<Item> jumpList = new HashSet<Item>();
+            foreach (var owned in ownedItems)
+            {
+                (Item owner, Utility.OwnedItemAttachment attachment) = owned.Value;
+                if (!itemMap.TryGetValue(owner.Serial, out Item copy) || copy.GetType() != owner.GetType())
+                    continue;
+
+                if (attachment.FindOn(copy) is Item { Deleted: false } attached && attached.Serial != owned.Key
+                    && attached.Map == copy.Map)
+                {
+                    itemMap.TryAdd(owned.Key, attached);
+                }
+                else
+                {
+                    logger.Log($"Owned item {owned.Key} was not copied with {owner}.{attachment.Name}.");
+                    jumpList.Add(owner);
+                }
+            }
+
             result.GeneralRelinked = RelinkItemReferences(itemMap);
 
             #region Validate Dupe
-            LogHelper logger = new LogHelper("Link Failures.log", overwrite: true, sline: true, quiet: true);
-            HashSet<Item> jumpList = new HashSet<Item>();
             foreach (var kvp in itemMap)
             {
                 Item? source = World.FindItem(kvp.Key);   // original serial
                 Item dest = kvp.Value; // cloned item
 
-                if (!ValidateDupe(source, dest, logger, jumpList))
+                if (!ValidateDupe(source, dest, itemMap, logger, jumpList))
                 {
                     ; // log / break / debug
                 }
             }
-            PlayerMobile? admin = World.GetAdminAcct() as PlayerMobile;
-            admin.JumpIndex = 0;
-            admin.JumpList = new ArrayList();
-            foreach (var item in jumpList)
-                admin.JumpList.Add(item);
+            if (World.GetAdminAcct() is PlayerMobile admin)
+            {
+                admin.JumpIndex = 0;
+                admin.JumpList = new ArrayList(jumpList.ToArray());
+            }
             logger.Finish();
             #endregion Validate Dupe
 
@@ -479,19 +714,54 @@ namespace Server.Engines
             return result;
         }
 
-        private static Item Dupe(Item item)
+        private static int EnsureTestCenterFixtures(Dictionary<Serial, Item> itemMap)
         {
-            Item? newItem = null;
-            if (item is AddonComponent ac)
+            int configured = 0;
+            if (Core.RuleSets.TestCenterRules() && !IsProtectedLocation(TestCenterStone.WestBritainBankLocation))
             {
-                newItem = new Static(ac.ItemID); // MirrorFelucca-specific flattening policy
-                Utility.CopyProperties(item, newItem);
+                new TestCenterStone().MoveToWorld(TestCenterStone.WestBritainBankLocation, Map.TestCenter);
+                configured++;
             }
-            else
-                newItem = DupeUtility.Dupe(item);
 
-            return newItem;
+            foreach (Point3D point in TestCenterPortalLocations)
+            {
+                if (IsProtectedLocation(point))
+                    continue;
+
+                EnsureTestCenterPortal(Map.Felucca, point, Map.TestCenter, new Point3D(1420, 1698, 0),
+                    TestCenterTeleporter.TestCenterMode.To);
+                EnsureTestCenterPortal(Map.TestCenter, point, Map.Felucca, new Point3D(1171, 3627, 0),
+                    TestCenterTeleporter.TestCenterMode.From);
+                configured += 2;
+            }
+
+            Item? sign = World.FindItem(0x4004118A);
+            if (sign != null && sign.Map == Map.Felucca && itemMap.TryGetValue(sign.Serial, out Item? copy))
+            {
+                sign.Name = "Test Center";
+                copy.Name = "Felucca";
+            }
+
+            return configured;
         }
+
+        private static void EnsureTestCenterPortal(Map map, Point3D location, Map destinationMap, Point3D destination,
+            TestCenterTeleporter.TestCenterMode mode)
+        {
+            List<Item> portals = Utility.FindItemAt(location, map, typeof(Teleporter), lenientZ: 2);
+            TestCenterTeleporter portal = portals.OfType<TestCenterTeleporter>().FirstOrDefault() ?? new TestCenterTeleporter();
+            foreach (Item other in portals)
+                if (other != portal)
+                    other.Delete();
+
+            portal.Mode = mode;
+            portal.MapDest = destinationMap;
+            portal.PointDest = destination;
+            portal.NoGhosts = mode == TestCenterTeleporter.TestCenterMode.To;
+            portal.Running = true;
+            portal.MoveToWorld(location, map);
+        }
+
         private static int RebuildCustomHousingArea(CustomHousingAreaSnapshot cha)
         {
             if (cha == null || cha.Houses == null)
@@ -557,28 +827,12 @@ namespace Server.Engines
             if (source == null || source.Deleted || dest == null || dest.Deleted)
                 return 0;
 
-            PropertyInfo[] props = Utility.ItemRWProperties(source);
-
-            for (int i = 0; i < props.Length; i++)
+            // Discovery of which properties hold an item reference (indexers, CopyableAttribute and
+            // Item/IEntity typing) is the shared, authoritative Utility.ItemReferenceProperties walk.
+            foreach (PropertyInfo prop in Utility.ItemReferenceProperties(source))
             {
-                PropertyInfo prop = props[i];
-
                 try
                 {
-                    if (prop.GetIndexParameters().Length != 0)
-                        continue;
-
-                    CopyableAttribute ca = Utility.GetCA(source.GetType(), prop.Name);
-
-                    if (ca != null && (ca.CopyType == CopyType.DoNotCopy || ca.CopyType == CopyType.DoNotRelink))
-                        continue;
-
-                    bool itemProperty = typeof(Item).IsAssignableFrom(prop.PropertyType);
-                    bool entityProperty = typeof(IEntity).IsAssignableFrom(prop.PropertyType);
-
-                    if (!itemProperty && !entityProperty)
-                        continue;
-
                     object? sourceValue = prop.GetValue(source, null);
 
                     if (sourceValue == null)
@@ -641,7 +895,7 @@ namespace Server.Engines
 
             return defragged;
         }
-        private static bool ShouldCopy(Item item, HashSet<Item> ineligibleItems)
+        private static bool ShouldCopy(Item item, HashSet<Item> ineligibleItems, HashSet<Item> protectedItems, Map? sourceMap = null)
         {
             if (item == null || item.Deleted)
                 return false;
@@ -649,26 +903,37 @@ namespace Server.Engines
             if (ineligibleItems.Contains(item))
                 return false;
 
-            if (item.Map != Map.Felucca)
+            if (item.Map != (sourceMap ?? Map.Felucca) || protectedItems.Contains(GetWorldItem(item)))
+                return false;
+
+            // The addon root owns its components. The fixed Test Center fixtures are installed separately.
+            if (item is AddonComponent { Addon: { Deleted: false } } ||
+                item is BaseAddonLight.InternalLight ||
+                item is TestCenterTeleporter { Mode: TestCenterTeleporter.TestCenterMode.To } ||
+                item is TestCenterStone)
                 return false;
 
             if (item.CampComponent)
                 return false;
 
-            if (item.RootParent is Mobile)
+            // Only placed roots are sources. Copying a contained item here would place it loose on Trammel.
+            if (item.Parent != null)
                 return false;
 
             if (item is BaseHouse || BaseHouse.FindHouseAt(item, parcel: true) != null)
                 return false;
 
-            if (item is BaseBoat || BaseBoat.FindBoatAt(item) != null)
+            if (item is BaseBoat or BaseDockedBoat || BaseBoat.FindBoatAt(item) != null)
                 return false;
 
             // Static region controllers remain authoritative on Felucca only.
             if (item is StaticRegionControl)
                 return false;
 
-            if (item is Corpse)
+            if (item is Corpse or BankBox or StrongBox or MemberStorage or UnemploymentCheck or TreasureMap)
+                return false;
+
+            if (item is Guildstone or TownshipStone or CTFControl)
                 return false;
 
             if (item is TentBackpack)
@@ -769,8 +1034,14 @@ namespace Server.Engines
                     break;
             }
         }
-        private static int WipeTrammel()
+        private static int WipeTrammel(HashSet<Item> protectedItems, HashSet<Item> protectedFeluccaItems,
+            Dictionary<Serial, (Item Owner, Utility.OwnedItemAttachment Attachment)> ownedItems,
+            Func<Point3D, int, bool> inProtectedHouse)
         {
+            bool PreserveMobile(Mobile mobile) =>
+                mobile is PlayerMobile or BaseCreature { Controlled: true, ControlMaster: PlayerMobile } ||
+                IsProtectedLocation(mobile.Location) || inProtectedHouse(mobile.Location, 16);
+
             int count = 0;
 
             // --- Items ---
@@ -785,8 +1056,32 @@ namespace Server.Engines
                 if (item.Map != Map.Trammel)
                     continue;
 
-                if (item.RootParent is Mobile)
+                if (item.RootParent is Mobile || item.HeldBy != null || IsLiveGuildstone(item) ||
+                    protectedItems.Contains(GetWorldItem(item)))
                     continue;
+
+                if (ownedItems.TryGetValue(item.Serial, out var source))
+                {
+                    // Older mirrors could move a loose attachment across facets with the copied owner.
+                    if (item.Parent == null && !protectedFeluccaItems.Contains(source.Owner))
+                        item.MoveToWorld(item.Location, source.Owner.Map);
+                    continue;
+                }
+
+                // An old Trammel cauldron can still share its liquid with the Felucca original.
+                if (item is NecromancersCauldron { Liquid: { } liquid } cauldron &&
+                    ownedItems.TryGetValue(liquid.Serial, out var liquidOwner) &&
+                    liquidOwner.Owner is NecromancersCauldron)
+                    cauldron.Liquid = null;
+
+                if (item is Spawner spawner)
+                {
+                    // The spawner's delete path also removes the objects it owns.
+                    foreach (IEntity spawned in spawner.Objects.OfType<IEntity>()
+                        .Where(spawned => spawned.Map != Map.Trammel || !CanRemoveFromMirror(spawned, protectedItems) ||
+                            spawned is Mobile mobile && PreserveMobile(mobile)).ToArray())
+                        ReleaseSpawn(spawner, spawned);
+                }
 
                 item.Delete();
                 count++;
@@ -804,7 +1099,7 @@ namespace Server.Engines
                 if (m.Map != Map.Trammel)
                     continue;
 
-                if (m is PlayerMobile)
+                if (PreserveMobile(m))
                     continue;
 
                 m.Delete();
@@ -813,188 +1108,79 @@ namespace Server.Engines
 
             return count;
         }
-        private static bool ValidateDupe(Item? source, Item dest, LogHelper logger, HashSet<Item> jumpList)
+        private static bool ValidateDupe(Item? source, Item dest, Dictionary<Serial, Item> itemMap, LogHelper logger, HashSet<Item> jumpList)
         {
-            if (source == null || dest == null)
-            {
-                logger.Log($"ValidateDupe failed: source={(source == null ? "null" : source.ToString())}, dest={(dest == null ? "null" : dest.ToString())}");
+            // Delegate to the shared, map-aware validator (DupeUtility.ValidateDupe). The identity map is
+            // what lets it tell an intentionally shared reference (the target was never duplicated) from a
+            // FAILED relink (the target WAS duplicated, yet the copy still points at the original) -- the
+            // distinction the old local walk missed, since it accepted any preserved source reference.
+            bool valid = DupeUtility.ValidateDupe(source, dest, itemMap, msg => logger.Log(msg));
 
-                if (source != null)
-                    jumpList.Add(source);
-
-                return false;
-            }
-
-            // certain things like addons we remap to statics, so ignore those conflicts
-            if (source.GetType() != dest.GetType())
-                return true;
-
-            bool valid = true;
-
-            PropertyInfo[] props = Utility.ItemRWProperties(source);
-
-            for (int i = 0; i < props.Length; i++)
-            {
-                PropertyInfo prop = props[i];
-
-                try
-                {
-                    CopyableAttribute ca = Utility.GetCA(source.GetType(), prop.Name);
-                    if (ca != null && (ca.CopyType == CopyType.DoNotCopy || ca.CopyType == CopyType.DoNotRelink))
-                        continue;
-
-                    if (!typeof(Item).IsAssignableFrom(prop.PropertyType))
-                        continue;
-
-                    Item? sourceValue = prop.GetValue(source, null) as Item;
-
-                    if (sourceValue == null)
-                        continue;
-
-                    Item? destValue = prop.GetValue(dest, null) as Item;
-
-                    if (destValue == null)
-                    {
-                        logger.Log($"ValidateDupe failed: destination property is null. Source: {source}, SourceValue: {sourceValue}, Dest: {dest}, Prop: {prop.Name}");
-                        jumpList.Add(source);
-                        valid = false;
-                        continue;
-                    }
-
-                    // If the destination still points to the exact same instance as the source,
-                    // this indicates we intentionally preserved a shared reference (e.g., internal
-                    // map objects, GM test artifacts, or other non-mirrored items).
-                    //
-                    // These are not remapped by design, so treat this as valid rather than a failure.
-                    // Without this check, the validator would incorrectly flag legitimate shared
-                    // references as errors.
-                    if (destValue == sourceValue)
-                    {
-                        logger.Log($"ValidateDupe note: shared reference preserved (not relinked). Source: {source}, SourceValue: {sourceValue}, Dest: {dest}, Prop: {prop.Name}, Map: {destValue.Map}");
-                        continue;
-                    }
-
-                    if (destValue.Map != Map.Trammel)
-                    {
-                        logger.Log($"ValidateDupe failed: destination property is not on Trammel. Source: {source}, SourceValue: {sourceValue}, Dest: {dest}, DestValue: {destValue}, DestMap: {destValue.Map}, Prop: {prop.Name}");
-                        jumpList.Add(source);
-                        valid = false;
-                        continue;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    logger.Log($"ValidateDupe failed: exception reading property. Source: {source}, Dest: {dest}, Prop: {prop.Name}, Exception: {ex.Message}");
-
-                    jumpList.Add(source);
-                    valid = false;
-                }
-            }
+            if (!valid && source != null)
+                jumpList.Add(source);
 
             return valid;
         }
-        #region New Player starting Area
-        private class NewPlayerStartingAreaStashEntry
+        #region Protected areas
+        internal static bool IsProtectedLocation(Point3D location)
         {
-            public IEntity? Entity;
-            public Point3D Location;
-            public Map Map;
+            return ProtectedAreas.Any(area => area.Contains(location));
         }
 
-        private static List<NewPlayerStartingAreaStashEntry> m_NewPlayerStartingAreaStash;
-        private static List<NewPlayerStartingAreaStashEntry> StashNewPlayerStartingArea()
+        private static Item GetWorldItem(Item item)
         {
-            List<NewPlayerStartingAreaStashEntry> stashed = new List<NewPlayerStartingAreaStashEntry>();
+            if (item is AddonComponent { Addon: { Deleted: false } addon })
+                item = addon;
 
-            Rectangle2D rect = new Rectangle2D(5700, 940, 65, 60);
-            Map map = Map.Trammel;
-
-            // Items
-            foreach (Item item in World.Items.Values)
-            {
-                if (item == null || item.Deleted)
-                    continue;
-
-                if (item.Map != map)
-                    continue;
-
-                if (!rect.Contains(item.Location))
-                    continue;
-
-                stashed.Add(new NewPlayerStartingAreaStashEntry
-                {
-                    Entity = item,
-                    Location = item.Location,
-                    Map = item.Map
-                });
-
-                item.MoveToIntStorage(PreserveLocation: true);
-
-                if (item is CustomRegionControl crc)
-                    crc.Registered = false;
-            }
-
-            // Mobiles
-            foreach (Mobile mob in World.Mobiles.Values)
-            {
-                if (mob == null || mob.Deleted)
-                    continue;
-
-                if (mob.Map != map)
-                    continue;
-
-                if (!rect.Contains(mob.Location))
-                    continue;
-
-                stashed.Add(new NewPlayerStartingAreaStashEntry
-                {
-                    Entity = mob,
-                    Location = mob.Location,
-                    Map = mob.Map
-                });
-
-                mob.MoveToIntStorage(PreserveLocation: true);
-            }
-
-            return stashed;
+            return item.RootParent as Item ?? item;
         }
-        private static int RestoreNewPlayerStartingArea(List<NewPlayerStartingAreaStashEntry> stashed)
+
+        private static HashSet<Item> GetProtectedItems(Map map)
         {
-            if (stashed == null)
-                return 0;
-
-            int restored = 0;
-
-            foreach (NewPlayerStartingAreaStashEntry entry in stashed)
+            HashSet<Item> items = new();
+            foreach (Rectangle2D area in ProtectedAreas)
             {
-                if (entry == null || entry.Entity == null)
-                    continue;
-
-                if (entry.Entity is Item item)
+                var nearby = map.GetItemsInBounds(area);
+                try
                 {
-                    if (item.Deleted)
-                        continue;
-
-                    item.MoveToWorld(entry.Location, entry.Map);
-
-                    if (item is CustomRegionControl crc)
-                        crc.Registered = true;
-
-                    restored++;
+                    foreach (Item item in nearby)
+                        if (!item.Deleted)
+                            items.Add(GetWorldItem(item));
                 }
-                else if (entry.Entity is Mobile mob)
+                finally
                 {
-                    if (mob.Deleted)
-                        continue;
-
-                    mob.MoveToWorld(entry.Location, entry.Map);
-                    restored++;
+                    nearby.Free();
                 }
             }
-
-            return restored;
+            return items;
         }
-        #endregion New Player starting Area
+
+        private static StaticRegion GetStartingAreaRegion()
+        {
+            StaticRegion? existing = StaticRegion.XmlDatabase.FirstOrDefault(region =>
+                region.Map == Map.Trammel && string.Equals(region.Name, StartingAreaRegionName, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+                return existing;
+
+            XmlDocument doc = new XmlDocument();
+            doc.Load(DataFileName);
+            XmlElement? root = doc["StaticRegions"];
+            if (root != null)
+            {
+                foreach (XmlElement element in root.GetElementsByTagName("region"))
+                    if (element.GetAttribute("type") == "StaticRegion" &&
+                        string.Equals(element.GetAttribute("map"), "Trammel", StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(element.GetAttribute("name"), StartingAreaRegionName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        StaticRegion region = new StaticRegion();
+                        region.Load(element);
+                        return region;
+                    }
+            }
+
+            throw new InvalidOperationException($"Starting-area region '{StartingAreaRegionName}' is missing from {DataFileName}.");
+        }
+        #endregion Protected areas
 
         #region Custom Housing
 
@@ -1092,7 +1278,8 @@ namespace Server.Engines
             public int CustomHousesRebuilt { get; set; }
 
             // historical preservation
-            public int StartingAreaObjectsRestored { get; set; }
+            public int AddonsCopied { get; set; }
+            public int TestCenterFixturesConfigured { get; set; }
 
             // spawner  defrag
             public int SpawnersDefragged { get; set; }
@@ -1106,7 +1293,6 @@ namespace Server.Engines
             public int TotalUpdated =>
                 ItemsCopied +
                 CustomHousesRebuilt +
-                StartingAreaObjectsRestored +
                 TotalFixups +
                 SpawnersDefragged;
         }
@@ -1114,11 +1300,10 @@ namespace Server.Engines
         public class MirrorSetupResult
         {
             public int CustomHousesCaptured { get; set; }
-            public int StartingAreaStashed { get; set; }
+            public int ProtectedItemsPreserved { get; set; }
             public int IneligibleItems { get; set; }
-            public bool NewPlayerStartingAreaDisabled { get; set; }
-            public int ControllersUnregistered { get; set; }
             public int RegionsUnregistered { get; set; }
+            public int UndefinedRegionsScrubbed { get; set; }
             public int RegionsLoaded { get; set; }
             public int TrammelItemsDeleted { get; set; }
         }

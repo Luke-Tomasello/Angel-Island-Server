@@ -1,0 +1,22 @@
+# Song: Reveille
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 -gh .21 c .21 eh .1 c .1 g .21 -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 c .21 eh .21 .22 c .21 -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 -gh .21 c .21 eh .1 c .1 g .21 -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 -gh .21 c .21 .22 .22 eh .21' 
+say '[play eh .21 eh .21 eh .21 eh .21 gh .21 .22 eh .21 c .21' 
+say '[play eh .21 c .21 eh .21 c .21 eh .21 .22 c .21 eh .21' 
+say '[play eh .21 eh .21 eh .21 eh .21 gh .21 .22 eh .21 c .21' 
+say '[play eh .21 c .21 g .21 -gh .21 c .21 .22 .22 -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 -gh .21 c .21 eh .1 c .1 g .21 -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 c .21 eh .21 .22 c .21 -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 -gh .21 c .21 eh .1 c .1 g .21 -gh .21' 
+say '[play c .21 eh .1 c .1 g .21 -gh .21 c .21 .22 .22' 

@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\ChestLootPackSpawner.cs
  * CHANGELOG
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Read the old chest loot link into the loader upgrade state.
  *  7/15/2024, Adam
  *      Complete rewrite of ChestItemspawner:
  *      (ChestItemspawner)
@@ -112,7 +114,7 @@ namespace Server.Items
                     }
                 case 1:
                     {
-                        LootPack = reader.ReadItem() as Container;
+                        LegacyLootPack = reader.ReadItem() as Container;
                         goto case 0;
                     }
 

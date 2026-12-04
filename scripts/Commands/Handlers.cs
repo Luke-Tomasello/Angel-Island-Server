@@ -21,6 +21,10 @@
 
 /* Scripts/Commands/Handlers.cs
  * CHANGELOG
+ *  12/3/26, Adam (Shard ruleset)
+ *      Report the base ruleset separately from the public name in [Shard.
+ *  11/25/26, Adam (Test Center Go)
+ *      Allow player clones to use Go throughout Trammel. Originals on Trammel use the starting area.
  *  11/16/26, Adam (-uomc)
  *      [shard names the Music Conservatory (Core.PublicName).
  *  11/11/2026, Adam ([go sextant)
@@ -1254,9 +1258,8 @@ namespace Server.Commands
         }
 
         /// <summary>
-        /// Go travel rules for player-level users (the Test Center "go" speech command and the Go gump); staff are not
-        /// restricted. A player may not change facets, and on Trammel (Map.TestCenter) may only go to destinations inside
-        /// the new player starting area, the one part of Test Center open to players.
+        /// Go travel rules for the Test Center speech command and the Go gump.
+        /// Players travel within their current facet. Original characters on Trammel may use Go within the new player starting area.
         /// </summary>
         public static bool PlayerMayGo(Mobile from, Point3D dest, Map map)
         {
@@ -1269,7 +1272,8 @@ namespace Server.Commands
                 return false;
             }
 
-            if (map == Map.TestCenter && !Utility.WorldMap.NewPlayerStartingArea.Contains(dest))
+            if (map == Map.TestCenter && !from.IsCloneInTestCenter &&
+                !Utility.WorldMap.NewPlayerStartingArea.Contains(dest))
             {
                 from.SendMessage("You cannot go to that location.");
                 return false;
@@ -1832,11 +1836,12 @@ namespace Server.Commands
             if (e.Arguments.Length == 0)
             {
                 e.Mobile.SendMessage(
-                    "You are on {0}{1}{2} ({3}).",
+                    "You are on {0}{1} ({2}).",
                     Core.PublicName,
-                    Core.GMNTC_CFG ? " Test Center" : "",
                     Core.GMNEV_CFG ? " Event Shard" : "",
                     Environment.MachineName);
+                if (!Core.RuleSets.LoginServerRules())
+                    e.Mobile.SendMessage("Base ruleset is {0}.", Core.RuleSets.BaseName);
 
                 return;
             }

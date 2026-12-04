@@ -21,6 +21,29 @@
 
 /* Scripts/Commands/OwnerTools.cs
  * CHANGELOG:
+ *  12/1/2026, Adam (ControlDebugger)
+ *      Select nodes in the visualizer and find or blink the corresponding world items.
+ *      Pass the displayed links to the visualizer for branch comparisons.
+ *      [CD now follows every item-valued control link (TargetItem, TargetSpawner, StateController, ...), not just
+ *      Link/Else/relay slots, so a walk reaches the spawners and effects at the end of a chain. The gump renders the
+ *      result as a colored, indented tree (role chips IN/LOGIC/OUT) with each node's key settings and the slot each
+ *      link travels on. Every run also appends a parseable record to Logs/Events/<package>.log (one file per event,
+ *      bucketed by the owning FreezeDry package; _unclassified.log when the controller is under no receipt) with a
+ *      run header, one NODE line per object (world location and settings), and one EDGE line per link, so an event's
+ *      control map can be rebuilt offline from the log; duplicate runs and later edits are deduplicated on read-back.
+ *      Build the tree body for the gump renderer, which does not decode HTML entities: indent with real spaces
+ *      (not &nbsp;, which rendered as literal text) and neutralize '<'/'>' in property values to '('/')' rather than
+ *      entity-encoding them (an unrecognized "<...>" is silently dropped by the client's tag parser).
+ *  11/28/2026, Adam (ControlDebugger)
+ *      Follow mixed controller branches with real depth limits and show each linked object once.
+ *      Accept a controller serial and report the relationships displayed.
+ *  11/27/2026, Adam
+ *      Compile spawnable points from a single-facet FDCapture item.
+ *  11/25/26, Adam (FreezeDry retirement)
+ *      Keep FDRegionControl targets working after the legacy FDFile class is retired.
+ *  11/23/26, Adam (client enforcement enum)
+ *      ShardInit sets one ClientEnforcement enum per client now (GMNCUOPolicy / GMNRZRPolicy = Warn) instead of the
+ *      ForceGMN / WarnBadGMN bools. Same result: warn about a client or Razor that isn't ours, never disconnect.
  *  11/19/26, Adam (clients)
  *      ShardInit: every shard warns about a client or Razor that isn't ours and never disconnects for it (ForceGMNCUO and
  *      ForceGMNRZR off, WarnBadGMNCUO and WarnBadGMNRZR on), whatever the saved settings say.
@@ -111,7 +134,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Text.RegularExpressions;
 using TextCopy;
 using static Server.Core;
 using static Server.Utility;
@@ -171,7 +193,7 @@ namespace Server.Commands
             CommandSystem.Register("SetAccess", AccessLevel.GameMaster, new CommandEventHandler(SetAccess_OnCommand));
             TargetCommands.Register(new MoveToIntMapStorageCommand());
             TargetCommands.Register(new MakeEventObjectPermanent());
-            TargetCommands.Register(new ControlDebugger());
+            ControlDebugger.Register();
             CommandSystem.Register("LinkTransport", AccessLevel.GameMaster, new CommandEventHandler(LinkTransport_OnCommand));
             CommandSystem.Register("StretchRect", AccessLevel.GameMaster, new CommandEventHandler(StretchRect_OnCommand));
             CommandSystem.Register("CompileSpawnablePoints", AccessLevel.GameMaster, new CommandEventHandler(CompileSpawnablePoints_OnCommand));
@@ -1341,7 +1363,7 @@ namespace Server.Commands
         [Description("CompileSpawnablePoints")]
         public static void CompileSpawnablePoints_OnCommand(CommandEventArgs e)
         {
-            e.Mobile.SendMessage("Target the FDRegionControl you wish to compile.");
+            e.Mobile.SendMessage("Target the FDCapture item you wish to compile.");
             e.Mobile.Target = new CompileSpawnablePointsTarget(null);
         }
         public class CompileSpawnablePointsTarget : Target
@@ -1349,41 +1371,35 @@ namespace Server.Commands
             public CompileSpawnablePointsTarget(object? o)
                 : base(12, true, TargetFlags.None)
             {
-
             }
+
             protected override void OnTarget(Mobile from, object targeted)
             {
-                List<Point2D> points = new List<Point2D>();
-                List<Point2D> unique = new List<Point2D>();
-                if (targeted is FDFile.FDRegionControl rc)
+                if (targeted is not FDCapture capture)
                 {
-                    Console.WriteLine("Spawnable Points Compiling...");
-                    Utility.TimeCheck tc = new Utility.TimeCheck();
-                    tc.Start();
-                    List<Rectangle2D> rects = new();
-                    foreach (var rect in rc.CustomRegion.Coords)
-                        rects.Add(new Rectangle2D(rect.Start, rect.End));
-
-                    List<Point2D> temp = new List<Point2D>();
-                    foreach (Rectangle2D rectangle in rects)
-                        foreach (var point in rectangle.PointsInRect2D())
-                            temp.Add(point);
-
-                    unique = temp.Distinct().ToList();
-
-                    int unusable = 0;
-                    foreach (var point in unique)
-                        if (Utility.CanSpawnLandMobile(rc.Map, new Point3D(point.X, point.Y, rc.Map.GetAverageZ(point.X, point.Y))))
-                            points.Add(point);
-                        else
-                            unusable++;
-
-                    SaveSpawnablePoints(rc.CustomRegion.Name, points);
-                    tc.End();
-                    Console.WriteLine("Compiled {0} points with {1} usable in {2}", points.Count + unusable, points.Count, tc.TimeTaken);
+                    from.SendMessage("Select a FreezeDry capture item.");
+                    return;
                 }
-                else
-                    from.SendMessage("That is not an FDRegionControl.");
+
+                Map[] facets = capture.Areas.Select(area => area.Facet).Distinct().ToArray();
+                if (facets.Length != 1 || string.IsNullOrWhiteSpace(capture.CaptureName) ||
+                    capture.CaptureName.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0)
+                {
+                    from.SendMessage("The capture needs a valid name and areas on exactly one facet.");
+                    return;
+                }
+
+                Map facet = facets[0];
+                Console.WriteLine("Spawnable Points Compiling...");
+                Utility.TimeCheck tc = new Utility.TimeCheck();
+                tc.Start();
+                List<Point2D> candidates = capture.Areas.SelectMany(area => area.Bounds.PointsInRect2D()).Distinct().ToList();
+                List<Point2D> points = candidates.Where(point =>
+                    Utility.CanSpawnLandMobile(facet, new Point3D(point.X, point.Y, facet.GetAverageZ(point.X, point.Y))))
+                    .ToList();
+                SaveSpawnablePoints(capture.CaptureName, points);
+                tc.End();
+                Console.WriteLine("Compiled {0} points with {1} usable in {2}", candidates.Count, points.Count, tc.TimeTaken);
             }
 
             public static void SaveSpawnablePoints(string filename, List<Point2D> points)
@@ -1538,270 +1554,453 @@ namespace Server.Commands
         #region ControlDebugger
         private class ControlDebugger : BaseCommand
         {
+            private const int MaxLinks = 128;
+            private const string CommandUsage = "ControlDebugger [serial] [-link] [-else] [-highlight] [-depth N] [-label] [-jump]";
+
             public ControlDebugger()
             {
-                AccessLevel = AccessLevel.Seer;
+                AccessLevel = ControlRelationshipVisualizerGump.RequiredAccess;
                 Supports = CommandSupport.Simple;
-                Commands = new string[] { "ControlDebugger", "CD" };
-                ObjectTypes = ObjectTypes.Both;
-                Usage = "ControlDebugger <target> [-link|-else <1|2|...>]";
-                Description = "Display the links out of a controller and for the next N controllers.";
+                Commands = new[] { "ControlDebugger", "CD" };
+                ObjectTypes = ObjectTypes.Items;
+                Usage = CommandUsage;
+                Description = "Inspect the configured links out of a controller.";
             }
-            [Flags]
-            public enum CDCommands
+
+            public static void Register()
             {
-                None = 0x00,
-                Link = 0x01,
-                Else = 0x02,
-                Highlight = 0x04,
-                Depth = 0x08,
-                Label = 0x10,
-                Jump = 0x20,
+                var debugger = new ControlDebugger();
+                TargetCommands.Register(debugger);
+
+                var single = BaseCommandImplementor.Implementors.OfType<SingleCommandImplementor>().Single();
+                foreach (string name in debugger.Commands)
+                    CommandSystem.Register(name, debugger.AccessLevel, e =>
+                    {
+                        string first = e.GetString(0);
+                        if (e.Target != null || first.Length == 0 || first[0] == '-')
+                        {
+                            single.Redirect(e);
+                            return;
+                        }
+
+                        if (World.FindItem(e.GetInt32(0)) is not Item { Deleted: false } item)
+                        {
+                            e.Mobile.SendMessage($"ControlDebugger could not find item {first}. Target a controller or provide its serial.");
+                            return;
+                        }
+
+                        string[] options = e.Arguments.Skip(1).ToArray();
+                        single.Redirect(new CommandEventArgs(e.Mobile, item, e.Command, string.Join(" ", options), options));
+                    });
             }
-            public class CDParms
-            {
-                private CDCommands m_Command;
-                public CDCommands Command { get { return m_Command; } set { m_Command = value; } }
-                private int m_Depth;
-                public int Depth { get { return m_Depth; } set { m_Depth = value; } }
-                public CDParms(CDCommands command, int depth)
-                {
-                    m_Command = command;
-                    m_Depth = depth;
-                }
-            }
+
             public override void Execute(CommandEventArgs e, object obj)
             {
-                string usage = "Usage: [cd -link|-else|-highlight|-depth <N>|-Label|-jump]";
+                if (obj is not Item { Deleted: false } root || (root is not ITrigger && root is not TriggerRelay))
+                {
+                    LogFailure("Select a controller with trigger links.");
+                    return;
+                }
+
+                int depth = MaxLinks;
+                if (e.HasCommand("-depth", out string value) && (!int.TryParse(value, out depth) || depth < 0))
+                {
+                    LogFailure("ControlDebugger needs a nonnegative depth. [" + CommandUsage);
+                    return;
+                }
+
+                bool includeLink = e.HasCommand("-link", out _);
+                bool includeElse = e.HasCommand("-else", out _);
+                if (!includeLink && !includeElse)
+                    includeLink = includeElse = true;
+
+                ShowLinks(e, root, includeLink, includeElse, depth);
+            }
+
+            private void ShowLinks(CommandEventArgs e, Item root, bool includeLink, bool includeElse, int maxDepth)
+            {
+                Mobile from = e.Mobile;
+
+                // Objects we touched (for -highlight / -label / -jump), root first.
+                List<(Item Item, bool Alternate)> items = new() { (root, !includeLink) };
+
+                // The reconstructed graph: each edge is parent --slot--> child. First == true the first time a child
+                // is reached (a tree edge); First == false is a back-reference to an already-listed node.
+                List<(Item Parent, string Slot, Item Child, bool First)> edges = new();
+
+                HashSet<Serial> seen = new() { root.Serial };
+                Queue<(Item Item, int Depth)> pending = new();
+                pending.Enqueue((root, 0));
+
+                // Visit shorter paths first so a shared target still gets its full remaining depth.
+                bool limited = false;
+                while (!limited && pending.TryDequeue(out var step))
+                {
+                    if (step.Depth >= maxDepth)
+                        continue;
+
+                    foreach (var (slot, target) in OutgoingLinks(from, step.Item, includeLink, includeElse))
+                    {
+                        if (target.Deleted || !IsAccessible(from, target))
+                            continue;
+                        if (edges.Count == MaxLinks)
+                        {
+                            limited = true;
+                            break;
+                        }
+
+                        bool firstVisit = seen.Add(target.Serial);
+                        edges.Add((step.Item, slot, target, firstVisit));
+                        if (firstVisit)
+                        {
+                            items.Add((target, !includeLink || slot == "Else"));
+                            pending.Enqueue((target, step.Depth + 1));
+                        }
+                    }
+                }
+
+                // -highlight / -label (unchanged behavior)
+                bool highlight = e.HasCommand("-highlight", out _);
+                bool label = e.HasCommand("-label", out _);
+                int blue = Utility.RandomSpecialHue(Utility.ColorSelect.Blue, Utility.GetStableHashCode(0));
+                int gold = Utility.RandomSpecialHue(Utility.ColorSelect.Gold, Utility.GetStableHashCode(0));
+                foreach (var (item, alternate) in items)
+                {
+                    if (highlight)
+                        item.Blink(alternate ? gold : blue);
+                    if (label)
+                    {
+                        int hue = Utility.RandomSpecialHue(item.GetType().ToString());
+                        item.LabelToHued(from, item.GetType().Name, hue);
+                        item.LabelToHued(from, $"({item.Serial})", hue);
+                    }
+                }
+
+                // -jump (unchanged behavior)
+                string jump = string.Empty;
+                if (e.HasCommand("-jump", out _) && from is PlayerMobile staff)
+                {
+                    staff.JumpList = new ArrayList(items.Select(entry => entry.Item).ToArray());
+                    staff.JumpIndex = 0;
+                    jump = " Use [next to visit each object.";
+                }
+
+                // Resolve the owning FreezeDry package (best effort) so logs bucket per event.
+                (string package, string restoreId) = ResolvePackage(root);
+
+                // Always-on logging: append a parseable record every run so the map can be rebuilt offline.
+                LogRun(from, root, package, restoreId, includeLink, includeElse, maxDepth, items, edges, limited);
+
+                // Pretty, colored, indented tree for the staff member.
+                int treeLinks = edges.Count(x => x.First);
+                string subtitle = BuildSubtitle(root, package, items.Count, treeLinks, limited);
+                ControlRelationshipVisualizerGump.Show(from, subtitle, BuildTreeRows(root, edges), edges);
+
+                string limit = limited ? " (display limit reached)" : "";
+                AddResponse($"ControlDebugger showed {items.Count} objects and {edges.Count} links from {root.Serial}{limit}.{jump}");
+            }
+
+            // ---- package resolution -------------------------------------------------------------
+
+            private static (string Package, string RestoreId) ResolvePackage(Item root)
+            {
                 try
                 {
-                    if (obj is ITrigger || obj is TriggerRelay)
+                    foreach (FreezeDryPackage.Receipt r in World.Items.Values.OfType<FreezeDryPackage.Receipt>())
+                        if (!r.Deleted && r.Members.Any(m => m != null && m.Serial == root.Serial))
+                            return (r.PackageName, r.RestoreId);
+                }
+                catch { }
+                return (string.Empty, string.Empty);
+            }
+
+            // ---- always-on logging --------------------------------------------------------------
+
+            private static void LogRun(Mobile from, Item root, string package, string restoreId,
+                bool includeLink, bool includeElse, int maxDepth,
+                List<(Item Item, bool Alternate)> items,
+                List<(Item Parent, string Slot, Item Child, bool First)> edges,
+                bool limited)
+            {
+                try
+                {
+                    // One log per event, bucketed by the owning FreezeDry package (best effort).
+                    string eventName = string.IsNullOrWhiteSpace(package) ? "_unclassified" : package;
+                    foreach (char c in Path.GetInvalidFileNameChars())
+                        eventName = eventName.Replace(c, '_');
+                    string logPath = Path.Combine(Core.LogsDirectory, "Events", eventName + ".log");
+                    LogHelper log = new LogHelper(logPath, overwrite: false, sline: false, quiet: true);
+
+                    string who = from?.Name ?? "?";
+                    string acct = (from?.Account as Account)?.Username ?? "?";
+                    string access = from?.AccessLevel.ToString() ?? "?";
+                    string facet = root.Map?.ToString() ?? "(null)";
+                    string branch = (includeLink && includeElse) ? "link,else" : includeLink ? "link" : "else";
+                    string depth = (maxDepth == MaxLinks) ? "max" : maxDepth.ToString();
+                    int treeLinks = edges.Count(x => x.First);
+
+                    log.Log(LogType.Text, $"=== CD RUN {DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ} ===");
+                    log.Log(LogType.Text, $"staff={who}({acct}/{access}) shard={Core.Server} facet={facet}");
+                    log.Log(LogType.Text, $"root={root.GetType().Name}({root.Serial}) package={(string.IsNullOrEmpty(package) ? "-" : package)} restore={(string.IsNullOrEmpty(restoreId) ? "-" : restoreId)}");
+                    log.Log(LogType.Text, $"branch={branch} depth={depth} nodes={items.Count} links={edges.Count} treelinks={treeLinks} limited={(limited ? "true" : "false")}");
+
+                    foreach (var (item, _) in items)
                     {
-                        CDParms parms = new CDParms(CDCommands.None, 0);
-                        Item? trigger = obj as Item;
-
-                        string argString;
-                        if (e.HasCommand("-link", out argString))
-                        {
-                            parms.Command |= CDCommands.Link;
-                        }
-                        if (e.HasCommand("-else", out argString))
-                        {
-                            parms.Command |= CDCommands.Else;
-                        }
-                        if (e.HasCommand("-highlight", out argString))
-                        {
-                            parms.Command |= CDCommands.Highlight;
-                        }
-                        if (e.HasCommand("-depth", out argString))
-                        {
-                            parms.Command |= CDCommands.Depth;
-                            if (!uint.TryParse(argString, out uint value))
-                                throw new ArgumentException("-depth <N>");
-                            parms.Depth = int.Parse(argString);
-                        }
-                        if (e.HasCommand("-Label", out argString))
-                        {
-                            parms.Command |= CDCommands.Label;
-                        }
-                        if (e.HasCommand("-jump", out argString))
-                        {
-                            parms.Command |= CDCommands.Jump;
-                        }
-
-                        if (parms.Command == CDCommands.None)
-                            throw new ArgumentException(usage);
-
-                        object[]? args = null;
-                        if (parms.Command.HasFlag(CDCommands.Depth))
-                            args = new object[1] { parms.Depth };
-
-                        ShowLinks(from: e.Mobile, trigger: trigger, command: parms.Command, args: args);
+                        Point3D loc = item.GetWorldLocation();
+                        log.Log(LogType.Text, $"NODE {item.Serial} {item.GetType().Name} role={RoleOf(item)} loc=({loc.X},{loc.Y},{loc.Z}) {item.Map} props=[{ScalarProps(item, 8, 100)}]");
                     }
-                    else
-                        throw new ArgumentException("Not a triggerable object"); // LogFailure("Not a triggerable object");
+                    foreach (var (parent, slot, child, first) in edges)
+                        log.Log(LogType.Text, $"EDGE {parent.Serial} -{slot}-> {child.Serial}{(first ? "" : " (ref)")}");
+
+                    log.Log(LogType.Text, "=== END CD RUN ===");
+                    log.Finish();
                 }
                 catch (Exception ex)
                 {
-                    LogFailure(ex.Message);
-                    if (ex.Message != usage)
-                        e.Mobile.SendMessage(usage);
+                    LogHelper.LogException(ex);
                 }
             }
-            private static void ShowLinks(Mobile from, Item trigger, CDCommands command, object[] args)
+
+            // ---- gump rendering -----------------------------------------------------------------
+
+            private static string BuildSubtitle(Item root, string package, int nodes, int treeLinks, bool limited)
             {
-                List<string> lines = new();
+                string pkg = string.IsNullOrEmpty(package) ? "(no package)" : package;
+                return $"{pkg}  -  root {root.GetType().Name} ({root.Serial})  -  {nodes} nodes, {treeLinks} links" +
+                    (limited ? " (limit reached)" : "");
+            }
 
-                int count = 128;                        // default depth if no depth is specified
-                if (command.HasFlag(CDCommands.Depth))
-                    count = (int)args[0];               // how deep we should look
-                int depth = 0;                            // recursion protection
-
-                // add the target. If it's a trigger relay, remove it
-                List<Item> list = new() { trigger };
-                if (trigger is TriggerRelay)
-                    list.Clear();
-
-                if (command.HasFlag(CDCommands.Jump) && from is PlayerMobile pm)
+            private static ControlRelationshipVisualizerGump.Row[] BuildTreeRows(Item root,
+                List<(Item Parent, string Slot, Item Child, bool First)> edges)
+            {
+                // Adjacency keyed by parent serial, preserving discovery order.
+                Dictionary<Serial, List<(string Slot, Item Child, bool First)>> childrenOf = new();
+                foreach (var (parent, slot, child, first) in edges)
                 {
-                    pm.JumpIndex = 0;
-                    pm.JumpList = new ArrayList();
+                    if (!childrenOf.TryGetValue(parent.Serial, out var list))
+                        childrenOf[parent.Serial] = list = new();
+                    list.Add((slot, child, first));
                 }
 
-                // we will call ProcessLinks once for each traversal. This allows us to colorize based on path
-                if (command.HasFlag(CDCommands.Link | CDCommands.Else))
+                List<ControlRelationshipVisualizerGump.Row> rows = new();
+                AppendNode(rows, childrenOf, root, 0, null, true);
+                if (edges.Count == 0)
+                    rows[0] = rows[0] with { Html = rows[0].Html + "<basefont color=#9A9A9A> (no outgoing links)" };
+                return rows.ToArray();
+            }
+
+            private static void AppendNode(List<ControlRelationshipVisualizerGump.Row> rows,
+                Dictionary<Serial, List<(string Slot, Item Child, bool First)>> childrenOf,
+                Item node, int depth, string slot, bool first)
+            {
+                System.Text.StringBuilder sb = new();
+                sb.Append(Indent(depth));
+                if (depth > 0)
+                    sb.Append($"<basefont color=#808080>+- {Esc(slot)} -> ");
+
+                int col = RoleColor(RoleOf(node));
+                sb.Append($"<basefont color=#{col:X6}>[{RoleChip(RoleOf(node))}] {Esc(node.GetType().Name)} ");
+                sb.Append($"<basefont color=#6F6F6F>({node.Serial})");
+
+                if (first)
                 {
-                    List<Item> LinkList = new(list);
-                    List<Item> ElseList = new(list);
-                    ProcessLinks(trigger, command & ~CDCommands.Else, LinkList, ref depth);
-                    ProcessDisplay(from, command & ~CDCommands.Else, LinkList);
-                    lines.AddRange(AssembleOutput(command & ~CDCommands.Else, LinkList));
-                    depth = 0;                          // reset for a fresh traversal
-                    ProcessLinks(trigger, command & ~CDCommands.Link, ElseList, ref depth);
-                    ProcessDisplay(from, command & ~CDCommands.Link, ElseList);
-                    lines.AddRange(AssembleOutput(command & ~CDCommands.Link, ElseList));
+                    string props = ScalarProps(node, 3, 46);
+                    if (props.Length > 0)
+                        sb.Append($" <basefont color=#AEAEAE>{Esc(props)}");
                 }
                 else
                 {
-                    ProcessLinks(trigger, command, list, ref depth);
-                    ProcessDisplay(from, command, list);
-                    lines.AddRange(AssembleOutput(command, list));
+                    sb.Append(" <basefont color=#777777>(see above)");
                 }
+                rows.Add(new(node, sb.ToString(), first));
 
-                lines = lines.Take(count).ToList();     // trim to the requested depth
+                if (!first)
+                    return;
+                if (childrenOf.TryGetValue(node.Serial, out var kids))
+                    foreach (var (s, child, f) in kids)
+                        AppendNode(rows, childrenOf, child, depth + 1, s, f);
+            }
 
-                // show the user
-                from.CloseGump(typeof(ControlRelationshipVisualizerGump));
-                from.SendGump(new ControlRelationshipVisualizerGump(from, lines));
+            private static string Indent(int depth)
+            {
+                // The UO gump HTML renderer (ClassicUO FontsLoader.GetHTMLData) does NOT decode
+                // entities -- "&nbsp;" would render as the literal six characters. It DOES render a
+                // plain space as a glyph that advances the pen (UNICODE_SPACE_WIDTH) with no
+                // leading-space trimming, so indent with real spaces. 2 per level steps each child's
+                // "+-" marker in under its parent without eating the horizontal room 6-char entities did.
+                if (depth <= 1)
+                    return string.Empty;
+                return new string(' ', 2 * Math.Min(depth - 1, 12));
+            }
 
-                // tell the user about their jumplist
-                if (command.HasFlag(CDCommands.Jump) && from is PlayerMobile staff && staff.JumpList.Count > 0)
+            private static string ScalarProps(Item item, int max, int maxLen)
+            {
+                List<string> parts = new();
+                foreach (System.Reflection.PropertyInfo p in item.GetType().GetProperties(
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
                 {
-                    staff.SendMessage($"Your jumplist has been loaded with {staff.JumpList.Count}");
-                    staff.SendMessage("Use the [next command to move to each object.");
+                    if (parts.Count >= max)
+                        break;
+                    if (!p.CanRead)
+                        continue;
+                    if (!Attribute.IsDefined(p, typeof(CommandPropertyAttribute)))
+                        continue;
+                    Type dt = p.DeclaringType;
+                    if (dt == typeof(Item) || dt == typeof(object))
+                        continue;
+                    Type pt = p.PropertyType;
+                    if (typeof(Item).IsAssignableFrom(pt) || typeof(Mobile).IsAssignableFrom(pt))
+                        continue;
+                    if (pt != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(pt))
+                        continue;
+                    object val;
+                    try { val = p.GetValue(item); }
+                    catch { continue; }
+                    if (val == null)
+                        continue;
+                    string s = val.ToString();
+                    if (string.IsNullOrEmpty(s))
+                        continue;
+                    if (s.Length > maxLen)
+                        s = s.Substring(0, Math.Max(0, maxLen - 3)) + "...";
+                    parts.Add($"{p.Name}={s}");
                 }
+                return string.Join("; ", parts);
             }
-            private static List<string> AssembleOutput(CDCommands command, List<Item> list)
+
+            private enum CtrlRole { Input, Logic, Output, Other }
+
+            private static CtrlRole RoleOf(Item it)
             {
-                List<string> lines = new();
-                string text = string.Empty;
-                for (int ix = 0; ix < list.Count; ix++)
+                if (it is BaseDoor || it is BaseLight)
+                    return CtrlRole.Output;
+
+                string n = it.GetType().Name;
+                switch (n)
                 {
-                    text += string.Format($"{list[ix].GetType().Name}({list[ix].Serial}) => ");
-                    if (CheckEnd(command, list[ix]))
-                    {
-                        text += "(end)";            // add a tail node
-                        //from.SendMessage(text);   // useful for debugging
-                        lines.Add(text);            // another complete chain
-                        text = string.Empty;        // fresh
-                    }
+                    case "MotionSensor":
+                    case "SpeechSensor":
+                    case "Lever":
+                    case "BackpackController":
+                    case "TollController":
+                        return CtrlRole.Input;
+                    case "CheckStateController":
+                    case "StateController":
+                    case "TriggerConditional":
+                    case "TriggerLock":
+                    case "TriggerWait":
+                    case "TriggerRelay":
+                    case "TriggerRepeater":
+                    case "TriggerRandomizer":
+                    case "TriggerTransformer":
+                        return CtrlRole.Logic;
+                    case "Broadcaster":
+                    case "MotionController":
+                    case "EffectController":
+                    case "EventSpawner":
+                    case "Spawner":
+                        return CtrlRole.Output;
                 }
-                return lines;
-            }
-            private static void ProcessDisplay(Mobile to, CDCommands command, List<Item> list)
-            {
-                // Highlight
-                int blue = Utility.RandomSpecialHue(Utility.ColorSelect.Blue, Utility.GetStableHashCode(0));
-                int gold = Utility.RandomSpecialHue(Utility.ColorSelect.Gold, Utility.GetStableHashCode(0));
-                if (command.HasFlag(CDCommands.Highlight))
-                    foreach (Item item in list)
-                        item.Blink(command.HasFlag(CDCommands.Link) ? blue : gold);
 
-                // label
-                if (command.HasFlag(CDCommands.Label))
-                    foreach (Item item in list)
-                    {
-                        int hue = Utility.RandomSpecialHue(item.GetType().ToString());
-                        // LabelTo(from, '(' + Serial.ToString() + ')');
-                        item.LabelToHued(to, item.GetType().Name, hue);
-                        item.LabelToHued(to, '(' + item.Serial.ToString() + ')', hue);
-                    }
-
-                // jumplist
-                if (command.HasFlag(CDCommands.Jump) && to is PlayerMobile pm)
-                    foreach (Item item in list)
-                        pm.JumpList.Add(item);
+                if (n.EndsWith("Sensor")) return CtrlRole.Input;
+                if (n.EndsWith("Spawner")) return CtrlRole.Output;
+                if (n.StartsWith("Trigger")) return CtrlRole.Logic;
+                return CtrlRole.Other;
             }
-            private static bool CheckEnd(CDCommands command, Item item)
+
+            private static int RoleColor(CtrlRole r) => r switch
             {
-                if (item is TriggerRelay)
+                CtrlRole.Input => 0x7ED07E,
+                CtrlRole.Logic => 0xE6C565,
+                CtrlRole.Output => 0x7AB8FF,
+                _ => 0xB0B0B0,
+            };
+
+            private static string RoleChip(CtrlRole r) => r switch
+            {
+                CtrlRole.Input => "IN",
+                CtrlRole.Logic => "LOGIC",
+                CtrlRole.Output => "OUT",
+                _ => "?",
+            };
+
+            // The gump HTML renderer renders '<' as a tag opener: an unrecognized "<...>" run is
+            // parsed and then SILENTLY DROPPED (ParseHTMLTag -> HTT_NONE -> continue), and entities
+            // are never decoded ("&lt;" would show literally). So we cannot entity-encode; instead
+            // neutralize only the tag hazard by swapping the angle brackets for safe glyphs. '&' is
+            // left as-is -- the renderer shows it verbatim.
+            private static string Esc(string s) =>
+                string.IsNullOrEmpty(s) ? string.Empty : s.Replace('<', '(').Replace('>', ')');
+
+            // ---- link discovery -----------------------------------------------------------------
+
+            private static IEnumerable<(string Slot, Item Target)> OutgoingLinks(Mobile from, Item source, bool includeLink, bool includeElse)
+            {
+                if (source is TriggerRelay { Links: { } links })
                 {
-                    return GetRelayLinks(item).Count == 0;
+                    for (int i = 0; i < links.Count; i++)
+                        if (links[i] is Item relayTarget)
+                            yield return ($"Link{i + 1}", relayTarget);
+                    yield break;
                 }
-                else
+
+                HashSet<Serial> yielded = new();
+
+                if (includeLink && GetLink(from, source, "Link") is Item link)
                 {
-                    string? name = null;
-                    if (command.HasFlag(CDCommands.Link))
-                        name = "Link";
-                    else if (command.HasFlag(CDCommands.Else))
-                        name = "Else";
-
-                    return GetLink(item, name) == null;
+                    yielded.Add(link.Serial);
+                    yield return ("Link", link);
                 }
-            }
-            private static void ProcessLinks(Item trigger, CDCommands command, List<Item> list, ref int depth)
-            {
-                if (depth++ > 100)
-                    throw new ApplicationException("Too complex or self-referential controls not supported");
-
-                string? name = null;
-                if (command.HasFlag(CDCommands.Link))
-                    name = "Link";
-                else if (command.HasFlag(CDCommands.Else))
-                    name = "Else";
-
-                if (trigger is TriggerRelay)
+                if (includeElse && GetLink(from, source, "Else") is Item alternate)
                 {
-                    List<Item> relays = GetRelayLinks(trigger);
-                    foreach (Item relay_link in relays)
-                    {
-                        list.Add(trigger);
-                        // Depth first: We follow each leg of the relay instead of list all legs up front
-                        list.Add(relay_link);
-                        ProcessLinks(relay_link, command, list, ref depth);
-                    }
+                    if (yielded.Add(alternate.Serial))
+                        yield return ("Else", alternate);
                 }
-                else
-                {
-                    Item? temp = null;
-                    Item new_trigger = trigger;
-                    while ((temp = GetLink(new_trigger, name)) != null)
-                    {
-                        new_trigger = temp;
-                        if (new_trigger is TriggerRelay)
-                            ProcessLinks(new_trigger, command, list, ref depth);
-                        else
-                            list.Add(new_trigger);
 
-                        if (new_trigger == null)
-                            break;
-                    }
+                // Follow every other item-valued control link (TargetItem, TargetSpawner, StateController, ...),
+                // so a walk reaches the spawners and effects at the end of a chain, not just Link/Else/relay slots.
+                foreach (var (name, target) in ReflectedItemLinks(source))
+                {
+                    if (target.Serial == source.Serial)
+                        continue;
+                    if (yielded.Add(target.Serial))
+                        yield return (name, target);
                 }
             }
-            private static List<Item> GetRelayLinks(Item trigger)
+
+            private static readonly HashSet<string> LinkPropDenylist = new(StringComparer.Ordinal)
             {
-                string name = "Link1;Link2;Link3;Link4;Link5;Link6;";
-                string[] prop_names = name.Split(';', StringSplitOptions.RemoveEmptyEntries);
-                List<Item> list = new();
-                Item? temp = null;
-                foreach (string prop_name in prop_names)
-                    if ((temp = GetLink(trigger, prop_name)) != null)
-                        list.Add(temp);
-                return list;
+                "Link", "Else", "Parent", "RootParent", "ParentEntity",
+            };
+
+            private static IEnumerable<(string Slot, Item Target)> ReflectedItemLinks(Item source)
+            {
+                foreach (System.Reflection.PropertyInfo p in source.GetType().GetProperties(
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+                {
+                    if (!p.CanRead)
+                        continue;
+                    Type dt = p.DeclaringType;
+                    if (dt == typeof(Item) || dt == typeof(object))
+                        continue;
+                    if (!typeof(Item).IsAssignableFrom(p.PropertyType))
+                        continue;
+                    if (LinkPropDenylist.Contains(p.Name))
+                        continue;
+                    Item target;
+                    try { target = p.GetValue(source) as Item; }
+                    catch { continue; }
+                    if (target == null || target.Deleted)
+                        continue;
+                    yield return (p.Name, target);
+                }
             }
-            private static Item? GetLink(Item trigger, string prop_name)
+
+            private static Item? GetLink(Mobile from, Item source, string name)
             {
-                string? result = null;
-                result = Server.Commands.Properties.GetValue(World.GetSystemAcct(), trigger, name: prop_name);
-                if (result.Contains(Properties.PropNull) || result.Contains("not found"))
-                    return null;
-                return World.FindItem(Convert.ToInt32(KeyValue(result), 16));
-            }
-            private static readonly Regex SubStrKey = new(@"0[xX][0-9a-fA-F]+", RegexOptions.Compiled);
-            private static string KeyValue(string s)
-            {
-                string result = SubStrKey.Match(s).Value;
-                return result;
+                object target = source;
+                string reason = string.Empty;
+                return Properties.GetPropertyInfo(from, ref target, name, reading: true, ref reason)?.GetValue(target) as Item;
             }
         }
         #endregion ControlDebugger
@@ -4064,12 +4263,10 @@ namespace Server.Commands
                     CoreAI.ClearDynamicFeature(CoreAI.FeatureBits.NewPlayerStartingArea);
                     break;
             }
-            // Clients (every shard, 11/19/26): a client or Razor that isn't ours is warned about, never disconnected. The saved
-            //  settings had both forced on; set here, they're the same on every shard at every start.
-            CoreAI.ForceGMNCUO = false;
-            CoreAI.ForceGMNRZR = false;
-            CoreAI.WarnBadGMNCUO = true;
-            CoreAI.WarnBadGMNRZR = true;
+            // Clients (every shard): a client or Razor that isn't ours is warned about, never disconnected. Set here so
+            //  every shard is the same at every start, whatever the serialized settings say.
+            CoreAI.GMNCUOPolicy = ClientEnforcement.Warn;
+            CoreAI.GMNRZRPolicy = ClientEnforcement.Warn;
 
             // During development testing, we want actual configuration
             if (Core.RuleSets.TestCenterRules() && !Core.Debug)

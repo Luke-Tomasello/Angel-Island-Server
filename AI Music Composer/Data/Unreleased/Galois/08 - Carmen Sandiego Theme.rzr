@@ -1,0 +1,34 @@
+# Song: Carmen Sandiego Theme
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play -cl e +c .13 -c .15 cl .15 -c .15' 
+say '[play -cl g +eh .13 -c .15 cl .15 -c .15' 
+say '[play -cl eh +gh .13 -c .15 cl .15 -c fh +ah .13' 
+say '[play -cl eh +gh .13 -c .15 cl dh +fsh .13 -c .15' 
+say '[play -cl eh +gh .13 -c .15 cl c +eh .13 -c .15' 
+say '[play -cl eh +gh .12 -c fh +ah .13 cl eh +gh .12 -c dh +fsh .13' 
+say '[play -cl eh +gh .13 -c .15 cl c +eh .13 -c .15' 
+say '[play -cl eh +gh .13 -c .15 cl .15 -c .15' 
+say '[play -cl c +eh .13 -c .15 cl .15 -c .15' 
+say '[play -g dh +fh .13 g .15 -gh dh +fh .12 g c +eh .13' 
+say '[play -g b +dh .13 g .15 -g e c .13 g -eh -ch .13' 
+say '[play -cl e +c .13 -c .15 cl .15 -c .15' 
+say '[play -cl g +eh .13 -c .15 cl .15 -c .15' 
+say '[play -cl eh +gh .13 -c .15 cl .15 -c fh +ah .13' 
+say '[play -cl eh +gh .13 -c .15 cl dh +fsh .13 -c .15' 
+say '[play -cl eh +gh .13 -c .15 cl c +eh .13 -c .15' 
+say '[play -cl eh +gh .12 -c fh +ah .13 cl eh +gh .13 -c dh +fsh .13' 
+say '[play -cl eh +gh .13 -c .15 cl c +eh .13 -c .15' 
+say '[play -cl eh +gh .13 -c .15 cl .15 -c .15' 
+say '[play -cl g +eh .13 -c .15 cl .15 -c .15' 
+say '[play -g b +dh .13 g .15 -gh b +dh .13 g +c .14' 
+say '[play -cl g +dh .13 -c +c .14 -g .15 -e .15' 
+say '[play -cl' 
+wait 19900
+say 'banque' 

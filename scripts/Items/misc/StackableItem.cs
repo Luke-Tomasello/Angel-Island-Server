@@ -21,6 +21,8 @@
 
 /* Scripts\Items\misc\StackableItem.cs
  * ChangeLog:
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Copy the stack art table and let a derived item construct its own type.
  *  3/21/2024, Adam: 
  *      Created
  */
@@ -171,17 +173,18 @@ namespace Server.Items
             : base(serial)
         {
         }
+        protected virtual StackableItem CreateStackableCopy(int[] graphics) => new StackableItem(Name, graphics);
+
         public override Item Dupe(int amount)
         {
-            if (m_graphicObjects == null) { System.Diagnostics.Debug.Assert(false); return null; }
-            if (m_graphicObjects.Ids.Count == 4)
-                return base.Dupe(new StackableItem(Name, m_graphicObjects.Ids[0], m_graphicObjects.Ids[1], m_graphicObjects.Ids[2], m_graphicObjects.Ids[3]), amount);
-            if (m_graphicObjects.Ids.Count == 2)
-                return base.Dupe(new StackableItem(Name, m_graphicObjects.Ids[0], m_graphicObjects.Ids[1]), amount);
-            if (m_graphicObjects.Ids.Count == 1)
-                return base.Dupe(new StackableItem(Name, m_graphicObjects.Ids[0]), amount);
-            else { System.Diagnostics.Debug.Assert(false); return null; }
+            if (m_graphicObjects?.Ids.Count is not (1 or 2 or 4))
+                return null;
+
+            StackableItem copy = CreateStackableCopy(m_graphicObjects.Ids.ToArray());
+            copy.m_plural = m_plural;
+            return base.Dupe(copy, amount);
         }
+
         protected override void OnAmountChange(int old_value)
         {
             int new_value = Amount;

@@ -21,6 +21,8 @@
 
 /* Scripts\Items\Addons\RareAddons.cs
  * ChangeLog:
+ *  11/28/2026, Adam
+ *      Duplicate wall plaques with their configured graphic and facing.
  *  11/13/21, Adam
  *      Rename X to WallPlaqueAddon/deed
  *      Rename GenericAddon.cs to RareAddons.cs
@@ -39,6 +41,8 @@ namespace Server.Items
         {
             AddComponent(new AddonComponent(graphicID, true), 0, 0, 0);
         }
+
+        public override Item Dupe(int amount) => FinishDupe(new WallPlaqueAddon(ComponentID, Facing), amount);
 
         public WallPlaqueAddon(Serial serial)
             : base(serial)

@@ -21,6 +21,9 @@
 
 /* Scripts\Engines\Spawner\Spawner.SpawnPosition.cs
  * CHANGELOG:
+ *   11/23/2026, Adam (spawn placement)
+ *      Report rejected searches explicitly. Apply placement rules to near-player fallbacks, use the requested map,
+ *      keep land spawns above water and check real boat decks. Use a per-search budget and sample one angle per draw.
  *   5/22/2026, Adam:
  *      - New Module checkin
  *  12/4/2023, Adam (mobiles getting stuck or spawning underwater)
@@ -51,292 +54,200 @@ namespace Server.Mobiles
 {
     public partial class Spawner
     {
-        class Circle
-        {
-            public Vector2 Origin { get; set; }
-            public float Radius { get; set; }
-            public List<Vector2> Points { get; set; }
-            public Circle(float radius, Vector2 origin)
-            {
-                Radius = radius;
-                Origin = origin;
-                Points = new List<Vector2>();
+        protected virtual int SpawnPositionTries => SpawnPointTries;
 
-                for (int i = 0; i < 360; i++)
-                {
-                    float x = origin.X + radius * (float)Math.Cos(i * Math.PI / 180.0);
-                    float y = origin.Y + radius * (float)Math.Sin(i * Math.PI / 180.0);
-                    Points.Add(new Vector2(x, y));
-                }
-            }
-
-            public int GetConcentricHomeRange()
-            {   // 20% of the radius
-                return Math.Max(4, (int)Utility.GetDistanceToSqrt(
-                    new Point3D((int)Origin.X, (int)Origin.Y, 0),
-                    new Point3D((int)Points[0].X, (int)Points[0].Y, 0)) / 4);
-            }
-            private Point3D Vector2ToPoint3D(Vector2 point)
-            {
-                return new Point3D((int)point.X, (int)point.Y, 0);
-            }
-            /// <summary>
-            /// Select a RandomPoint within our spawn circle
-            /// Results using Gravity 0, and Gravity 1
-            /// Gravity set to 0
-            /// 614 Objects nearby, 32.32%%
-            /// 637 Objects medium distance, 33.53%
-            /// 649 Objects far distance, 34.16%
-            /// 1900 total objects spawned
-            ///  ---
-            /// Gravity set to 1
-            /// 217 Objects nearby, 11.42%
-            /// 646 Objects medium distance, 34.00%
-            /// 1037 Objects far distance, 54.58%
-            /// 1900 total objects spawned
-            /// See Also: nuke SetSpawnerEdgeGravity and TestSpawnerClumping to understand the tuning
-            /// </summary>
-            /// <param name="spawn_far"></param>
-            /// <param name="far_wiggle"></param>
-            /// <returns>RandomPoint within our spawn circle</returns>
-            public Point3D RandomPointAdjust(bool spawn_far, int far_wiggle)
-            {
-                // pick a random point around the circumference of our circle
-                Vector2 edge = Points[Utility.Random(Points.Count)];
-                if (!spawn_far)
-                {
-                    // Performs a linear interpolation between two vectors based on the given weighting (pull).
-                    float pull = (float)Utility.RandomDouble();
-                    // Apply gravity. See nuke SetSpawnerEdgeGravity and TestSpawnerClumping to understand the tuning (results in above comment)
-                    for (int ix = 0; ix < EdgeGravity; ix++)
-                    {   // trying to toss the mobiles farther away from the spawner
-                        float temp = (float)Utility.RandomDouble();
-                        if (temp > pull)
-                            pull = temp;
-                    }
-                    // pull: A value between 0 and 1 that indicates the weight of the edge. (Edge Gravity)
-                    Vector2 newPos = Vector2.Lerp(Origin, edge, pull);
-                    return Vector2ToPoint3D(newPos);
-                }
-                else // (used rarely: Pirate Champ spawn, where the spawner is on the island, but we want all creatures out in the water.)
-                {   // here all we are really doing is +/- wiggle
-                    // Note: here we could have a gravity of say 100, but it's more expensive and doesn't
-                    //  really buy us anything over just going directly to the edge.
-                    int x = ((int)edge.X) + ((Utility.RandomList(new int[] { 0, 1 }) * 2 - 1) * far_wiggle);
-                    int y = ((int)edge.Y) + ((Utility.RandomList(new int[] { 0, 1 }) * 2 - 1) * far_wiggle);
-                    // if we're spawning far, just return the edge point +/- wiggle
-                    return new Point3D(x, y, 0);
-                }
-            }
-            // debug
-            public void Draw()
-            {
-                for (int i = 0; i < Points.Count; i++)
-                {
-                    RecallRune rr = new RecallRune();
-                    rr.MoveToWorld(new Point3D((int)Points[i].X, (int)Points[i].Y, 0), Map.Felucca);
-                }
-            }
-        }
         public virtual Point3D GetSpawnPosition(object o)
         {
-            return GetSpawnPosition(Map, Location, m_HomeRange, m_SpawnerFlags, o, ValidateSpawnPosition);
+            return TryGetSpawnPosition(o, out Point3D point) ? point : Location;
         }
+
+        public virtual bool TryGetSpawnPosition(object? o, out Point3D point)
+        {
+            if (o is Mobile mobile && Utility.IsTownVendor(mobile))
+            {
+                point = Location;
+                return true;
+            }
+
+            return TryGetSpawnPosition(Map, Location, m_HomeRange, m_SpawnerFlags, o, out point,
+                ValidateSpawnPosition, SpawnPositionTries);
+        }
+
         public virtual bool ValidateSpawnPosition(Point3D loc, Map map)
         {
             return true;
         }
 
         public delegate bool LocationValidator(Point3D loc, Map map);
+
+        // Older callers choose to use the origin if the search finds nothing.
         public static Point3D GetSpawnPosition(Map map, Point3D location, int homeRange, SpawnFlags sflags, object? o, LocationValidator? validator = null)
         {
-            #region Flags
-            bool allowChangeZ = (sflags & SpawnFlags.AllowChangeZ) != 0;
+            return TryGetSpawnPosition(map, location, homeRange, sflags, o, out Point3D point, validator) ? point : location;
+        }
+
+        public static bool TryGetSpawnPosition(Map? map, Point3D location, int homeRange, SpawnFlags sflags, object? o,
+            out Point3D position, LocationValidator? validator = null, int? maxAttempts = null)
+        {
+            position = default;
+            if (map == null || map == Map.Internal || homeRange < 0 || homeRange > Math.Max(map.Width, map.Height) || !InMapBounds(map, location))
+                return false;
+
             bool forceZ = (sflags & SpawnFlags.ForceZ) != 0;
+            bool allowChangeZ = !forceZ && (sflags & SpawnFlags.AllowChangeZ) != 0;
             bool avoidPlayers = (sflags & SpawnFlags.AvoidPlayers) != 0;
-            bool boat = (sflags & SpawnFlags.Boat) != 0;
+            bool requireBoat = (sflags & SpawnFlags.Boat) != 0;
             bool clearPath = (sflags & SpawnFlags.ClearPath) != 0;
             bool noBlock = (sflags & SpawnFlags.NoBlock) != 0;
-            #endregion Flags
-            Utility.CanFitFlags flags = Utility.CanFitFlags.requireSurface;
-            bool waterMob = false;
-            bool waterOnlyMob = false;
-            if (o is Mobile m)
+            Mobile? mobile = o as Mobile;
+            bool canSwim = o == null || mobile?.CanSwim == true; // a terrain probe can use either surface
+            bool canWalkLand = mobile?.CantWalkLand != true;
+            Region? dungeon = null;
+            foreach (Region region in Region.FindAll(location, map))
             {
-                if (m != null && m.CanSwim == true) flags |= Utility.CanFitFlags.canSwim;
-                if (m != null && m.CantWalkLand == true) flags |= Utility.CanFitFlags.cantWalk;
-                waterMob = m.CanSwim;
-                waterOnlyMob = m.CanSwim && m.CantWalkLand;
-            }
-            else if (o == null)
-            {   // assume spawn anywhere
-                waterMob = true;
-            }
-
-            if (map == null)
-                return location;
-
-            /* get a reasonable set of points */
-            List<Point3D> p3Dlist = new();
-            for (int jx = 0; jx < SpawnPointTries; jx++)
-            {
-                Point3D point = GetPoint(map, location, homeRange, sflags);
-                List<int> HardZs = new(Utility.GetHardZs(map, point));
-                List<int> UseableZs = new(HardZs);
-                if (allowChangeZ)
-                {   // allow spawning on different floors/levels. For instance, inside bank, and on the roof
-                    Utility.Shuffle(UseableZs);
-                }
-                else if (forceZ)
-                {   // needs to be on the same z as the spawner
-                    UseableZs = new List<int>() { location.Z };
-                }
-                else
-                {   // we prefer the level on which the spawner is located, otherwise, average z
-                    //  We also include nearby water tiles
-                    UseableZs = PreferredZ(map, location.Z, point, HardZs);
-                }
-
-                // sometimes, the map lays water tiles over gullies/ditches in dungeons (lakes). Avoid these for land-only mobiles
-                //  Example (5228, 911, -45) / (5228, 911, -65) (Destard)
-                if (HasWater(map, point, HardZs))
-                    if (!waterMob)
-                        continue;
-                    else
-                        // this prevents watermobs from spawning on the landtile under the water
-                        RemoveNonWater(map, point, UseableZs);
-
-                foreach (int z in UseableZs)
+                if (region.IsDungeonRules)
                 {
-                    point.Z = z;
+                    dungeon = region;
+                    break;
+                }
+            }
 
-                    if (waterOnlyMob && !Utility.IsValidWater(map, point.X, point.Y, z))
+            int attempts = homeRange == 0 ? 1 : Math.Clamp(maxAttempts ?? SpawnPointTries, 1, MaxSpawnPointTries);
+            HashSet<Point2D> sampled = new();
+            List<Point3D> candidates = new();
+            for (int attempt = 0; attempt < attempts; ++attempt)
+            {
+                Point2D cell = GetSpawnCell(location, homeRange, sflags);
+                if (!InMapBounds(map, cell) || !sampled.Add(cell))
+                    continue;
+
+                BaseBoat? boat = requireBoat ? BaseBoat.FindBoatAt(cell, map) : null;
+                if (requireBoat && boat == null)
+                    continue;
+
+                List<int> heights = GetSpawnHeights(map, cell, location.Z, forceZ, allowChangeZ, boat, canSwim,
+                    out HashSet<int> waterHeights, out int waterLevel);
+                foreach (int z in heights)
+                {
+                    Point3D point = new(cell.X, cell.Y, z);
+                    bool standingInWater = waterHeights.Contains(z);
+                    if ((standingInWater ? !canSwim : !canWalkLand || z < waterLevel) ||
+                        (boat != null && (standingInWater || !boat.IsOnDeck(point))))
                         continue;
 
+                    if (dungeon != null && !dungeon.Contains(point))
+                        continue;
                     if (validator != null && !validator(point, map))
                         continue;
 
-                    if (waterMob || waterOnlyMob)
-                    {
-                        if (Utility.CanSpawnWaterMobile(map, point))
-                            if (!p3Dlist.Contains(point))
-                                p3Dlist.Add(new Point3D(point.X, point.Y, z));
-                    }
-
-                    if (!waterOnlyMob && Utility.CanSpawnLandMobile(map, point, flags))
-                        if (!p3Dlist.Contains(point))
-                            p3Dlist.Add(new Point3D(point.X, point.Y, z));
+                    // Land spawns traditionally allow mobiles to share a tile; water spawns check occupancy.
+                    bool fits = standingInWater ? Utility.CanSpawnWaterMobile(map, point)
+                        : Utility.CanSpawnLandMobile(map, point, CanFitFlags.requireSurface);
+                    if (fits)
+                        candidates.Add(point);
                 }
             }
-            Utility.Shuffle(p3Dlist);
 
-            List<Point3D> nearPlayer = new();
+            Utility.Shuffle(candidates);
+            if (!forceZ && !allowChangeZ)
+                candidates.Sort((a, b) => (b.Z == location.Z).CompareTo(a.Z == location.Z));
 
-            // process point rules
-            for (int ix = 0; ix < p3Dlist.Count; ix++)
+            bool MeetsPathRules(Point3D point) =>
+                (!clearPath || CanReach(point, location, map, mobile)) &&
+                (!noBlock || HasEscapeRoute(point, map, mobile));
+
+            List<Point3D>? nearPlayers = avoidPlayers ? new() : null;
+            foreach (Point3D point in candidates)
             {
-                Point3D point = p3Dlist[ix];    // pull from the possibly ordered list
-
-                // don't allow spawn from Shame to spill over into Wind for example.
-                if (ChangingDungeons(starting_location: location, proposed_location: point))
-                    continue;
-
-                if (avoidPlayers && Utility.NearPlayer(map, new Point3D(point.X, point.Y, location.Z), 15))
-                {   // don't fail here, instead add to a list and select the best one later
-                    if (point != location)
-                        nearPlayer.Add(point);
+                if (nearPlayers != null && Utility.NearPlayer(map, point, 15))
+                {
+                    nearPlayers.Add(point);
                     continue;
                 }
-                if (boat && BaseBoat.FindBoatAt(new Point2D(point.X, point.Y), map) == null)
-                    continue;
-                if (clearPath && ClearPathLand(location, point, map: map) == false)
-                    continue;
-                if (noBlock && Blocked(location, point, map: map) == true)
-                    continue;
 
-                if (waterMob)
-                {   // water mobs, just get the point
-                    if (Utility.CanSpawnWaterMobile(map, point))
-                        return point;
-                }
-                if (!waterOnlyMob)
-                {   // land/water mobs get CanSpawnLandMobile
-                    if (Utility.CanSpawnLandMobile(map, point, flags))
-                        return point;
+                if (MeetsPathRules(point))
+                {
+                    position = point;
+                    return true;
                 }
             }
 
-            // okay, don't have a perfect point, use one from our nearPlayer list if we have one.
-            if (nearPlayer.Count > 0)
+            // Relax only player proximity. Boat, fit, region, validator and path rules still apply.
+            if (nearPlayers != null)
             {
                 if ((sflags & SpawnFlags.SpawnFar) != 0)
+                    nearPlayers.Sort((a, b) => Utility.GetDistanceToSqrt(location, b).CompareTo(Utility.GetDistanceToSqrt(location, a)));
+
+                foreach (Point3D point in nearPlayers)
                 {
-                    nearPlayer.Sort((x1, x2) =>
+                    if (MeetsPathRules(point))
                     {
-                        return Utility.GetDistanceToSqrt(location, x2).CompareTo(Utility.GetDistanceToSqrt(location, x1));
-                    });
-
-                    //foreach (var vp in nearPlayer)
-                    //Console.WriteLine("{0}", Utility.GetDistanceToSqrt(location, vp));
-                    //Console.WriteLine("--------------------------");
-
-                    return nearPlayer[0];
+                        position = point;
+                        return true;
+                    }
                 }
-                else
-                    return nearPlayer[Utility.Random(nearPlayer.Count)];
             }
 
-            // give up and return the starting location
             SpawnPointFails++;
-            return location;
-        }
-        private static bool HasWater(Map map, Point3D point, List<int> Zs)
-        {
-            foreach (int z in Zs)
-                if (Utility.IsWater(map, point.X, point.Y, z) && Utility.FindOneItemAt(new Point3D(point.X, point.Y, z), map, typeof(Item), 2, false) == null)
-                    return true;
-
             return false;
         }
-        private static void RemoveNonWater(Map map, Point3D point, List<int> Zs)
+
+        private static bool InMapBounds(Map map, IPoint2D point) =>
+            point.X >= 0 && point.X < map.Width && point.Y >= 0 && point.Y < map.Height;
+
+        private static List<int> GetSpawnHeights(Map map, Point2D cell, int originZ, bool forceZ, bool allowChangeZ,
+            BaseBoat? boat, bool canSwim, out HashSet<int> waterHeights, out int waterLevel)
         {
-            List<int> toRemove = new List<int>();
-            foreach (int z in Zs)
-                if (!Utility.IsWater(map, point.X, point.Y, z))
-                    toRemove.Add(z);
+            var heights = new List<int> { originZ };
+            var water = new HashSet<int>();
+            int highestWater = int.MinValue;
 
-            foreach (int z in toRemove)
-                Zs.Remove(z);
+            void AddHeight(int z)
+            {
+                if (!forceZ && !heights.Contains(z))
+                    heights.Add(z);
+            }
 
-            return;
+            void AddWater(int z)
+            {
+                water.Add(z);
+                highestWater = Math.Max(highestWater, z);
+                if (canSwim)
+                    AddHeight(z);
+            }
+
+            LandTile land = map.Tiles.GetLandTile(cell.X, cell.Y);
+            if (!forceZ)
+                AddHeight(map.GetAverageZ(cell.X, cell.Y));
+            if ((TileData.LandTable[land.ID & TileData.MaxLandValue].Flags & TileFlag.Wet) != 0)
+                AddWater(land.Z);
+
+            // Use the top of a walkable static or multi component as its standing height.
+            foreach (StaticTile tile in map.Tiles.GetStaticTiles(cell.X, cell.Y, true))
+            {
+                ItemData data = TileData.ItemTable[tile.ID & TileData.MaxItemValue];
+                if ((data.Flags & TileFlag.Wet) != 0)
+                    AddWater(tile.Z);
+                if ((allowChangeZ || boat != null) && data.Surface && !data.Impassable)
+                    AddHeight(tile.Z + data.CalcHeight);
+            }
+
+            if (boat != null)
+                AddHeight(boat.Z + 3); // the standing height used by BaseBoat.FindSpawnLocationOnDeck
+
+            if (allowChangeZ)
+            {
+                foreach (Item item in map.GetSector(cell).Items)
+                    if (!item.Deleted && !item.Movable && item.ItemID < 0x4000 && item.AtWorldPoint(cell.X, cell.Y) &&
+                        item.ItemData.Surface && !item.ItemData.Impassable)
+                        AddHeight(item.Z + item.ItemData.CalcHeight);
+            }
+
+            waterHeights = water;
+            waterLevel = highestWater;
+            return heights;
         }
-        private static bool ChangingDungeons(Point3D starting_location, Point3D proposed_location)
-        {
-            Region r1 = Region.Find(starting_location, Map.Felucca);
-            Region r2 = Region.Find(proposed_location, Map.Felucca);
-            if (r1 != null && r1.IsDungeonRules && r1 != r2)
-                return true;
-            return false;
-        }
-        private static List<int> PreferredZ(Map map, int baseZ, Point3D point, List<int> Zs)
-        {
-            List<int> list = new();
-            if (Zs.Contains(baseZ)) // some GMs put spawners in trees and on rocks. Don't add these
-                list.Add(baseZ);
 
-            // get this reasonable z
-            int avz = map.GetAverageZ(point.X, point.Y);
-            if (!list.Contains(avz))
-                list.Add(avz);
-
-            // add in water tiles, usually -5 relative to nearby land at 0
-            foreach (int z in Zs)
-                if (!list.Contains(z))
-                    if (Utility.IsWater(map, point.X, point.Y, z))
-                        list.Add(z);
-
-            return list;
-        }
         #region SpawnPointTries and analysis 
         /* SpawnPointTries is heuristically derived.
          * The commands below returned the following values.
@@ -354,6 +265,7 @@ namespace Server.Mobiles
          *  cost benefit payoff
          */
         public static int SpawnPointFails;
+        private const int MaxSpawnPointTries = 1000;
         public static int SpawnPointTries = 25;
         public static void Configure()
         {
@@ -372,14 +284,14 @@ namespace Server.Mobiles
         }
         public static void SpawnPointTries_OnCommand(CommandEventArgs e)
         {
-            try
+            if (!int.TryParse(e.ArgString, out int tries) || tries < 1 || tries > MaxSpawnPointTries)
             {
-                SpawnPointTries = int.Parse(e.ArgString);
+                e.Mobile.SendMessage("Usage: SpawnPointTries <1-{0}>", MaxSpawnPointTries);
+                return;
             }
-            catch
-            {
-                e.Mobile.SendMessage("Usage: SpawnPointTries <number of spawner tries>");
-            }
+
+            SpawnPointTries = tries;
+            e.Mobile.SendMessage("SpawnPointTries set to {0}.", tries);
         }
         public static void SpawnPointFails_OnCommand(CommandEventArgs e)
         {
@@ -389,62 +301,78 @@ namespace Server.Mobiles
         #endregion
         public static Point3D GetPoint(Map map, Point3D location, int homeRange, SpawnFlags sflags)
         {
-            int x, y, z;
+            Point2D cell = GetSpawnCell(location, homeRange, sflags);
+            return new Point3D(cell.X, cell.Y, map.GetAverageZ(cell.X, cell.Y));
+        }
+
+        private static Point2D GetSpawnCell(Point3D location, int homeRange, SpawnFlags sflags)
+        {
+            if (homeRange == 0)
+                return new Point2D(location.X, location.Y);
+
+            bool far = (sflags & SpawnFlags.SpawnFar) != 0;
             if ((sflags & SpawnFlags.Concentric) != 0)
             {
-                Circle c = new Circle(homeRange, new Vector2(location.X, location.Y));
-                if ((sflags & SpawnFlags.SpawnFar) == 0)
+                double radians = Utility.Random(360) * Math.PI / 180.0;
+                Vector2 origin = new(location.X, location.Y);
+                Vector2 edge = new(origin.X + homeRange * (float)Math.Cos(radians), origin.Y + homeRange * (float)Math.Sin(radians));
+                if (far)
                 {
-                    Point3D rpa = c.RandomPointAdjust(spawn_far: false, far_wiggle: 0);
-                    x = rpa.X;
-                    y = rpa.Y;
+                    // Pirate champ placement needs an edge band with a five-tile wiggle.
+                    return new Point2D((int)edge.X + (Utility.RandomBool() ? 5 : -5),
+                        (int)edge.Y + (Utility.RandomBool() ? 5 : -5));
                 }
-                else
-                {   // need to handle 'far' spawns ('5' is just heuristically derived.)
-                    Point3D rpa = c.RandomPointAdjust(spawn_far: true, far_wiggle: 5);
-                    x = rpa.X;
-                    y = rpa.Y;
-                }
-            }
-            else
-            {
-                if ((sflags & SpawnFlags.SpawnFar) != 0)
-                {
-                    x = (int)((double)location.X + Spawner.RandomFar() * (double)homeRange);
-                    y = (int)((double)location.Y + Spawner.RandomFar() * (double)homeRange);
-                }
-                else
-                {
-                    x = location.X + (Utility.Random((homeRange * 2) + 1) - homeRange);
-                    y = location.Y + (Utility.Random((homeRange * 2) + 1) - homeRange);
-                }
+
+                float pull = (float)Utility.RandomDouble();
+                for (int i = 0; i < EdgeGravity; ++i)
+                    pull = Math.Max(pull, (float)Utility.RandomDouble());
+                Vector2 point = Vector2.Lerp(origin, edge, pull);
+                return new Point2D((int)point.X, (int)point.Y);
             }
 
-            z = map.GetAverageZ(x, y);
+            if (far)
+                return new Point2D((int)(location.X + RandomFar() * homeRange), (int)(location.Y + RandomFar() * homeRange));
 
-            return new Point3D(x, y, z);
+            int width = homeRange * 2 + 1;
+            return new Point2D(location.X + Utility.Random(width) - homeRange,
+                location.Y + Utility.Random(width) - homeRange);
         }
-        const int BlockDistance = 10;
-        public static bool Blocked(Point3D start, Point3D dest, Map map)
+
+        private const int EscapeDistance = 10;
+
+        public static bool Blocked(Point3D start, Point3D dest, Map map) => !HasEscapeRoute(dest, map, null);
+
+        private static bool HasEscapeRoute(Point3D point, Map map, Mobile? mobile)
         {
-            if (ClearPathLand(dest, new Point3D(dest.X + BlockDistance, dest.Y, dest.Z), map: map))                   // right
-                return false;
-            if (ClearPathLand(dest, new Point3D(dest.X - BlockDistance, dest.Y, dest.Z), map: map))                   // left
-                return false;
-            if (ClearPathLand(dest, new Point3D(dest.X - BlockDistance, dest.Y - BlockDistance, dest.Z), map: map))   // upper left
-                return false;
-            if (ClearPathLand(dest, new Point3D(dest.X + BlockDistance, dest.Y - BlockDistance, dest.Z), map: map))   // upper right
-                return false;
-            if (ClearPathLand(dest, new Point3D(dest.X, dest.Y - BlockDistance, dest.Z), map: map))                   // top
-                return false;
-            if (ClearPathLand(dest, new Point3D(dest.X, dest.Y + BlockDistance, dest.Z), map: map))                   // bottom
-                return false;
-            if (ClearPathLand(dest, new Point3D(dest.X - BlockDistance, dest.Y + BlockDistance, dest.Z), map: map))   // lower left
-                return false;
-            if (ClearPathLand(dest, new Point3D(dest.X + BlockDistance, dest.Y + BlockDistance, dest.Z), map: map))   // lower right
-                return false;
-            return true;
+            for (int dx = -EscapeDistance; dx <= EscapeDistance; dx += EscapeDistance)
+                for (int dy = -EscapeDistance; dy <= EscapeDistance; dy += EscapeDistance)
+                    if ((dx != 0 || dy != 0) && CanReach(point, new Point3D(point.X + dx, point.Y + dy, point.Z), map, mobile))
+                        return true;
+            return false;
         }
+
+        private static bool CanReach(Point3D from, Point3D to, Map map, Mobile? mobile)
+        {
+            if (!InMapBounds(map, from) || !InMapBounds(map, to))
+                return false;
+            if (from == to)
+                return true;
+            if (from.X == to.X && from.Y == to.Y)
+                return false;
+
+            var movement = mobile == null
+                ? new Movement.MovementObject(from, to, map)
+                : new Movement.MovementObject(from, to, map, mobile.CanFlyOver, mobile.CantWalkLand,
+                    mobile.CanSwim, mobile.Alive, mobile.Body, mobile.IsDeadBondedPet, mobile.CanOpenDoors,
+                    mobile.CanMoveOverObstacles, mobile.Player);
+
+            // MovementPath omits paths within one tile. Check the actual step and its landing surface.
+            if (Utility.InRange(from, to, 1))
+                return Movement.Movement.CheckMovement(movement, from, Utility.GetDirection(from, to), out int z) && z == to.Z;
+
+            return MovementPath.PathTo(movement);
+        }
+
         public static double RandomFar()
         {
             if (Utility.RandomBool())

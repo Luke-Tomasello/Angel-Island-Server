@@ -106,6 +106,14 @@
 
 /* Server\Main.cs
  * ChangeLog:
+ *  12/3/26, Adam (Shard console title)
+ *      Show the shard name in its Windows console title.
+ *      Use Test Center in the standalone shard's title and startup banner.
+ *      Share the public name and expose the base ruleset for shard information commands.
+ *  12/2/26, Adam (Legacy save regression)
+ *      Run the normal world boot and one explicit save in a disposable worker.
+ *  11/27/26, Adam (adopt copied world saves)
+ *      Check saved world settings before startup patches and ask before adopting another shard's settings folder.
  *  11/22/26, Adam (one source of truth for saves)
  *      -nosaves only sets AutoSave.SavesEnabled off at startup; nothing reads the switch afterwards (Core.NoSaves is gone;
  *      Core.Development, "a development machine", still counts it). Whether this world saves on its own, automatically
@@ -212,6 +220,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using System.Xml;
 
 namespace Server
 {
@@ -286,6 +295,8 @@ namespace Server
             get { return m_Patching; }
             set { m_Patching = value; }
         }
+
+        public static bool MirrorToTrammel { get; set; } = false; // 12/2/2026, Adam: MirrorToTrammel is a destructive operation and should be opt-in only.
 
         private static bool m_useLoginDB = true;                    // always on (11/18/26): -usedb is retired
         private static readonly List<string> m_RetiredSwitches = new List<string>();   // -usedb, -sharemusic given: halt
@@ -950,6 +961,8 @@ namespace Server
             #endregion OSI Servers
             #endregion SERVERS Variables
             #region Server Enablement
+            public static string BaseName => UpheavalRules() ? "Upheaval" : Server;
+
             #region OSI Servers
             public static bool AOSRules()
             {
@@ -1555,15 +1568,16 @@ namespace Server
                 return m_GMNTC_CFG;
             }
         }
+        public const string TestCenterName = "Test Center";
+
         // -uomc: the Angel Island Music Conservatory (AIMC); its own production shard, never a Test Center
         public const string MusicConservatoryName = "Angel Island Music Conservatory";
         public const string MusicConservatoryShortName = "AIMC";
         // its name in the client's server list: the full name (31 characters) runs over the list's Latency and Packet
         //  Loss columns. Also the name admin tools (UOAdmin) know it by.
         public const string MusicConservatoryListName = "Music Conservatory";
-        /// <summary>The shard's name as players and the outside world see it (Core.Server: the Music Conservatory is its
-        /// own shard now, so the two agree everywhere).</summary>
-        public static string PublicName => Server;
+        /// <summary>The shard's public display name.</summary>
+        public static string PublicName => GMNTC_CFG ? TestCenterName : Server;
         /// <summary>The Music Conservatory (-uomc), the shard itself (RuleSets.GMNMC_SVR).</summary>
         public static bool GMNMC_CFG
         {
@@ -1699,6 +1713,8 @@ namespace Server
             if (e.IsTerminating)
             {
                 m_Crashed = true;
+                if (LegacySaveWorker.Active)
+                    return;
 
                 bool close = false;
 
@@ -1854,6 +1870,7 @@ namespace Server
             AppDomain.CurrentDomain.ProcessExit += new EventHandler(CurrentDomain_ProcessExit);
 
             InitializePaths();
+            LegacySaveWorker.Enter(args);
 
             #region HIDE_CLOSEBOX
 #if !DEBUG
@@ -1877,7 +1894,11 @@ namespace Server
                 return;
 
             SetSwitches(args);
-            AdoptConservatorySaves();
+            Func<string, bool>? confirmAdoption = LegacySaveWorker.Active
+                ? LegacySaveWorker.AdoptScratchIdentity
+                : ConsoleCanAnswer ? ConfirmSaveAdoption : null;
+            if (PrepareWorldSaves(SavesDirectory, Server, confirmAdoption) is string saveError)
+                Halt(saveError);
 
             // Arguments is now only a display/restart representation
             // of the authoritative argument array.
@@ -1959,6 +1980,18 @@ namespace Server
             bool state = false;
 
             #region Header
+            if (OperatingSystem.IsWindows() && !m_Service)
+            {
+                try
+                {
+                    Console.Title = PublicName;
+                }
+                catch (IOException)
+                {
+                    // Detached launches can have no console handle.
+                }
+            }
+
             string phase = Core.ReleasePhase < ReleasePhase.Production
                 ? $" ({Utility.GetCustomEnumNames(typeof(ReleasePhase))[(int)m_releasePhase]})" : string.Empty;
 
@@ -1978,7 +2011,7 @@ namespace Server
             string version = Utility.BuildVersion();    // 6.1.1360: Major.Minor, then the SVN revision (Directory.Build.targets)
 
             string text =
-                $"{m_Server}{seasonSuffix}{stateSuffix} - [www.game-master.net] Version {version}";
+                $"{PublicName}{seasonSuffix}{stateSuffix} - [www.game-master.net] Version {version}";
 
             ConsoleColor color = Utility.BuildColor(Utility.BuildRevision()); // one color per revision: all servers on it match
 
@@ -2176,26 +2209,35 @@ namespace Server
             aiWorldBoot.Initialize();
             aiWorldBoot.ObjectInitialize();
 
-            // this timer (and output) simply proves timers created during Configure, WorldLoad, and Initialize will be
-            // respected, and processed as planned. 
-            Timer.DelayCall(TimeSpan.FromSeconds(Utility.RandomDouble(.75, 1.5)), new TimerStateCallback(Tick), new object?[] { null });
+            if (!LegacySaveWorker.Active)
+            {
+                // Prove that timers registered during world boot run once the shard starts.
+                Timer.DelayCall(TimeSpan.FromSeconds(Utility.RandomDouble(.75, 1.5)), new TimerStateCallback(Tick), new object?[] { null });
 
-            SocketPool.Create();
+                SocketPool.Create();
 
-            Timer.TimerThread ttObj = new Timer.TimerThread();
-            timerThread = new Thread(new ThreadStart(ttObj.TimerMain));
-            timerThread.Name = "Timer Thread";
+                Timer.TimerThread ttObj = new Timer.TimerThread();
+                timerThread = new Thread(new ThreadStart(ttObj.TimerMain));
+                timerThread.Name = "Timer Thread";
 
-            MessagePump ms = m_MessagePump = new MessagePump();
+                m_MessagePump = new MessagePump();
 
-            timerThread.Start();
+                timerThread.Start();
+            }
 
             for (int i = 0; i < Map.AllMaps.Count; ++i)
                 ((Map)Map.AllMaps[i]).Tiles.Force();
 
-            NetState.Initialize();
+            if (!LegacySaveWorker.Active)
+                NetState.Initialize();
 
             EventSink.InvokeServerStarted();
+
+            if (LegacySaveWorker.Active)
+            {
+                LegacySaveWorker.Finish(args.Any(arg => arg.Equals("-legacy-save-verify", StringComparison.OrdinalIgnoreCase)));
+                return;
+            }
             #endregion WORLD BOOT 
 #if !DEBUG
             try
@@ -2244,7 +2286,7 @@ namespace Server
         public static string[] ParseArgs(string[] args)
         {
             // Add out-of-band switches exactly once.
-            string[] effectiveArgs = AddGMNSwitches(args);
+            string[] effectiveArgs = LegacySaveWorker.Active ? args : AddGMNSwitches(args);
 
             int serverCount = CountServers(effectiveArgs);
 
@@ -2546,6 +2588,7 @@ namespace Server
                 else if (lower == "-nopatch") m_Patching = false;
                 else if (lower == "-saves") m_EnableDbgSaves = true;
                 else if (lower == "-nosaves") m_NoSaves = true;
+                else if (lower == "-mirrortrammel") MirrorToTrammel = true;
                 else if (lower == "-uobeta") m_GMNBETA_CFG = true;
                 else if (lower == "-restarted") m_Restarted = true;
                 else if (lower == "-crashed")
@@ -2606,7 +2649,11 @@ namespace Server
                     "(AI.DBDIR). Remove {1} from this shard's command line.",
                     string.Join(" ", m_RetiredSwitches), m_RetiredSwitches.Count == 1 ? "it" : "them"));
             // the database folder: AI.DBDIR (checked), else <shard>\Databases; the retired variables and the C:\AIDB guard
-            string? databases = DatabaseFolder.Check();
+            if (LegacySaveWorker.Active && (!m_NoSaves || !m_Patching || !string.IsNullOrEmpty(m_PublishMusic)))
+                Core.Halt("The legacy save worker requires -nosaves and startup patching, with music publishing disabled.");
+            string? databases = LegacySaveWorker.DatabaseDirectory is string workerDatabases
+                ? DatabaseFolder.Check(Environment.GetEnvironmentVariable, ExeDirectory, workerDatabases)
+                : DatabaseFolder.Check();
             if (databases != null)
                 Core.Halt(databases);
             // -uomc is the Music Conservatory: its own production shard (on the Upheaval rules), never a Test Center or
@@ -2616,36 +2663,111 @@ namespace Server
             if (RuleSets.GMNMC_SVR && sawUpheaval)
                 Core.Halt("-uomc (the Music Conservatory) is its own shard: start it with -uomc alone, not with -uoup.");
         }
-        /// <summary>
-        /// The Music Conservatory's world began as Upheaval's: at its first start, its Saves\Upheaval folder (CoreAI.xml,
-        /// the shard's settings and patch history, among others) becomes Saves\&lt;its name&gt;. A world (Saves\Mobiles)
-        /// with neither folder halts: without its patch history every patch would run again.
-        /// </summary>
-        private static void AdoptConservatorySaves()
+        // Run before CoreAI loads patch history and any PreWorldLoad patch can modify the save.
+        private static string? PrepareWorldSaves(string savesDirectory, string server, Func<string, bool>? confirmAdoption)
         {
-            if (!RuleSets.GMNMC_SVR)
-                return;
+            const string settingsFile = "CoreAI.xml";
+            string destination = Path.Combine(savesDirectory, server);
+            string expected = Path.Combine(destination, settingsFile);
 
-            string mine = Path.Combine(m_SavesDirectory, m_Server);
-            string inherited = Path.Combine(m_SavesDirectory, "Upheaval");
-            if (Directory.Exists(mine))
+            try
             {
-                if (Directory.Exists(inherited))
-                    Utility.Monitor.WriteLine("[Saves\\Upheaval is left alone: this shard's settings are in Saves\\{0}.]",
-                        ConsoleColor.Yellow, m_Server);
-                return;
+                string[] saveKinds = { "Items", "Mobiles", "Guilds", "Regions" };
+                string[] saveExtensions = { ".idx", ".tdb", ".bin" };
+                if (!saveKinds.Any(kind => saveExtensions.Any(extension =>
+                    File.Exists(Path.Combine(savesDirectory, kind, kind + extension)))))
+                    return null;
+
+                StringComparison directoryComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+                string[] sources = Directory.EnumerateDirectories(savesDirectory)
+                    .Where(directory => !string.Equals(directory, destination, directoryComparison) &&
+                        File.Exists(Path.Combine(directory, settingsFile)))
+                    .OrderBy(directory => directory, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                if (File.Exists(expected))
+                {
+                    ReadWorldSettings(expected);
+                    if (sources.Length != 0)
+                        Utility.Monitor.WriteLine($"Using '{expected}'. Extra saved settings folders found: {QuoteSaveFolders(sources)}.",
+                            ConsoleColor.Yellow);
+                    return null;
+                }
+
+                string found = sources.Length != 0 ? $" Found saved settings in {QuoteSaveFolders(sources)}." : string.Empty;
+                string missing = $"'{server}' has an existing world but is missing '{expected}'.{found}";
+                if (Directory.Exists(destination) || File.Exists(destination))
+                    return $"{missing} The destination already exists. Restore the matching settings or move that path aside before adopting.";
+
+                if (sources.Length != 1)
+                    return $"{missing} Restore the settings for this world before starting.";
+
+                string source = sources[0];
+                ReadWorldSettings(Path.Combine(source, settingsFile));
+
+                // CoreAI.OnLoad reads this legacy path, then PatchV241 migrates it.
+                if (File.Exists(Path.Combine(savesDirectory, "AngelIsland", settingsFile)))
+                    return null;
+
+                // The Music Conservatory was intentionally cloned from Upheaval.
+                bool conservatoryFromUpheaval = server == MusicConservatoryName &&
+                    string.Equals(Path.GetFileName(source), "Upheaval", StringComparison.OrdinalIgnoreCase);
+                if (!conservatoryFromUpheaval)
+                {
+                    if (confirmAdoption == null)
+                        return $"{missing} Start in an interactive console to adopt this world, or restore the matching settings.";
+
+                    if (!confirmAdoption($"{missing} Adopt the settings and patch history by renaming '{source}' to '{destination}'? [y/N]"))
+                        return $"Save adoption declined for '{server}'. Restore the matching settings before starting.";
+                }
+
+                try
+                {
+                    Directory.Move(source, destination);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    return $"Could not adopt '{source}' as '{destination}'. {ex.Message}";
+                }
+
+                ReadWorldSettings(expected);
+                Utility.Monitor.WriteLine($"Adopted '{source}' as '{destination}'. Using its settings and patch history.", ConsoleColor.Green);
+                return null;
             }
-            if (Directory.Exists(inherited))
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException)
             {
-                Directory.Move(inherited, mine);
-                Utility.Monitor.WriteLine("[Saves\\Upheaval is now Saves\\{0}: the world's settings and patch history.]",
-                    ConsoleColor.Green, m_Server);
-                return;
+                return $"Cannot prepare the saved world for '{server}'. Expected settings at '{expected}'. {ex.Message}";
             }
-            if (Directory.Exists(Path.Combine(m_SavesDirectory, "Mobiles")))
-                Core.Halt(string.Format("This world has no Saves\\{0} (or Saves\\Upheaval) folder: its settings and patch " +
-                    "history (CoreAI.xml) are missing, and every patch would run again. Restore the folder first.", m_Server));
         }
+
+        private static string QuoteSaveFolders(IEnumerable<string> folders) =>
+            string.Join(", ", folders.Select(folder => $"'{folder}'"));
+
+        private static void ReadWorldSettings(string path)
+        {
+            try
+            {
+                using XmlReader reader = XmlReader.Create(path);
+                if (reader.MoveToContent() != XmlNodeType.Element || reader.Name != "CoreAI")
+                    throw new XmlException("Expected a CoreAI document.");
+                while (reader.Read())
+                {
+                }
+            }
+            catch (XmlException ex)
+            {
+                throw new XmlException($"Invalid settings in '{path}'. {ex.Message}", ex);
+            }
+        }
+
+        private static bool ConfirmSaveAdoption(string prompt)
+        {
+            Console.WriteLine(prompt);
+            string? answer = Console.ReadLine()?.Trim();
+            return string.Equals(answer, "y", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static int CountServers(string[] tokens)
         {
             int serverCount = 0;
@@ -2912,7 +3034,7 @@ namespace Server
                         if (mobile_dsr != null) mobile_dsr.WorldLoaded();
                     Console.WriteLine("{0} objects initialized", World.Items.Count + World.Mobiles.Count);
                 }
-                catch {; }
+                catch when (!LegacySaveWorker.Active) {; }
             }
 
             public void Initialize()
@@ -2934,7 +3056,7 @@ namespace Server
 
         public static void Halt(string message, int exitCode = 1)
         {
-            Core.LoggerShortcuts.BootError(string.Format(message));
+            Core.LoggerShortcuts.BootError(message);
             WaitForKey();
             Environment.Exit(exitCode);
         }

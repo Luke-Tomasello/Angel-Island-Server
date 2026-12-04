@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/TestCenter/TestCenterRegionControl.cs
  * CHANGELOG:
+ *  11/28/2026, Adam
+ *      Duplicate Test Center controllers with their own region and rules.
  *  4/16/2026, Adam
  *      added.
  */
@@ -47,6 +49,8 @@ namespace Server.Items
 
             InitRegionProps();
         }
+        public override Item Dupe(int amount) => DupeRegion(new TestCenterRegionControl(), amount);
+
         public override CustomRegion CreateRegion(CustomRegionControl rc)
         {
             return new TestCenterRegion(rc);

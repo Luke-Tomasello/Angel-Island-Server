@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/ChampionSpawn/ChampEngine.cs
  * ChangeLog:
+ *  11/23/2026, Adam (spawn exclusion)
+ *      Apply wave exclusions during the search, including replacement mobs. Keep centered final boss placement.
  *  10/28/2026, Adam (MaxLevels, version 19)
  *      MaxLevels (GM): the total number of spawn levels a run plays (0 = all). The remaining budget is spread evenly over the
  *      levels still ahead and always ends on the last spawn level; the boss level always runs last. Levels already run count
@@ -1402,10 +1404,15 @@ namespace Server.Engines.ChampionSpawn
                 if (m == null)
                     return;
 
-                // Increase vars and place into the big wide world!  (old code!)
+                if (!TryGetSpawnLocation(m, out Point3D spawnLocation))
+                {
+                    m.Delete();
+                    break;
+                }
+
                 ++amount_spawned;
                 m_Monsters.Add(m);
-                m.MoveToWorld(GetSpawnLocation(m), Map);
+                m.MoveToWorld(spawnLocation, Map);
                 PrepMob(m);
 
                 if (m is BaseCreature bc)
@@ -1482,17 +1489,19 @@ namespace Server.Engines.ChampionSpawn
                     return;
                 }
 
-                // Success: now we can remove the victim from tracking
+                bool sameType = n.CanSwim == victim.CanSwim && n.CantWalkLand == victim.CantWalkLand;
+                bool reuseLocation = !random && sameType && victim.GetDistanceToSqrt(Location) <= Lvl_MaxRange &&
+                    (IsFinalLevel || !HasSpawnExclusionRect || !SpawnExclusionRect.Contains(victim.Location));
+                Point3D spawnLocation = victim.Location;
+                if (!reuseLocation && !TryGetSpawnLocation(n, out spawnLocation))
+                {
+                    n.Delete();
+                    return;
+                }
+
                 m_FreeMonsters.RemoveAt(victimIndex);
                 m_Monsters.Add(n);
-
-                bool sameType = (n.CanSwim == victim.CanSwim && n.CantWalkLand == victim.CantWalkLand);
-
-                if (!random && sameType && victim.GetDistanceToSqrt(Location) <= Lvl_MaxRange)
-                    n.MoveToWorld(victim.Location, Map);
-                else
-                    n.MoveToWorld(GetSpawnLocation(n), Map);
-
+                n.MoveToWorld(spawnLocation, Map);
                 victim.Delete();
                 PrepMob(n);
             }
@@ -1753,7 +1762,7 @@ namespace Server.Engines.ChampionSpawn
         public short HomeRange { get { return m_HomeRange; } set { m_HomeRange = value; } }
 
         #region Spawn Location
-        protected virtual Point3D GetSpawnLocation(Mobile m)
+        protected virtual bool TryGetSpawnLocation(Mobile m, out Point3D position)
         {
             // Determine spawn range.
             //
@@ -1791,41 +1800,24 @@ namespace Server.Engines.ChampionSpawn
             if (IsFinalLevel && range < 3 && m_ChampGFX.HasFlag(ChampGFX.Platform))
                 location.Z += 5;
 
-            // Normal spawn-wave exclusion handling.
-            //
-            // Spawn exclusion rects are used to prevent normal wave mobs from spawning
-            // inside structures, behind doors, or in otherwise bad interior areas.
-            //
-            // Final champ placement intentionally ignores this restriction so the boss
-            // can still spawn at the designed center/platform location.
-            if (!IsFinalLevel && HasSpawnExclusionRect)
+            if (IsFinalLevel && range == 0)
             {
-                Rectangle3D blockedRect = SpawnExclusionRect;
-                const int maxAttempts = 100;
-
-                for (int i = 0; i < maxAttempts; i++)
-                {
-                    IPoint3D candidate = Spawner.GetSpawnPosition(Map, location, range, sflags, m);
-                    Point3D p = (Point3D)candidate;
-
-                    if (!blockedRect.Contains(p))
-                        return p;
-                }
-
-                ; // break here to determine if we are failing
+                position = location;
+                return true;
             }
 
-            // Final fallback:
-            //
-            // Either:
-            // - this is the final champ,
-            // - no exclusion rect is configured, or
-            // - all retry attempts landed inside the blocked rect.
-            //
-            // Return the normal spawn result rather than failing spawn entirely.
-            IPoint3D px = Spawner.GetSpawnPosition(Map, location, range, sflags, m);
+            Spawner.LocationValidator? validator = null;
+            if (!IsFinalLevel && HasSpawnExclusionRect)
+            {
+                Rectangle3D excluded = SpawnExclusionRect;
+                validator = (point, _) => !excluded.Contains(point);
+            }
 
-            return (Point3D)px;
+            if (Spawner.TryGetSpawnPosition(Map, location, range, sflags, m, out position, validator))
+                return true;
+
+            position = location;
+            return IsFinalLevel;
         }
         [CommandProperty(AccessLevel.GameMaster)]
         public Point3D SpawnExcludeStart { get; set; }

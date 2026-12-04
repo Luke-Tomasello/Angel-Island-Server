@@ -21,6 +21,11 @@
 
 /* Engines/Township/Items/TownshipItem.cs
  * CHANGELOG:
+ *  12/4/2026, Adam (Atrophy)
+ *      Fixed an "Index was out of range" crash in Atrophy() (CTownshipWallDecay cron). A single tsi.Delete() can
+ *      cascade and remove more than one entry from m_AllTownshipItems (e.g. a farm plot deletes its farm item,
+ *      itself a registered township item), so the backward index loop could run off the end of the shrunken list.
+ *      Now iterate a snapshot (ToArray) and skip entries a cascade already deleted this pass.
  *  9/13/2023, Adam (item.IsLockedDown)
  *      Set/clear item.IsLockedDown for township lockdowns/items.
  *      This allows items to be queried on a global level, essentially, if they are a house or township lockdown
@@ -603,9 +608,14 @@ namespace Server.Township
         {
             int deleted = 0;
 
-            for (int i = m_AllTownshipItems.Count - 1; i >= 0; i--)
+            // Iterate a snapshot: a single tsi.Delete() can cascade (e.g. a farm plot deletes its farm item, which is
+            //  also a registered township item), removing more than one entry from m_AllTownshipItems. A live index
+            //  loop then runs off the end of the shrunken list. The Deleted guard skips entries a cascade already
+            //  removed this pass.
+            foreach (ITownshipItem tsi in m_AllTownshipItems.ToArray())
             {
-                ITownshipItem tsi = m_AllTownshipItems[i];
+                if (tsi is Item it && it.Deleted)
+                    continue;
 
                 if (tsi.Map != null && tsi.Map != Map.Internal)
                 {

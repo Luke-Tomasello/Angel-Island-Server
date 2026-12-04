@@ -21,6 +21,8 @@
 
 /* Scripts\Items\Maps\TreasureMap.Locations.cs
  * ChangeLog
+ *  11/23/2026, Adam (placement results)
+ *      Distinguish a rejected spawn-position search from a point found at the anchor.
  *  10/21/2026, Adam
  *  ValidateLocation accepts only clearly natural, open ground (NotNaturalGround, replaces IsRoofed): a natural land
  *  tile (forest, grass, snow, jungle, dirt, furrows, sand, swamp), no man-made surface at standing level, and nothing
@@ -501,16 +503,8 @@ namespace Server.Commands
 
                         for (int attempt = 0; attempt < RetriesPerAlternate; attempt++)
                         {
-                            Point3D p = Spawner.GetSpawnPosition(
-                                map,
-                                anchor3,
-                                homeRange: HomeRange,
-                                sflags: Utility.SpawnFlags.ClearPath,
-                                dummy,
-                                validator);
-
-                            // Strong failure: internal SpawnPointTries exhausted, GetSpawnPosition returned the anchor
-                            if (p == anchor3)
+                            if (!Spawner.TryGetSpawnPosition(map, anchor3, HomeRange, Utility.SpawnFlags.ClearPath,
+                                dummy, out Point3D p, validator))
                             {
                                 report.FallbacksRejected++;
                                 break;

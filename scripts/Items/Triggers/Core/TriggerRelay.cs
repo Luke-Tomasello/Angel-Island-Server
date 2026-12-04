@@ -21,6 +21,9 @@
 
 /* Items/Triggers/Core/TriggerRelay.cs
  * CHANGELOG:
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Preserve the concrete relay or switch type and copy its link list.
+ *      Avoid adding empty link slots when a property copy clears a nonexistent link.
  *  2/16/2024, Adam (override Dupe())
  *      Since TriggerRelay exposes it's List of links ('Links') as both Readable and Writable, CopyProperties correctly copies it.
  *      without this, 'duped' TriggerRelays will SHARE a Links list.
@@ -31,6 +34,7 @@
 
 using Server.ContextMenus;
 using Server.Targeting;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 
@@ -55,7 +59,9 @@ namespace Server.Items.Triggers
 
         public override Item Dupe(int amount)
         {
-            TriggerRelay new_relay = new TriggerRelay();
+            if (Activator.CreateInstance(GetType()) is not TriggerRelay new_relay)
+                return null;
+
             Utility.CopyProperties(this, new_relay);
             if (Links != null)
             {   // without this, 'duped' TriggerRelays will SHARE a Links list.
@@ -76,7 +82,7 @@ namespace Server.Items.Triggers
 
         private void SetLink(int index, Item value)
         {
-            if (index < 0 || index >= Limit)
+            if (index < 0 || index >= Limit || (value == null && index >= m_Links.Count))
                 return;
 
             while (index >= m_Links.Count)

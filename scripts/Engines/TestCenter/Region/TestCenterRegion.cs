@@ -22,6 +22,9 @@
 
 /* Engines/TestCenter/TestCenterRegion.cs
  * CHANGELOG:
+ * 12/3/2026, Adam (FacetTestCenter / [ftc)
+ *      Gate the (obsolete) clone enforcement on the facet-wide Test Center toggle: OnEnter/OnExit act only while
+ *      Server.Engines.TestCenterFacet.Enabled, so this legacy path also goes quiet when ftc is disabled.
  * 4/16/2026, Adam
  *      Added.
  */
@@ -114,7 +117,8 @@ namespace Server.Regions
             base.OnEnter(m);
 
             #region Test Center Clones
-            if (m is PlayerMobile pm && !pm.Clone && this.TestCenter && pm.AccessLevel == AccessLevel.Player)
+            if (m is PlayerMobile pm && !pm.Clone && this.TestCenter && pm.AccessLevel == AccessLevel.Player
+                && Server.Engines.TestCenterFacet.Enabled)
             {
                 Timer.DelayCall(TimeSpan.Zero, () =>
                 {
@@ -135,7 +139,8 @@ namespace Server.Regions
             base.OnExit(m);
 
             #region Test Center Clones
-            if (m is PlayerMobile pm && pm.Clone && this.TestCenter && pm.AccessLevel == AccessLevel.Player)
+            if (m is PlayerMobile pm && pm.Clone && this.TestCenter && pm.AccessLevel == AccessLevel.Player
+                && Server.Engines.TestCenterFacet.Enabled)
             {
                 Timer.DelayCall(TimeSpan.Zero, () =>
                 {

@@ -19,11 +19,19 @@
  *
  ***************************************************************************/
 
+/* CHANGELOG:
+ *  11/28/2026, Adam
+ *      Expose the second piece as an owned attachment for duplication.
+ */
+
 namespace Server.Items
 {
     public class Tapestry1N : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public Tapestry1N()
@@ -137,6 +145,9 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [Constructable]
         public Tapestry2N()
             : base(0xEAC)
@@ -247,6 +258,9 @@ namespace Server.Items
     public class Tapestry2W : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public Tapestry2W()
@@ -360,6 +374,9 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [Constructable]
         public Tapestry3N()
             : base(0xFD6)
@@ -471,6 +488,9 @@ namespace Server.Items
     public class Tapestry3W : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public Tapestry3W()
@@ -584,6 +604,9 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [Constructable]
         public Tapestry4N()
             : base(0xFDA)
@@ -694,6 +717,9 @@ namespace Server.Items
     public class Tapestry4W : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public Tapestry4W()
@@ -808,6 +834,9 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [Constructable]
         public Tapestry5N()
             : base(0xFDE)
@@ -918,6 +947,9 @@ namespace Server.Items
     public class Tapestry5W : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public Tapestry5W()
@@ -1032,6 +1064,9 @@ namespace Server.Items
     {
         private InternalItem? m_Item;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [Constructable]
         public Tapestry6N()
             : base(0xFE2)
@@ -1142,6 +1177,9 @@ namespace Server.Items
     public class Tapestry6W : Item
     {
         private InternalItem? m_Item;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [Constructable]
         public Tapestry6W()

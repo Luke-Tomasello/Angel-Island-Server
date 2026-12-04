@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\Spawner.PostSpawn.cs
  * CHANGELOG:
+ *   11/23/2026, Adam (concentric placement)
+ *      Calculate the creature's roaming range from the configured radius.
  *   5/22/2026, Adam:
  *      - New Module checkin
  *  7/26/2023, Adam (SetSkill)
@@ -39,7 +41,6 @@ using Server.Diagnostics;
 using Server.Multis;
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 
 namespace Server.Mobiles
 {
@@ -62,7 +63,7 @@ namespace Server.Mobiles
                 if (Concentric)
                 {
                     bc.Home = m.Location;
-                    bc.RangeHome = new Circle(m_HomeRange, new Vector2(this.Location.X, this.Location.Y)).GetConcentricHomeRange();
+                    bc.RangeHome = Math.Max(4, m_HomeRange / 4);
                 }
 
                 // template mobiles may have been constructed at location (0,0,0) and will be moved to there final spawn point

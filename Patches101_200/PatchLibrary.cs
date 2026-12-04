@@ -44,6 +44,13 @@
 
 /* Patches101_200/PatchLibrary.cs
  * ChangeLog
+ *  12/3/26, Adam (ScrubUndefinedRegions)
+ *      PatchV199's inline "Custom Region" cleanup moved to MirrorFelucca.ScrubUndefinedRegions(); the patch now calls
+ *      it (same behavior). The [F2T command calls it too, so the command and the patch now match.
+ *  11/27/26, Adam (Spawner definitions)
+ *      Keep the original reference-count patch entry after the storage upgrade.
+ *  11/24/26, Adam
+ *      PatchV199 uses the single F2T entry point for its complete Test Center setup.
  *  11/21/26, Adam
  *      SetAllSkills (PatchV126) and RemoveAllStaff (PatchV172) moved here from Nuke. Same code.
  *  10/29/26, Adam (MusicLibrary)
@@ -939,11 +946,10 @@ namespace Patches101_200
                 #region Enable Client Enforcement (Warning only)
                 if (AllShards())
                 {
-                    CoreAI.ForceGMNCUO = true;
-                    CoreAI.ForceGMNRZR = true;
-                    CoreAI.WarnBadGMNCUO = true;
-                    CoreAI.WarnBadGMNRZR = true;
-                    patched += 4;
+                    // 11/23/26, Adam: the Force/WarnBad bools became CoreAI.ClientEnforcement; "warning only" is Warn
+                    CoreAI.GMNCUOPolicy = ClientEnforcement.Warn;
+                    CoreAI.GMNRZRPolicy = ClientEnforcement.Warn;
+                    patched += 2;
                 }
                 #endregion Enable Client Enforcement (Warning only)
 
@@ -1064,11 +1070,10 @@ namespace Patches101_200
                 #region Enable Client Enforcement (Warning only)
                 if (AllShards())
                 {
-                    CoreAI.ForceGMNCUO = true;
-                    CoreAI.ForceGMNRZR = true;
-                    CoreAI.WarnBadGMNCUO = true;
-                    CoreAI.WarnBadGMNRZR = true;
-                    patched += 4;
+                    // 11/23/26, Adam: the Force/WarnBad bools became CoreAI.ClientEnforcement; "warning only" is Warn
+                    CoreAI.GMNCUOPolicy = ClientEnforcement.Warn;
+                    CoreAI.GMNRZRPolicy = ClientEnforcement.Warn;
+                    patched += 2;
                 }
                 #endregion Enable Client Enforcement (Warning only)
 
@@ -2174,39 +2179,8 @@ namespace Patches101_200
 
         private static int? PatchV133(int patchid)
         {
-            if (AllShards() && !LoginServer(quiet: true))
-            {
-                int patched = 0;
-
-                #region Begin Implementation
-
-                #region Patch template mobile and item reference counts
-                if (AllShards())
-                {
-                    foreach (Item item in World.Items.Values)
-                        if (item is Spawner spawner && !spawner.Deleted && spawner.TemplateEnabled)
-                            if (spawner.TemplateMobile is Mobile m && !m.Deleted)
-                            {
-                                m.SpawnerTempRefCount = 1;
-                                if (m.SpawnerTempMob == false)
-                                    m.SpawnerTempMob = true;
-                                patched++;
-                            }
-                            else if (spawner.TemplateItem is Item i && !i.Deleted)
-                            {
-                                i.SpawnerTempRefCount = 1;
-                                if (i.SpawnerTempItem == false)
-                                    i.SpawnerTempItem = true;
-                                patched++;
-                            }
-
-                }
-                #endregion Patch template mobile and item reference counts
-
-                #endregion End Implementation
-                return patched;
-            }
-            return null;
+            // The legacy loader has already resolved template ownership for this world.
+            return AllShards() && !LoginServer(quiet: true) ? 0 : null;
         }
 
         #endregion PatchV133
@@ -9330,155 +9304,19 @@ namespace Patches101_200
 
         private static int? PatchV199(int patchid)
         {
-            if (AllShards() && !LoginServer(quiet: true))
+            // 12/2/2026, Adam: MirrorToTrammel is a destructive operation and should be opt-in only.
+            if (Core.MirrorToTrammel && AllShards() && !LoginServer(quiet: true))
             {
                 int patched = 0;
 
                 #region Begin Implementation
 
-                #region First Cleanup Felucca
-                foreach (Item item in World.Items.Values)
-                    if (item is CustomRegionControl crc)
-                        if (crc.CustomRegion is StaticRegion sr && sr.Name == "Custom Region")
-                        {
-                            crc.Registered = false;
-                            crc.Delete();
-                            patched++;
-                        }
-
-                foreach (Region region in Region.Regions)
-                {
-                    if (region is StaticRegion sRegion)
-                    {
-                        if (sRegion.Name == "Custom Region")
-                        {
-                            sRegion.Registered = false;
-                            patched++;
-                        }
-                    }
-                }
-                #endregion First Cleanup Felucca
+                #region Cleanup undefined regions
+                patched += MirrorFelucca.ScrubUndefinedRegions();
+                #endregion Cleanup undefined regions
 
                 #region Create the per-shard Test Center
-                // before the actual move, update the signage from "Dueling Arena" to Test Center
-                Item sign = World.FindItem(0x4004118A);
-                if (sign != null)
-                    sign.Name = "Test Center";
-
-                // mirror the felucca world onto Trammel (Test Center)
                 patched += MirrorFelucca.MirrorToTrammel(new CommandEventArgs(null, null, null, null));
-
-                // drop a test center stone (giving stone) at WBB (1426, 1693, 0)
-                var tcs = new TestCenterStone();
-                tcs.MoveToWorld(new Point3D(1426, 1693, 0), Map.TestCenter);
-
-                // configure teleporters to test center
-                // There are existing teleporters there, we will delete them and replace them with our Test Center teleporter
-                List<Point3D> list = new List<Point3D>() { new Point3D(1173, 3625, 5), new Point3D(1172, 3625, 5) };
-                {
-                    // Felucca side -> Trammel
-                    foreach (var px in list)
-                    {
-                        List<Item> items = FindItemsAt(px, Map.Felucca, 2);
-                        foreach (Item ix in items)
-                            if (ix is Teleporter tp)
-                            {
-                                // delete the old one
-                                tp.Delete();
-                                patched++;
-                                // install the new one
-                                var tct = new TestCenterTeleporter();
-                                tct.MoveToWorld(px, Map.Felucca);
-                                tct.Mode = TestCenterTeleporter.TestCenterMode.To;
-                                tct.MapDest = Map.Trammel;
-                                tct.PointDest = new Point3D(1420, 1698, 0); // WBB Trammel
-                                tct.NoGhosts = true;
-                                patched++;
-                            }
-                    }
-                }
-
-                {   // Trammel side -> Felucca
-                    foreach (var px in list)
-                    {
-                        List<Item> items = FindItemsAt(px, Map.Trammel, 2);
-                        foreach (Item ix in items)
-                            if (ix is Teleporter tp)
-                            {
-                                // delete the old one
-                                tp.Delete();
-                                patched++;
-                                // install the new one
-                                var tct = new TestCenterTeleporter();
-                                tct.MoveToWorld(px, Map.Trammel);
-                                tct.Mode = TestCenterTeleporter.TestCenterMode.From;
-                                tct.MapDest = Map.Felucca;
-                                tct.PointDest = new Point3D(1171, 3627, 0); // Near the teleporter in Felucca they left from
-                                tct.NoGhosts = true;
-                                patched++;
-                            }
-                    }
-                }
-
-                // finally, update the newly created sign in Trammel that says "Test Center" to say "Felucca"
-                if (sign != null)
-                {
-                    List<Item> items = FindItemsAt(sign.Location, Map.Trammel, 2);
-                    foreach (Item ix in items)
-                        if (ix is Item item)
-                            if (item.Name == "Test Center")
-                            {
-                                item.Name = "Felucca";
-                                break;
-                            }
-                }
-
-                #region New Player Starting Area
-
-                const string regionName = "New Player Starting Zone";
-
-                XmlElement elem = FindStaticRegionTemplate(regionName);
-
-                if (elem == null)
-                {
-                    Console.WriteLine("Static region patch failed: template region not found.");
-                }
-                else if (StaticRegion.XmlDatabase.Any(r => r.Name == regionName))
-                {
-                    Console.WriteLine("Static region patch skipped: \"{0}\" already exists.", regionName);
-
-                    var region = StaticRegion.XmlDatabase
-                        .FirstOrDefault(r => string.Equals(r.Name, regionName, StringComparison.OrdinalIgnoreCase));
-
-                    if (region != null)
-                    {
-                        if (!region.Registered)
-                        {
-                            region.Registered = true;
-                            Console.WriteLine("Static region patch: \"{0}\" re-registered.", regionName);
-                        }
-                        else
-                        {
-                            Console.WriteLine("Static region patch: \"{0}\" already registered.", regionName);
-                        }
-                    }
-                }
-                else
-                {
-                    StaticRegion region = new StaticRegion();
-
-                    region.Load(elem);
-
-                    region.ShardConfig = ShardConfig.Core;
-                    region.Registered = true;
-
-                    StaticRegion.XmlDatabase.Add(region);
-
-                    Console.WriteLine("Static region patch applied: \"{0}\" added as Core region.", regionName);
-                }
-
-                #endregion New Player Starting Area
-
                 #endregion Create the per-shard Test Center
 
                 #endregion End Implementation
@@ -9585,34 +9423,6 @@ namespace Patches101_200
             }
         }
         #endregion PatchV131
-        #region PatchV199
-        private static XmlElement FindStaticRegionTemplate(string regionName)
-        {
-            string filePath = Path.Combine(Core.DataDirectory, "staticRegions.xml");
-
-            if (!File.Exists(filePath))
-                return null;
-
-            XmlDocument doc = new XmlDocument();
-            doc.Load(filePath);
-
-            XmlElement root = doc["StaticRegions"];
-
-            if (root == null)
-                return null;
-
-            foreach (XmlElement elem in root.GetElementsByTagName("region"))
-            {
-                if (elem.GetAttribute("type") != "StaticRegion")
-                    continue;
-
-                if (elem.GetAttribute("name") == regionName)
-                    return elem;
-            }
-
-            return null;
-        }
-        #endregion PatchV199
         #region PatchV152
         private static Item ChestLoot(int level)
         {

@@ -21,6 +21,8 @@
 
 /* Server/Engines/EventResources/Obsidian/Items/ObsidianForge.cs
  * CHANGELOG:
+ *  11/25/26, Adam
+ *      Reconstruct the saved orientation when duplicating an obsidian forge.
  *  10/18/23, Yoar
  *      Initial version.
  */
@@ -108,6 +110,14 @@ namespace Server.Items
         public ObsidianForgeAddon(Serial serial)
             : base(serial)
         {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            // The east layout starts at (-1, -2). Older saves store only the components.
+            bool east = Components.Count > 0 && Components[0] is AddonComponent first &&
+                first.Offset == new Point3D(-1, -2, 0);
+            return FinishDupe(new ObsidianForgeAddon(east ? 1 : 0), amount);
         }
 
         public override void Serialize(GenericWriter writer)

@@ -21,6 +21,8 @@
 
 /* Items/Triggers/AnimationController.cs
  * CHANGELOG:
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized entity references through the active reader.
  * 	7/13/23, Yoar
  * 		Initial version.
  */
@@ -294,7 +296,7 @@ namespace Server.Items.Triggers
 
         private IEntity ReadEntity(GenericReader reader)
         {
-            return World.FindEntity(reader.ReadInt());
+            return reader.ReadEntity();
         }
     }
 }

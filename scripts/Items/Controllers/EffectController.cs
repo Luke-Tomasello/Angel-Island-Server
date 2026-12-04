@@ -21,6 +21,8 @@
 
 /* Items/Misc/EffectController.cs
  * ChangeLog:
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized entity references through the active reader.
  *  3/14/2024, Adam (Engines.SoundEffect)
  *      Add support for extended sounds: Engines.SoundEffect
  *  2/16/2024, Adam
@@ -264,7 +266,7 @@ namespace Server.Items
 
         private IEntity ReadEntity(GenericReader reader)
         {
-            return World.FindEntity(reader.ReadInt());
+            return reader.ReadEntity();
         }
 
         public override void Deserialize(GenericReader reader)

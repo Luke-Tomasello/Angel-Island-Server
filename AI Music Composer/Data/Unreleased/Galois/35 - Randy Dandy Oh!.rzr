@@ -1,0 +1,128 @@
+# Song: Randy Dandy Oh!
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play 0.8 gh 0.34 gh 0.10 +gh 0.22 fsh 0.34 fsh 0.10 +fsh 0.22 eh 0.34 fsh 0.10 eh 0.22 b 0.72' 
+say '[play -g g eh 0.72 a fsh 0.46 eh 0.22 -e g eh 0.22 dh 0.22 dh 0.22 g b 0.46 dh 0.22' 
+say '[play dh 0.22 dh 0.22 dh 0.22 dh 0.22 c 0.22 b 0.22 a 0.22 a 0.22 a 0.22 a 0.22 g 0.22 a 0.22' 
+say '[play -e e b 0.34 b 0.10 -bh 0.22 ds b 0.46 a 0.22 -e e g 0.46 fs 0.22 -e -b e 0.72' 
+say '[play -g b gh 0.46 +gh 0.22 a fsh 0.46 fsh 0.22 -e g eh 0.34 fsh 0.10 eh 0.22 g b 0.72' 
+say '[play -g g eh 0.72 a fsh 0.46 eh 0.22 -e g eh 0.22 dh 0.22 dh 0.22 g b 0.46 dh 0.22' 
+say '[play -d fs dh 0.22 dh 0.22 dh 0.22 -g g dh 0.22 c 0.22 b 0.22 cl a 0.22 a 0.22 a 0.22 -a cl a 0.22 g 0.22 a 0.22' 
+say '[play -e e b 0.34 b 0.10 -bh 0.22 ds b 0.46 a 0.22 -e e g 0.46 fs 0.22 -e -b e 0.72' 
+say '[play gh 0.34 gh 0.10 +gh 0.22 fsh 0.34 fsh 0.10 +fsh 0.22 eh 0.34 fsh 0.10 eh 0.22 b 0.72' 
+say '[play -g g eh 0.72 a fsh 0.46 eh 0.22 -e g eh 0.22 dh 0.22 dh 0.22 g b 0.72' 
+say '[play dh 0.22 dh 0.22 dh 0.22 dh 0.22 c 0.22 b 0.22 a 0.22 a 0.22 a 0.22 a 0.22 g 0.22 a 0.22' 
+say '[play -e e b 0.34 b 0.10 -bh 0.22 ds b 0.46 a 0.22 -e e g 0.46 fs 0.22 -e -b e 0.72' 
+say '[play -g b gh 0.46 +gh 0.22 a fsh 0.46 fsh 0.22 -e g eh 0.34 fsh 0.10 eh 0.22 g b 0.72' 
+say '[play -g g eh 0.72 a fsh 0.46 eh 0.22 -e g eh 0.22 dh 0.22 dh 0.22 g b 0.46 dh 0.22' 
+say '[play -d fs dh 0.22 dh 0.22 dh 0.22 -g g dh 0.22 c 0.22 b 0.22 cl a 0.22 a 0.22 a 0.22 -a cl a 0.22 g 0.22 a 0.22' 
+say '[play -e e b 0.34 b 0.10 -bh 0.22 ds b 0.46 a 0.22 -e e g 0.46 fs 0.22 -e -b e 0.72' 
+say '[play gh 0.34 gh 0.10 +gh 0.22 +fsh 0.10 fsh 0.34 fsh 0.22 eh 0.34 fsh 0.10 eh 0.22 b 0.72' 
+say '[play -g g eh 0.72 a fsh 0.46 eh 0.22 -e g eh 0.22 dh 0.22 dh 0.22 g b 0.22 dh 0.22 dh 0.22' 
+say '[play dh 0.22 dh 0.22 dh 0.22 dh 0.22 c 0.22 b 0.22 a 0.22 a 0.22 a 0.22 a 0.22 g 0.22 a 0.22' 
+say '[play -e e b 0.34 b 0.10 -bh 0.22 ds b 0.46 a 0.22 -e e g 0.46 fs 0.22 -e -b e 0.72' 
+say '[play -g b gh 0.46 +gh 0.22 a fsh 0.46 fsh 0.22 -e g eh 0.34 fsh 0.10 eh 0.22 g b 0.72' 
+say '[play -g g eh 0.72 a fsh 0.46 eh 0.22 -e g eh 0.22 dh 0.22 dh 0.22 g b 0.46 dh 0.22' 
+say '[play -d fs dh 0.22 dh 0.22 dh 0.22 -g g dh 0.22 c 0.22 b 0.22 cl a 0.22 a 0.22 a 0.22 -a cl a 0.22 g 0.22 a 0.22' 
+say '[play -e e b 0.34 b 0.10 -bh 0.22 ds b 0.46 a 0.22 -e e g 0.46 fs 0.22 -e -b e 0.72' 
+say 'Now we are ready to' 
+wait 1200
+say 'head for the horn,' 
+wait 1400
+say 'Weigh, hey!' 
+wait 1300
+say 'Roll and go!' 
+wait 1500
+say 'Our boots and our clothes, boys,' 
+wait 1300
+say 'Are all in the pawn,' 
+wait 1200
+say 'To be rollicking' 
+wait 1300
+say 'Randy, dandy oh!' 
+wait 2100
+say 'Heave a pawl, and' 
+wait 1400
+say 'Heave away!' 
+wait 1600
+say 'Weigh, hey!' 
+wait 1300
+say 'Roll and go!' 
+wait 1500
+say 'The anchor's on board and' 
+wait 1300
+say 'The cables are stored,' 
+wait 1300
+say 'To be rollicking' 
+wait 1300
+say 'Randy, dandy oh!' 
+wait 2200
+say 'Oh, man the stout caps'n and' 
+wait 1200
+say 'Heave with a will!' 
+wait 1800
+say 'Weigh, hey!' 
+wait 1400
+say 'Roll and go!' 
+wait 1500
+say 'Soon we'll be driving her' 
+wait 1300
+say 'Way up the hill,' 
+wait 1100
+say 'To be rollicking' 
+wait 1200
+say 'Randy, dandy oh!' 
+wait 2200
+say 'Heave a pawl, and' 
+wait 1400
+say 'Heave away!' 
+wait 1600
+say 'Weigh, hey!' 
+wait 1300
+say 'Roll and go!' 
+wait 1500
+say 'The anchor's on board and' 
+wait 1300
+say 'The cables are stored,' 
+wait 1300
+say 'To be rollicking' 
+wait 1300
+say 'Randy, dandy oh!' 
+wait 2200
+say 'Heave away, bullies, you' 
+wait 1400
+say 'Parish-rigged bums,' 
+wait 1600
+say 'Weigh, hey!' 
+wait 1400
+say 'Roll and go!' 
+wait 1100
+say 'Take your hands from your pockets,' 
+wait 1600
+say 'And don't suck your thumbs,' 
+wait 1200
+say 'To be rollicking' 
+wait 1100
+say 'Randy, dandy oh!' 
+wait 2200
+say 'Heave a pawl, and' 
+wait 1400
+say 'Heave away!' 
+wait 1600
+say 'Weigh, hey!' 
+wait 1300
+say 'Roll and go!' 
+wait 1500
+say 'The anchor's on board and' 
+wait 1300
+say 'The cables are stored,' 
+wait 1300
+say 'To be rollicking' 
+wait 1300
+say 'Randy, dandy oh!' 

@@ -21,6 +21,8 @@
 
 /* Items/Construction/GenericDoors/Door.cs
  * CHANGELOG:
+ * 11/29/2026, Adam (Door duplication)
+ *      Add copy constructors for configurable doors and preserve lockpicking settings.
  * 3/23/22, Yoar
  *	    Initial version.
  */
@@ -69,6 +71,11 @@ namespace Server.Items
         [Constructable]
         public Door(int closedID, int openedID, int openedSound, int closedSound, DoorFacing facing)
             : base(closedID, openedID, -1, -1, openedSound, closedSound, facing, Point3D.Zero)
+        {
+        }
+
+        private Door(Door source)
+            : base(source)
         {
         }
 
@@ -123,6 +130,7 @@ namespace Server.Items
             set { m_RequiredSkill = value; }
         }
 
+        [Copyable(CopyType.DoNotCopy)]
         [CommandProperty(AccessLevel.GameMaster)]
         public Mobile Picker
         {
@@ -165,6 +173,23 @@ namespace Server.Items
         {
             if (Link != null)
                 Link.Locked = false;
+        }
+
+        protected LockpickableDoor(LockpickableDoor source)
+            : base(source)
+        {
+        }
+
+        protected override void CopyDoorState(BaseDoor copy)
+        {
+            base.CopyDoorState(copy);
+
+            if (copy is LockpickableDoor door)
+            {
+                door.m_LockLevel = m_LockLevel;
+                door.m_MaxLockLevel = m_MaxLockLevel;
+                door.m_RequiredSkill = m_RequiredSkill;
+            }
         }
 
         public LockpickableDoor(Serial serial)

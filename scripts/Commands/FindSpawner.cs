@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/FindSpawner.cs
  * ChangeLog
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Recognize portable templates when checking spawner configuration.
  *  6/27/2023, Adam
  *      Allow the specification of a specific region to search. I.e.,
  *      [Usage("FindSpawner <mobile|item type name> [(<tile range>) | (<region>)]")]
@@ -130,19 +132,19 @@ namespace Server.Commands
                 {
                     // Check if item type
                     Type? TestType = SpawnerType.GetType(thing);
-                    if (TestType.Namespace == "Server.Items")
+                    if (TestType?.Namespace == "Server.Items")
                     {
-                        if (sp.TemplateItem == null || sp.TemplateMobile != null)
+                        if (!sp.HasItemTemplate || sp.HasMobileTemplate)
                             broken = true;
                     }
-                    else if (TestType.Namespace == "Server.Mobiles")
+                    else if (TestType?.Namespace == "Server.Mobiles")
                     {
-                        if (sp.TemplateMobile == null || sp.TemplateItem != null)
+                        if (!sp.HasMobileTemplate || sp.HasItemTemplate)
                             broken = true;
                     }
                     else if (TestType == null)
                     {   // if it looks like a serial it's probably a loot pack
-                        if (sp.TemplateItem == null || sp.TemplateMobile != null)
+                        if (!sp.HasItemTemplate || sp.HasMobileTemplate)
                             broken = true;
                     }
                 }
@@ -173,17 +175,17 @@ namespace Server.Commands
                     Type? TestType = SpawnerType.GetType(thing);
                     if (TestType == null)
                     {   // if it looks like a serial it's probably a loot pack
-                        if (sp.TemplateItem == null || sp.TemplateMobile != null)
+                        if (!sp.HasItemTemplate || sp.HasMobileTemplate)
                         { broken = true; count++; }
                     }
-                    else if (TestType.Namespace == "Server.Items")
+                    else if (TestType?.Namespace == "Server.Items")
                     {
-                        if (sp.TemplateItem == null || sp.TemplateMobile != null)
+                        if (!sp.HasItemTemplate || sp.HasMobileTemplate)
                         { broken = true; count++; }
                     }
-                    else if (TestType.Namespace == "Server.Mobiles")
+                    else if (TestType?.Namespace == "Server.Mobiles")
                     {
-                        if (sp.TemplateMobile == null || sp.TemplateItem != null)
+                        if (!sp.HasMobileTemplate || sp.HasItemTemplate)
                         { broken = true; count++; }
                     }
                 }

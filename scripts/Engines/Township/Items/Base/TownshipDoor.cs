@@ -21,6 +21,8 @@
 
 /* Engines/Township/Items/Base/TownshipDoor.cs
  * CHANGELOG:
+ *  11/29/2026, Adam (Door duplication)
+ *      Preserve township door durability and damage and repair times.
  *  9/7/2023, Adam (OnDoubleClick)
  *      Now call TownshipItemHelper.LikelyDamager() before invoking all the damage logic which also includes AFK checks.
  *  7/5/23, Yoar
@@ -158,6 +160,25 @@ namespace Server.Township
             : base(closedID, openedID, openedSound, closedSound, facing)
         {
             TownshipItemHelper.Register(this);
+        }
+
+        private TownshipDoor(TownshipDoor source)
+            : base(source)
+        {
+            TownshipItemHelper.Register(this);
+        }
+
+        protected override void CopyDoorState(BaseDoor copy)
+        {
+            base.CopyDoorState(copy);
+
+            if (copy is TownshipDoor door)
+            {
+                door.m_HitsMax = m_HitsMax;
+                door.m_Hits = m_Hits;
+                door.m_LastDamage = m_LastDamage;
+                door.m_LastRepair = m_LastRepair;
+            }
         }
 
         public virtual void OnBuild(Mobile m)

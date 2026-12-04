@@ -21,6 +21,9 @@
 
 /* scripts\Engines\Events\Event.cs
  * Changelog:
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Copy an event schedule using absolute times and the new owner's callbacks.
+ *      Start or expire a FreezeDry event window atomically in UTC.
  *  11/8/26, Adam (shard time)
  *      Event times are UTC, compared with DateTime.UtcNow (was AdjustedDateTime.GetTime(OffsetFromUTC): a fixed offset
  *      with the machine's daylight saving). Those values weren't marked UTC, so a save converted them as the machine's
@@ -434,6 +437,44 @@ namespace Server.Engines
                 m_Countdown = m_Offset;
             }
         }
+        internal void SetFreezeDrySchedule(DateTime now, bool active)
+        {
+            KillTimer();
+            m_EventStart = now;
+            m_EventEnd = active ? DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc) : now.AddTicks(-1);
+            if (!active)
+                m_EventStart = m_EventEnd;
+
+            m_Offset = m_Countdown = TimeSpan.Zero;
+            m_Duration = m_EventEnd - m_EventStart;
+            m_durationOverride = active;
+            m_Running = false;
+
+            // Dispatch the normal callbacks after FreezeDry has finished placing the whole installation.
+            Timer.DelayCall(TimeSpan.Zero, Initializing, new object?[] { null });
+        }
+
+        internal void CopyScheduleTo(Event destination)
+        {
+            destination.KillTimer();
+            destination.m_Offset = m_Offset;
+            destination.m_Duration = m_Duration;
+            destination.m_Countdown = m_Countdown;
+            destination.m_OffsetFromUTC = m_OffsetFromUTC;
+            destination.m_TimeZone = m_TimeZone;
+            destination.m_Zone = m_Zone;
+            destination.m_EventStart = m_EventStart;
+            destination.m_EventEnd = m_EventEnd;
+            destination.m_durationOverride = m_durationOverride;
+            destination.m_Debug = m_Debug;
+            destination.m_ConsoleHue = m_ConsoleHue;
+            destination.m_sayHue = m_sayHue;
+            destination.m_Running = false;
+
+            // The new owner's handlers run after the copy has been placed.
+            Timer.DelayCall(TimeSpan.Zero, destination.Initializing, new object?[] { null });
+        }
+
         public void Serialize(GenericWriter writer)
         {
             writer.Write((int)2);   // version

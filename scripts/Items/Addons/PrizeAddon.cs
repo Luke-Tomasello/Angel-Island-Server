@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/PrizeAddon.cs
  * CHANGELOG:
+ *  11/28/2026, Adam
+ *      Duplicate prize addons with their label, seasonal rules, and placed components.
  *  12/26/2023, Adam
  *      Push music system down to BaseAddon
  *  12/16/23, Yoar
@@ -106,6 +108,17 @@ namespace Server.Items
             m_SeasonEnd = seasonEnd;
             m_SeasonMessage = seasonMessage;
         }
+
+        private PrizeAddon(PrizeAddon source)
+            : base(source.AddonID, source.IsRedeedable, source.RetainsDeedHue, loadTemplate: false)
+        {
+            m_Label = source.m_Label;
+            m_SeasonBegin = source.m_SeasonBegin;
+            m_SeasonEnd = source.m_SeasonEnd;
+            m_SeasonMessage = source.m_SeasonMessage;
+        }
+
+        protected override XmlAddon CreateXmlAddonCopy() => new PrizeAddon(this);
 
         public override void GetComponentProperties(AddonComponent c, ObjectPropertyList list)
         {

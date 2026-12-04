@@ -17,6 +17,10 @@
 
 /* Scripts/Misc/DiscordHerald.cs
  * ChangeLog:
+ *  11/29/26, Adam
+ *      A development machine no longer posts to Discord at all: no exception, announcement, conquest or test from
+ *      a local shard reaches any channel (live or Staff). Only production posts. (Earlier that day a dev machine
+ *      still reached private channels for testing; the machinery is proven, so that's off now.)
  *  11/18/26, Adam (Development)
  *      A development machine is Core.Development (a Debug build or -nosaves), not NoSaves alone.
  *  11/16/26, Adam (-uomc)
@@ -42,9 +46,9 @@
  *      game to Administrators and up ("[Discord -> staff] ..."), for testing.
  *      [announce <text> (Administrator): a broadcast in game to everyone and an Announcement to Discord (event
  *      starts: "The Pumpkin King is starting now!"). Announce(text) is the same thing for code (cron events).
- *      A development machine (-nosaves: every local launch, never production) posts only to private channels, so
- *      local testing can't reach the players' live channels; with echo on, what would have gone is shown as "not
- *      posted, development machine". [herald status says so.
+ *      A development machine (-nosaves: every local launch, never production) posts nothing to Discord: no event
+ *      reaches any channel, live or Staff, so only production posts. With echo on, what would have gone is shown
+ *      as "not posted, development machine". [herald status says so.
  */
 
 using Server.Commands;
@@ -210,9 +214,9 @@ namespace Server.Misc
                 if (e.Audience == Audience.Staff && !m_Private.Contains(channel))
                     continue;   // staff events only to channels only staff can read
 
-                // a development machine never posts where players read: a test death, conquest or
-                //  announcement on a local shard must not reach the live channels (echo still shows what would go)
-                if (Core.Development && !m_Private.Contains(channel))
+                // a development machine never posts to Discord at all: no test death, conquest, announcement or
+                //  exception from a local shard reaches any channel, live or Staff (echo still shows what would go)
+                if (Core.Development)
                 {
                     if (Echo)
                         CommandHandlers.BroadcastMessage(AccessLevel.Administrator, 0x482,
@@ -341,7 +345,7 @@ namespace Server.Misc
                     e.Mobile.SendMessage("Herald: {0} ({1})", h.m_LoadResult, ConfigPath);
                     e.Mobile.SendMessage("Herald: posts as '{0}'; echo {1}", h.m_Name, Echo ? "on" : "off");
                     if (Core.Development)
-                        e.Mobile.SendMessage("Herald: development machine: private channels only; public ones are never posted to");
+                        e.Mobile.SendMessage("Herald: development machine: nothing is posted to Discord (echo still shows what would go)");
                     foreach (string channel in h.m_Webhooks.Keys)
                         e.Mobile.SendMessage("Herald: channel {0}{1}: last {2}", channel, h.m_Private.Contains(channel) ? " (private)" : "",
                             h.m_LastResult.TryGetValue(channel, out string? last) ? last : "nothing posted yet");

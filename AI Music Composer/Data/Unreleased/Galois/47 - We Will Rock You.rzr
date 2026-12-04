@@ -1,0 +1,32 @@
+# Song: We Will Rock You
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play -e 0.39 -e 0.39 -eh 0.79 -e 0.39 -e 0.39 -eh 0.79' 
+wait 2000
+say '[play -e 0 +dh 0.17 +eh 0.17 -e 0 +eh 0.18 +dh 0.17 -eh 0 +eh 0.39 +eh 0.37' 
+wait 2000
+say '[play -e 0 +eh 0.37 -e 0 +eh 0.37 -eh 0 +dh 0.17 +eh 0.18 +eh 0.18 +dh 0.17' 
+wait 2000
+say '[play -e 0 +eh 0.37 -e 0 +eh 0.18 +dh 0.17 -eh 0 +eh 0.18 +eh 0.38 +eh 0.17' 
+wait 2000
+say '[play -e 0 +ah 0.37 -e 0 +gh 0.37 -eh 0 +gh 0.17 +b 0.18 +dh 0.38' 
+wait 1500
+say '[play -e 0 +dh 0.18 +eh 0.18 -e 0.17 +dh 0.17 -eh 0 +eh 0.58 +dh 0.17' 
+wait 1500
+say '[play -e 0 +eh 0.37 -e 0 +eh 0.37 -eh 0 +eh 0.76' 
+wait 1700
+say '[play -e 0 +dh 0.18 +dh 0.17 -e 0 +dh 0.37 -eh 0 +dh 0.38 +b 0.37' 
+wait 1500
+say '[play -e 0 +a 0.18 +g 0.17 -e 0 +e 0.37 -eh 0 +e 0.75' 
+wait 1500
+say '[play -e 0 +b 0 +gh 0.37 -e 0.37 -eh 0 +a 0 +fsh 0.75' 
+wait 1500
+say '[play -e 0 +g 0 +eh 0.37 -e 0.37 -eh 0 +fs 0 +dh 0.75' 
+wait 1500
+say '[play -e 0 +g 0 +eh 0.34 -e 0 +g 0 +eh 0.38 -eh 0.75' 

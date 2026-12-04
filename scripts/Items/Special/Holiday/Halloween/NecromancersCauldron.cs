@@ -21,6 +21,9 @@
 
 /* Scripts/Items/Special/Holiday/Halloween/NecromancersCauldron.cs
  * CHANGELOG
+ *  12/3/2026, Adam (Mirror rosters)
+ *      Declare the owned liquid so copies keep their own component and the roster can track it.
+ *      Allow an old Trammel copy to release a liquid shared with the original before deletion.
  *  12/11/23, Yoar
  *      Added Pagen ingredients + recipes
  *  10/18/23, Yoar
@@ -38,7 +41,7 @@ namespace Server.Items
     public class NecromancersCauldron : Item
     {
         private IngredientFlag m_Ingredients;
-        private Item m_Liquid;
+        private Item? m_Liquid;
         private Timer? m_CookTimer;
         private Timer? m_DrinkTimer;
 
@@ -49,8 +52,10 @@ namespace Server.Items
             set { m_Ingredients = value; }
         }
 
+        [OwnedItem]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         [CommandProperty(AccessLevel.GameMaster)]
-        public Item Liquid
+        public Item? Liquid
         {
             get { return m_Liquid; }
             set { m_Liquid = value; }

@@ -1,0 +1,11 @@
+# Song: Worll's Meditation
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +8 .2 +1285 .2 +1419 .3 +1286' 
+say '*meditates*'

@@ -20,11 +20,14 @@
  ***************************************************************************/
 
 /* Engines/ChampionSpawn/ChampMobileFactoryGump.cs
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Use portable mobile previews in the champion factory.
 		10/27/07, plasma
  *		Initial creation
 */
 
 
+using Server.Commands;
 using Server.Engines.ChampionSpawn;
 using Server.Gumps;
 using Server.Mobiles;
@@ -93,13 +96,7 @@ namespace Server.Items
                 AddButton(5, (22 * i) + 20, 0xFA5, 0xFA7, 4 + (i * 4), GumpButtonType.Reply, 0);        //Add
                 AddButton(38, (22 * i) + 20, 0xFB1, 0xFB3, 5 + (i * 4), GumpButtonType.Reply, 0);       //Delete
 
-                //If a spawner with this index exists and the mobile is not on the internal map then add a selected button
-                if (i < m_SpawnerMemory.Count && (m_SpawnerMemory[i].TemplateMobile != null && m_SpawnerMemory[i].TemplateMobile.Map != Map.Internal))
-                    AddButton(71, (22 * i) + 20, 0xFA9, 0xFAA, 6 + (i * 4), GumpButtonType.Reply, 0);       //Show/hide template mobile (selected)
-                                                                                                            //Else just add the normal button
-                else
-                    AddButton(71, (22 * i) + 20, 0xFA8, 0xFAA, 6 + (i * 4), GumpButtonType.Reply, 0);       //Show/hide template mobile
-
+                AddButton(71, (22 * i) + 20, 0xFA8, 0xFAA, 6 + (i * 4), GumpButtonType.Reply, 0); // Preview
                 AddButton(310, (22 * i) + 20, 0xFAB, 0xFAD, 7 + (i * 4), GumpButtonType.Reply, 0);  //view spawner properties
 
                 AddImageTiled(108, (22 * i) + 20, 199, 23, 0x52);
@@ -111,8 +108,8 @@ namespace Server.Items
                 if (i < m_SpawnerMemory.Count)
                 {
                     str = m_SpawnerMemory[i].Serial + " ";
-                    if (m_SpawnerMemory[i].TemplateMobile != null)
-                        str += m_SpawnerMemory[i].TemplateMobile.GetType().Name;
+                    if (m_SpawnerMemory[i].GetDefinition(Spawner.DefinitionSlot.Mobile) is SpawnObjectDefinition definition)
+                        str += definition.TypeName[(definition.TypeName.LastIndexOf('.') + 1)..];
                 }
 
                 AddLabel(112, (22 * i) + 21, 0, str);
@@ -144,8 +141,6 @@ namespace Server.Items
                         foreach (Spawner s in tempList)
                         {
                             m_ChampSpawn.RemoveItem(s);
-                            if (s.TemplateMobile != null)
-                                s.TemplateMobile.Delete();
                             s.Delete();
                         }
 
@@ -184,22 +179,9 @@ namespace Server.Items
                             {
                                 m_SpawnerMemory.RemoveAt(index);
                             }
-                            else if (type == 2) //Show/hide template mobile
+                            else if (type == 2) // Show or close the template preview
                             {
-                                Mobile m = m_SpawnerMemory[index].TemplateMobile;
-                                if (m != null)
-                                {
-                                    if (m.Map != Map.Internal)
-                                    {
-                                        m.Map = Map.Internal;
-                                    }
-                                    else
-                                    {
-                                        m.Location = state.Mobile.Location;
-                                        m.Map = state.Mobile.Map;
-                                    }
-
-                                }
+                                SpawnerTemplateCommands.ToggleSpawnerPreview(state.Mobile, m_SpawnerMemory[index], Spawner.DefinitionSlot.Mobile);
                             }
                             else if (type == 3) //Show spawner properties
                             {

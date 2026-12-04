@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Suits/AdminRobe.cs
  * ChangeLog
+ *  12/3/26, Adam (Test Center display name)
+ *      Use the public shard name in the GodlyRobe title.
  *  11/17/26, Adam (-uomc standalone)
  *      The Music Conservatory is its own shard: the title is [AIMC] (its full name is too long for a title).
  *  11/16/26, Adam (-uomc)
@@ -125,9 +127,8 @@ namespace Server.Items
             if (from == null)
                 return;
 
-            // Set title based on current server (e.g. [Seasons], [Seasons TC], [Seasons EV])
-            string subServer = GetSubserver();
-            from.Title = "[" + (Core.GMNMC_CFG ? Core.MusicConservatoryShortName : Core.Server) + subServer + "]";
+            string shardName = Core.GMNMC_CFG ? Core.MusicConservatoryShortName : Core.PublicName;
+            from.Title = Core.GMNEV_CFG ? $"[{shardName} EV]" : $"[{shardName}]";
 
             // Clear fame and karma so only the server tag is shown
             from.Fame = 0;
@@ -136,7 +137,7 @@ namespace Server.Items
             // Update robe color if the GodlyRobe is currently equipped
             if (from.FindItemOnLayer(Layer.OuterTorso) is GodlyRobe robe)
             {
-                robe.ApplyGodlyAppearance(subServer);
+                robe.ApplyGodlyAppearance(GetSubserver());
             }
         }
 

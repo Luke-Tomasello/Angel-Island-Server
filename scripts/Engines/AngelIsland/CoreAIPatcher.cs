@@ -21,6 +21,25 @@
 
 /* Engines/AngelIsland/CoreAIPatcher.cs
  * ChangeLog
+ *  12/3/26, Adam (PatchV285)
+ *      Append PatchV285: Test Center teleporter platform cleanup (delete the FeluccaToTrammel flattened-static
+ *      duplicates, keep the TeleporterAndSignAddon, set its sign by facet).
+ *      Add PatchV286 to repair invisible guard bone containers in place.
+ *      Append PatchV287 for standalone Test Center visibility.
+ *  12/1/26, Adam (PatchV284)
+ *      Append PatchV284 for the pre-world-load console upgrade.
+ *  11/30/26, Adam (PatchV283)
+ *      Append PatchV283 for reviewed legacy Wrong adoption.
+ *  11/29/26, Adam (PatchV281)
+ *      Append PatchV281: place the two Yew-crossing static ferry boats on Felucca and Trammel.
+ *      Append PatchV282 for the July Game of Thrones test forge and anvil cleanup.
+ *  11/28/26, Adam (PatchV280)
+ *      Append PatchV280 for reviewed Dagger Isle Xmas 2023 cleanup.
+ *  11/27/26, Adam (PatchV278)
+ *      Append PatchV278 for the pre-world-load FreezeDry save migration.
+ *      PatchV279 adopts reviewed FreezeDry installations on Siege Perilous and the Music Conservatory after world load.
+ *  11/24/26, Adam (PatchV277)
+ *      PatchV277 appended: ensure the owner accounts (lucanis, adam ant) carry <accessLevel>Owner> in accounts.xml.
  *  11/18/26, Adam (PatchV275)
  *      PatchV275 appended: the per-shard Reserved Names retired (its file renamed .retired).
  *  11/18/26, Adam (PatchV274)
@@ -344,6 +363,17 @@ namespace Server
             PatchV274,   // PreWorldLoad: Music Conservatory production: empty Logs (PatchHistory.log kept) and LogArchiveQueue
             PatchV275,   // names: retire the per-shard Reserved Names (Saves/Accounts/Reserved Names.json renamed .retired; every shard)
             PatchV276,   // account restrictions: this shard's bans, firewall, IP and client exceptions into Engines/Restrictions
+            PatchV277,   // PreWorldLoad: ensure owner accounts (lucanis, adam ant) carry <accessLevel>Owner> in accounts.xml (every shard)
+            PatchV278,   // PreWorldLoad: migrate saved FDRegionControl items to FDCapture
+            PatchV279,   // adopt reviewed legacy FreezeDry event installations after world load
+            PatchV280,   // remove reviewed Dagger Isle Xmas 2023 installations after world load
+            PatchV281,   // place the two Yew-crossing static ferry boats on Felucca and Trammel
+            PatchV282,   // remove the July Game of Thrones test forge and anvil
+            PatchV283,   // adopt reviewed legacy Wrong installations
+            PatchV284,   // upgrade the security console and scrub retired consoles
+            PatchV285,   // Test Center teleporter platforms: delete the FeluccaToTrammel flattened-static duplicates, keep the addon, set the addon sign by facet (not Login Server)
+            PatchV286,   // repair invisible guard bone containers after world load
+            PatchV287,   // advertise the standalone Test Center in the server list
             __last
         }
         // patch table

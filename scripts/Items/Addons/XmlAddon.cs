@@ -21,6 +21,12 @@
 
 /* Scripts/Items/Addons/XmlAddon.cs
  * CHANGELOG:
+ *  11/28/2026, Adam
+ *      Let derived XML addons construct a copy before rebuilding their placed components.
+ *  11/25/2026, Adam (F2T)
+ *      Copy the placed XML addon's saved components even when its template has changed or is missing.
+ *  11/24/2026, Adam (F2T)
+ *      Preserve component customization when duplicating a compatible XML addon.
  *  4/9/2024, Adam (Save)
  *      When saving, backup any existing XML with the same name
  *  4/4/2024, Adam (Timed load of components)
@@ -689,20 +695,27 @@ namespace Server.Items
         }
 
         public XmlAddon(string addonID, bool redeedable, bool retainsDeedHue)
+            : this(addonID, redeedable, retainsDeedHue, loadTemplate: true)
+        {
+        }
+
+        protected XmlAddon(string addonID, bool redeedable, bool retainsDeedHue, bool loadTemplate)
             : base()
         {
             m_AddonID = addonID;
             m_IsRedeedable = redeedable;
             m_RetainsDeedHue = retainsDeedHue;
 
-            Build(this, XmlAddonSystem.Folder, m_AddonID);
+            if (loadTemplate)
+                Build(this, XmlAddonSystem.Folder, m_AddonID);
         }
+        protected virtual XmlAddon CreateXmlAddonCopy() =>
+            new XmlAddon(m_AddonID, m_IsRedeedable, m_RetainsDeedHue, loadTemplate: false);
+
         public override Item Dupe(int amount)
         {
-            XmlAddon new_xml_addon = new(m_AddonID, m_IsRedeedable, m_RetainsDeedHue);
-            // can't remove the "dummy component", apparently XMLAddon depends on it :(
-            //new_xml_addon.Components.Clear();
-            return base.Dupe(new_xml_addon, amount);
+            XmlAddon copy = CreateXmlAddonCopy();
+            return DupeWithComponents(copy, amount, component => ConstructComponent(component.GetType(), component.ItemID));
         }
         public static void Build(BaseAddon addon, string folder, string id)
         {

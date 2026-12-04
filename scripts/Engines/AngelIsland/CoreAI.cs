@@ -22,6 +22,17 @@
 /* Scripts/Engines/AngelIsland/CoreAI.cs
  * ChangeLog
  *
+ * 12/3/26, Adam (FacetTestCenter / [ftc)
+ * Persist the facet-wide Test Center's configured facets (FacetTestCenterFacets) in OnSave/OnLoad. An absent element
+ * leaves the startup default (Configure seeds Trammel), so existing shards stay enabled; "(none)" means all disabled.
+ * See TestCenter.Facet.cs and Commands\FacetTestCenter.cs.
+ *
+ * 11/23/26, Adam (client enforcement enum)
+ * The ForceGMNCUO/ForceGMNRZR/WarnBadGMNCUO/WarnBadGMNRZR bool pairs became two ClientEnforcement enums,
+ * GMNCUOPolicy and GMNRZRPolicy (Off | Warn | Kick). The old pair couldn't say "warn without forcing": Warn
+ * was only read when Force was on, so the shipped default (Force off, Warn on) never showed the dialog.
+ * Serialized by enum name now; OwnerTools.ShardInit still sets both at every start.
+ *
  * 11/16/26, Adam (-uomc)
  * MusicConservatoryVisible: shows the Music Conservatory (-uomc) in the server list. Appended: features are saved by
  * name, so the existing ones keep their places.
@@ -264,6 +275,21 @@ using System.Xml;
 
 namespace Server
 {
+    // How we treat a connection that isn't running our customized client -- the "Code" test that tells our
+    //  ClassicUO / Razor apart from a stock build. Applied in HardwareInfo (CUO) and RazorFeatureEnforcer (Razor),
+    //  both through RazorFeatureControl.EnforceClientCodeTest.
+    //      Off  - record the failure only (console line, log, account flag); the player plays on and sees nothing.
+    //      Warn - also show a dialog naming the problem; the player stays connected.
+    //      Kick - show the dialog, then disconnect the player after RazorFeatureControl.DisconnectDelay.
+    //  Staff are never disconnected. Under Warn/Kick they still see the dialog (so staff can test it), but they are
+    //  never logged, flagged, or console-reported -- staff tools like UOAdmin legitimately don't run our client.
+    public enum ClientEnforcement
+    {
+        Off,
+        Warn,
+        Kick,
+    }
+
     public partial class CoreAI
     {
         public const int ConfigVersion = 1;
@@ -606,12 +632,15 @@ namespace Server
         public static bool JailFastwalkers = false;         // jail fastwalkers?
         public static bool JailLogin = true;                // jail certain login failures
 
-        public static bool ForceGMNCUO = false;             // Require our customized version of CUO
-        public static bool ForceGMNRZR = false;             // Require our customized version of Razor
-        public static bool FakeBadGMNCUO = false;           // Emulate bad client (not serialized)
-        public static bool FakeBadGMNRZR = false;           // Emulate bad Razor (not serialized)
-        public static bool WarnBadGMNCUO = false;           // Warn of bad CUO
-        public static bool WarnBadGMNRZR = false;           // Warn of bad Razor
+        // What to do when a connection isn't running our customized client (see ClientEnforcement above).
+        //  OwnerTools.ShardInit sets these at every start, so the serialized values are only a fallback for a
+        //  world that somehow boots without ShardInit.
+        public static ClientEnforcement GMNCUOPolicy = ClientEnforcement.Warn;  // our ClassicUO ("GMN CUO")
+        public static ClientEnforcement GMNRZRPolicy = ClientEnforcement.Warn;  // our Razor ("GMN Razor")
+
+        // Testing aids: pretend the next connection failed the 'Code' test (not serialized).
+        public static bool FakeBadGMNCUO = false;           // fake a bad ClassicUO
+        public static bool FakeBadGMNRZR = false;           // fake a bad Razor
 
         public static double MagicWandDropChance = 0.2;         // 20% chance at a magic wand
         public static double EnchantedScrollDropChance = 0.5;   // 50% chance at replacing the item with an enchanted scroll
@@ -922,6 +951,9 @@ namespace Server
                 xml.WriteCoreXml("ServerWarsDuration", ServerWarsDuration);
                 xml.WriteCoreXml("ServerWarsIgnore", ServerWarsIgnore);
 
+                // Facet-wide Test Center ([FacetTestCenter / [ftc): the configured facets, or "(none)" when all disabled.
+                xml.WriteCoreXml("FacetTestCenterFacets", Server.Engines.TestCenterFacet.SerializeFacets());
+
                 xml.WriteCoreXml("CriminalGrayMinutes", CriminalGrayMinutes);
                 xml.WriteCoreXml("CriminalWhackSeconds", CriminalWhackSeconds);
                 xml.WriteCoreXml("CriminalTravelMinutes", CriminalTravelMinutes);
@@ -1114,11 +1146,9 @@ namespace Server
                 xml.WriteCoreXml("JailFastwalkers", JailFastwalkers);
                 xml.WriteCoreXml("JailLogin", JailLogin);
 
-                // require GMNCUO / GMNRazor
-                xml.WriteCoreXml("ForceGMNCUO", ForceGMNCUO);
-                xml.WriteCoreXml("ForceGMNRZR", ForceGMNRZR);
-                xml.WriteCoreXml("WarnBadGMNCUO", WarnBadGMNCUO);
-                xml.WriteCoreXml("WarnBadGMNRZR", WarnBadGMNRZR);
+                // how we treat a client that isn't our customized ClassicUO / Razor (Off | Warn | Kick)
+                xml.WriteCoreXml("GMNCUOPolicy", GMNCUOPolicy.ToString());
+                xml.WriteCoreXml("GMNRZRPolicy", GMNRZRPolicy.ToString());
 
                 xml.WriteCoreXml("MagicWandDropChance", MagicWandDropChance);
 
@@ -1324,6 +1354,11 @@ namespace Server
             ServerWarsDuration = GetTimeSpan(GetText(root["ServerWarsDuration"], ""), ServerWarsDuration);
             ServerWarsIgnore = GetBool(root["ServerWarsIgnore"], ServerWarsIgnore);
 
+            // Facet-wide Test Center ([FacetTestCenter / [ftc). Restore only when the element is present; an absent
+            //  element (older CoreAI.xml) leaves the Configure() default (Trammel enabled), so existing shards stay on.
+            if (root["FacetTestCenterFacets"] != null)
+                Server.Engines.TestCenterFacet.RestoreFacets(GetText(root["FacetTestCenterFacets"], ""));
+
             CriminalGrayMinutes = GetInt32(GetText(root["CriminalGrayMinutes"], ""), CriminalGrayMinutes);
             CriminalWhackSeconds = GetInt32(GetText(root["CriminalWhackSeconds"], ""), CriminalWhackSeconds);
             CriminalTravelMinutes = GetInt32(GetText(root["CriminalTravelMinutes"], ""), CriminalTravelMinutes);
@@ -1503,10 +1538,8 @@ namespace Server
             JailFastwalkers = (GetInt32(GetText(root["JailFastwalkers"], "0"), 0) != 0);
             JailLogin = (GetInt32(GetText(root["JailLogin"], "0"), 0) != 0);
 
-            ForceGMNCUO = (GetInt32(GetText(root["ForceGMNCUO"], "0"), 0) != 0);
-            ForceGMNRZR = (GetInt32(GetText(root["ForceGMNRZR"], "0"), 0) != 0);
-            WarnBadGMNCUO = (GetInt32(GetText(root["WarnBadGMNCUO"], "0"), 0) != 0);
-            WarnBadGMNRZR = (GetInt32(GetText(root["WarnBadGMNRZR"], "0"), 0) != 0);
+            GMNCUOPolicy = Enum.TryParse(GetText(root["GMNCUOPolicy"], ""), ignoreCase: true, out ClientEnforcement cuoPolicy) ? cuoPolicy : GMNCUOPolicy;
+            GMNRZRPolicy = Enum.TryParse(GetText(root["GMNRZRPolicy"], ""), ignoreCase: true, out ClientEnforcement rzrPolicy) ? rzrPolicy : GMNRZRPolicy;
 
             MagicWandDropChance = GetDouble(GetText(root["MagicWandDropChance"], ""), MagicWandDropChance);
 
@@ -1620,10 +1653,8 @@ namespace Server
             // in IPLimiter; MaxAddresses controls how many of the same IP address can be concurrently logged in. Maybe > MaxAccountsPerIP
             Utility.Monitor.WriteLine("[MaxConcurrentAddresses {0}.]", Core.ConsoleColorInformational(), CoreAI.MaxConcurrentAddresses);
             Utility.Monitor.WriteLine("[MaxCharactersPerAccount {0}.]", Core.ConsoleColorInformational(), CoreAI.MaxCharactersPerAccount);
-            Utility.Monitor.WriteLine("[Force GMN CUO {0}.]", Core.ConsoleColorInformational(), CoreAI.ForceGMNCUO);
-            Utility.Monitor.WriteLine("[Warn GMN CUO {0}.]", Core.ConsoleColorInformational(), CoreAI.WarnBadGMNCUO);
-            Utility.Monitor.WriteLine("[Force GMN Razor {0}.]", Core.ConsoleColorInformational(), CoreAI.ForceGMNRZR);
-            Utility.Monitor.WriteLine("[Warn GMN Razor {0}.]", Core.ConsoleColorInformational(), CoreAI.WarnBadGMNRZR);
+            Utility.Monitor.WriteLine("[GMN CUO policy {0}.]", Core.ConsoleColorInformational(), CoreAI.GMNCUOPolicy);
+            Utility.Monitor.WriteLine("[GMN Razor policy {0}.]", Core.ConsoleColorInformational(), CoreAI.GMNRZRPolicy);
             #endregion Settings
 
             if (AccountHandler.LockdownLevel > AccessLevel.Player)

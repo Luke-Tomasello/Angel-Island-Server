@@ -19,6 +19,12 @@
  *
  ***************************************************************************/
 
+/* Items/Maps/PresetMap.cs
+ * CHANGELOG:
+ *   12/3/2026, Adam:
+ *      - Duplicate the map label, bounds, and pins.
+ */
+
 namespace Server.Items
 {
     public class PresetMap : MapItem
@@ -38,6 +44,18 @@ namespace Server.Items
         {
             InitEntry(entry);
         }
+
+        private PresetMap(PresetMap source)
+        {
+            m_LabelNumber = source.m_LabelNumber;
+            Width = source.Width;
+            Height = source.Height;
+            Bounds = source.Bounds;
+            Protected = source.Protected;
+            Pins.AddRange(source.Pins);
+        }
+
+        public override Item Dupe(int amount) => base.Dupe(new PresetMap(this), amount);
 
         public void InitEntry(PresetMapEntry entry)
         {

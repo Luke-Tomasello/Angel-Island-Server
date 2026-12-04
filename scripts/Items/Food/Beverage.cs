@@ -21,6 +21,10 @@
 
 /* Items/Food/Beverage.cs
  * ChangeLog:
+ *  12/3/2026, Adam
+ *      Duplicate casks with their existing beverage state.
+ *  11/28/2026, Adam
+ *      Preserve a jug's type and beverage state when duplicating.
  *  12/7/2023, Adam (Fill_OnTarget)
  *      Allow the filling of beverage containers from BaseBeverageCauldron
  *  9/15/2023, Adam: 
@@ -212,6 +216,18 @@ namespace Server.Items
             this.Weight = 1.0 + this.Quantity * 0.8;
         }
 
+        public override Item Dupe(int amount)
+        {
+            Cask copy = new Cask(Content)
+            {
+                Quantity = Quantity,
+                Poison = Poison,
+                Poisoner = Poisoner
+            };
+
+            return base.Dupe(copy, amount);
+        }
+
         public Cask(Serial serial)
             : base(serial)
         {
@@ -254,6 +270,13 @@ namespace Server.Items
             : base(type)
         {
             Weight = 1.0;
+        }
+
+        public override Item Dupe(int amount)
+        {
+            Jug copy = new(Content);
+            Utility.CopyProperties(this, copy);
+            return base.Dupe(copy, amount);
         }
 
         public Jug(Serial serial)

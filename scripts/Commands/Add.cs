@@ -21,6 +21,10 @@
 
 /* Scripts/Commands/Add.cs
  * CHANGELOG
+ *  12/1/2026, Adam (Event building)
+ *      - Share item construction with EditEvent and remind staff about tracked event placement.
+ *  11/30/2026, Adam (Staff item remapping)
+ *      Check for a type name before resolving the production staff remap.
  *  8/2/2023, Adam (OnAfterSpawn())
  *      Call OnAfterSpawn() after spawning a creature. This provides the opportunity to establish dynamic alignment (based on region.)
  *  10/14/22, Adam (AccessLevelRemap)
@@ -61,14 +65,28 @@ namespace Server.Commands
             Server.CommandSystem.Register("TileZ", AccessLevel.GameMaster, new CommandEventHandler(TileZ_OnCommand));
         }
 
-        public static void Invoke(Mobile from, Point3D start, Point3D end, string[] args)
+        public static void Invoke(Mobile from, Point3D start, Point3D end, string[]? args)
         {
             Invoke(from, start, end, args, null);
         }
-        public static void Invoke(Mobile from, Point3D start, Point3D end, string[] args, ArrayList? packs)
+
+        public static void Invoke(Mobile from, Point3D start, Point3D end, string[]? args, ArrayList? packs) =>
+            Invoke(from, start, end, args, packs, null);
+
+        internal static void InvokeForEvent(Mobile from, Point3D location, string[] args, Action<Item> placeItem) =>
+            Invoke(from, location, location, args, null, placeItem);
+
+        private static void Invoke(Mobile from, Point3D start, Point3D end, string[]? args, ArrayList? packs,
+            Action<Item>? placeItem)
         {
-            // access level < Owner get the event equivalent of these items: spawners, teleporters, and moongates
-            Utility.AccessLevelRemap(from, args);
+            if (args == null || args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
+            {
+                from?.SendMessage("Specify a type to add.");
+                return;
+            }
+
+            // Resolve the production staff remap before logging the requested build.
+            bool remapped = Utility.AccessLevelRemap(from, args);
 
             // command logging
             if (from != null)
@@ -129,14 +147,22 @@ namespace Server.Commands
                 return;
             }
 
+            if (placeItem != null && !typeof(Item).IsAssignableFrom(type))
+                throw new InvalidOperationException("Choose an item type to add to the event.");
+
             DateTime time = DateTime.UtcNow;
 
-            int built = BuildObjects(from, type, start, end, args, props, packs);
+            int built = BuildObjects(from, type, start, end, args, props, packs, placeItem);
 
             if (from != null)
             {
                 if (built > 0)
+                {
                     from.SendMessage("{0} object{1} generated in {2:F1} seconds.", built, built != 1 ? "s" : "", (DateTime.UtcNow - time).TotalSeconds);
+                    if (placeItem == null && packs == null && from.AccessLevel < AccessLevel.Owner &&
+                        (Core.RuleSets.TestCenterRules() || remapped || Utility.IsEventObject(type)))
+                        FreezeDryPackage.SendEventEditReminder(from);
+                }
                 else
                     SendUsage(type, from);
             }
@@ -158,7 +184,11 @@ namespace Server.Commands
             Array.Copy(old, 1, args, 0, args.Length);
         }
 
-        public static int BuildObjects(Mobile? from, Type type, Point3D start, Point3D end, string[] args, string[,]? props, ArrayList? packs)
+        public static int BuildObjects(Mobile? from, Type type, Point3D start, Point3D end, string[] args, string[,]? props, ArrayList? packs) =>
+            BuildObjects(from, type, start, end, args, props, packs, null);
+
+        private static int BuildObjects(Mobile? from, Type type, Point3D start, Point3D end, string[] args, string[,]? props,
+            ArrayList? packs, Action<Item>? placeItem)
         {
             Utility.FixPoints(ref start, ref end);
 
@@ -230,7 +260,7 @@ namespace Server.Commands
                     if (paramValues == null)
                         continue;
 
-                    int built = Build(from, start, end, ctor, paramValues, props, realProps, packs);
+                    int built = Build(from, start, end, ctor, paramValues, props, realProps, packs, placeItem);
 
                     if (built > 0)
                         return built;
@@ -330,7 +360,11 @@ namespace Server.Commands
             return built;
         }
 
-        public static int Build(Mobile from, Point3D start, Point3D end, ConstructorInfo ctor, object[] values, string[,] props, PropertyInfo[]? realProps, ArrayList? packs)
+        public static int Build(Mobile from, Point3D start, Point3D end, ConstructorInfo ctor, object[] values, string[,] props, PropertyInfo[]? realProps, ArrayList? packs) =>
+            Build(from, start, end, ctor, values, props, realProps, packs, null);
+
+        private static int Build(Mobile from, Point3D start, Point3D end, ConstructorInfo ctor, object[] values, string[,] props,
+            PropertyInfo[]? realProps, ArrayList? packs, Action<Item>? placeItem)
         {
             List<object> BuiltList = new List<object>();
             try
@@ -376,7 +410,10 @@ namespace Server.Commands
 
                             if (built is Item item)
                             {
-                                item.MoveToWorld(new Point3D(x, y, start.Z), map);
+                                if (placeItem == null)
+                                    item.MoveToWorld(new Point3D(x, y, start.Z), map);
+                                else
+                                    placeItem(item);
                                 AddItemEventArgs e = new AddItemEventArgs(built as Item, from);
                                 EventSink.InvokeAddItem(e);
 
@@ -397,7 +434,7 @@ namespace Server.Commands
 
                 return objectCount;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (placeItem == null)
             {
                 LogHelper.LogException(ex);
                 Console.WriteLine(ex);

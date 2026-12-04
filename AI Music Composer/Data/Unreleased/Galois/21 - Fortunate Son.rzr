@@ -1,0 +1,18 @@
+# Song: Fortunate Son
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play -g b dh 0.46 -g gh 0.11 +gh 0.24 gh 0.11 -g 0.23 eh 0.23 -g 0.45' 
+say '[play -d fs dh 0.46 -d ah 0.11 +ah 0.24 ah 0.11 -d 0.23 gh 0.23 -d 0.23 eh 0.23' 
+say '[play -cl g eh 0.23 ash 0.22 -cl eh 0.23 eh 0.22 -cl fh 0.23 fh 0.11 gh 0.11 -cl 0.23 gh 0.23' 
+say '[play -g b dh 0.47' 
+say '[play -g 0.47 -g 0.47 -d 0.45' 
+say '[play -g b dh 0.46 -g gh 0.11 +gh 0.24 gh 0.11 -g 0.23 eh 0.23 -g 0.45' 
+say '[play -d fs dh 0.46 -d ah 0.11 +ah 0.24 ah 0.11 -d 0.23 gh 0.23 -d 0.23 eh 0.23' 
+say '[play -cl g eh 0.23 ash 0.22 -cl eh 0.23 eh 0.22 -cl fh 0.23 fh 0.11 gh 0.11 -cl 0.23 gh 0.23' 
+say '[play -g b dh 0.47' 

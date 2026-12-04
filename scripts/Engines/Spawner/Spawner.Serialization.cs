@@ -21,6 +21,10 @@
 
 /* Scripts\Engines\Spawner\Spawner.Serialization.cs
  * CHANGELOG:
+ *   11/27/2026, Adam (Spawner definitions)
+ *      - Persist only template definitions and explicit collection box links, and stage legacy references during load.
+ *   11/25/2026, Adam (FreezeDry packages):
+ *      - Resolve serialized entity references through the active reader.
  *   5/22/2026, Adam:
  *      - New Module checkin
  *  8/25/22, Adam (NeedsReview = 0x04)
@@ -43,6 +47,7 @@ namespace Server.Mobiles
 {
     public partial class Spawner
     {
+        private const int DefinitionSaveVersion = 51;
         #region Save Flags
         [Flags]
         enum SaveFlags : UInt32
@@ -80,6 +85,7 @@ namespace Server.Mobiles
             TriggerLinkCreature = 1u << 28,
             DropsSterling = 1u << 29,
             MorphMode = 1u << 30,
+            CollectionBox = 1u << 31,
         }
 
         private SaveFlags m_SaveFlags = SaveFlags.None;
@@ -124,13 +130,11 @@ namespace Server.Mobiles
             SetFlag(SaveFlags.Followers, !string.IsNullOrEmpty(m_Followers));
             SetFlag(SaveFlags.SetProp, m_SetProp != null ? true : false);
             SetFlag(SaveFlags.SetSkill, m_SetSkill != null ? true : false);
-            SetFlag(SaveFlags.TemplateInternalize, m_TemplateInternalize ? true : false);
             SetFlag(SaveFlags.CarveOverride, m_CarveOverride ? true : false);
             SetFlag(SaveFlags.TriggerLinkPlayers, m_TriggerLinkPlayers != null ? true : false);
             SetFlag(SaveFlags.TriggerLinkCreature, m_TriggerLinkCreature != null ? true : false);
             SetFlag(SaveFlags.Goodies, m_GoodiesRadius != 0 || m_GoodiesTotalMin != 0 || m_GoodiesTotalMax != 0);
-            SetFlag(SaveFlags.Artifacts, m_ArtifactPack != null || m_ArtifactCount != 0);
-            SetFlag(SaveFlags.TemplateMobileDefinition, m_TemplateMobileDefinition != 0);
+            SetFlag(SaveFlags.Artifacts, m_ArtifactCount != 0);
             SetFlag(SaveFlags.Tamable, Tamable != Server.Mobiles.Spawner.BoolFlags.Default);
             SetFlag(SaveFlags.NavDest, !string.IsNullOrEmpty(m_NavDest));
             SetFlag(SaveFlags.LootString, !string.IsNullOrEmpty(m_LootString));
@@ -138,6 +142,7 @@ namespace Server.Mobiles
             SetFlag(SaveFlags.MutateEquipment, m_EquipmentDisposition != BaseCreature.EquipmentDisposition.None);
             SetFlag(SaveFlags.DropsSterling, GetFlag(Server.Mobiles.Spawner.SpawnerAttribs.DropsSterling));
             SetFlag(SaveFlags.MorphMode, m_MorphMode != Utility.MorphMode.Default);
+            SetFlag(SaveFlags.CollectionBox, TemplateCollectionBox is { Deleted: false });
 
             writer.Write((int)m_SaveFlags);
             return m_SaveFlags;
@@ -146,9 +151,16 @@ namespace Server.Mobiles
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            int version = 48;
+            int version = DefinitionSaveVersion;
             writer.Write(version);                  // version
             m_SaveFlags = WriteSaveFlags(writer);   // always follows version
+
+            // version 50
+            if (GetFlag(SaveFlags.CollectionBox))
+                writer.Write(TemplateCollectionBox);
+
+            // version 49
+            writer.Write(TemplateDefinitions);
 
             // version 48
             if (GetFlag(SaveFlags.Followers))
@@ -190,16 +202,8 @@ namespace Server.Mobiles
             if (GetFlag(SaveFlags.Tamable))
                 writer.Write((byte)m_Tamable);
 
-            // v39
-            if (GetFlag(SaveFlags.TemplateMobileDefinition))
-                writer.Write(m_TemplateMobileDefinition);
-
-            // v37
             if (GetFlag(SaveFlags.Artifacts))
-            {
-                writer.Write((Item)m_ArtifactPack);
-                writer.Write((int)m_ArtifactCount);
-            }
+                writer.Write(m_ArtifactCount);
 
             // v36
             if (GetFlag(SaveFlags.Goodies))
@@ -298,7 +302,6 @@ namespace Server.Mobiles
             m_GoldDice.Serialize(writer);
 
             // v15
-            writer.Write((Item)m_CarvePack);
             writer.Write((string)m_CarveMessage);
 
             // ver 14
@@ -310,13 +313,8 @@ namespace Server.Mobiles
             //v12 - obsolete in version 38
             //writer.Write((int)m_OurWorldSize);
 
-            // v11
-            writer.Write(m_LootPack);
-
             // v10
             writer.Write(m_DynamicCopy);
-            writer.Write(m_TemplateMobile);
-            writer.Write(m_TemplateItem);
 
             // not used.. just throw away - obsolete in version 38
             //writer.Write((bool)TemplateEnabled);
@@ -369,6 +367,14 @@ namespace Server.Mobiles
 
             switch (version)
             {
+                case DefinitionSaveVersion:
+                case 50:
+                    if (GetFlag(SaveFlags.CollectionBox))
+                        TemplateCollectionBox = reader.ReadItem() as CollectionBox;
+                    goto case 49;
+                case 49:
+                    TemplateDefinitions = reader.ReadString();
+                    goto case 48;
                 case 48:
                     {
                         if (GetFlag(SaveFlags.Followers))
@@ -430,8 +436,8 @@ namespace Server.Mobiles
                     }
                 case 39:
                     {
-                        if (GetFlag(SaveFlags.TemplateMobileDefinition))
-                            m_TemplateMobileDefinition = reader.ReadInt();
+                        if (version < DefinitionSaveVersion && GetFlag(SaveFlags.TemplateMobileDefinition))
+                            LegacyMobileDefinition = reader.ReadInt();
                         goto case 38;
                     }
                 case 38:
@@ -442,7 +448,8 @@ namespace Server.Mobiles
                     {
                         if (GetFlag(SaveFlags.Artifacts))
                         {
-                            m_ArtifactPack = reader.ReadItem();
+                            if (version < DefinitionSaveVersion)
+                                ReadLegacyTemplate(DefinitionSlot.Artifact, reader.ReadItem());
                             m_ArtifactCount = reader.ReadInt();
                         }
                         goto case 36;
@@ -474,7 +481,7 @@ namespace Server.Mobiles
 
                 case 33:
                     {
-                        m_TemplateInternalize = GetFlag(SaveFlags.TemplateInternalize);
+                        // TemplateInternalize is a legacy flag with no payload.
                         goto case 32;
                     }
 
@@ -603,7 +610,8 @@ namespace Server.Mobiles
                     }
                 case 15:
                     {
-                        m_CarvePack = reader.ReadItem();
+                        if (version < DefinitionSaveVersion)
+                            ReadLegacyTemplate(DefinitionSlot.Carve, reader.ReadItem());
                         m_CarveMessage = reader.ReadString();
                         goto case 14;
                     }
@@ -631,7 +639,8 @@ namespace Server.Mobiles
                     }
                 case 11:
                     {
-                        m_LootPack = reader.ReadItem();
+                        if (version < DefinitionSaveVersion)
+                            ReadLegacyTemplate(DefinitionSlot.Loot, reader.ReadItem());
                         goto case 10;
                     }
                 case 10:
@@ -641,8 +650,11 @@ namespace Server.Mobiles
                     }
                 case 9:
                     {
-                        m_TemplateMobile = reader.ReadMobile();
-                        m_TemplateItem = reader.ReadItem();
+                        if (version < DefinitionSaveVersion)
+                        {
+                            ReadLegacyTemplate(DefinitionSlot.Mobile, reader.ReadMobile());
+                            ReadLegacyTemplate(DefinitionSlot.Item, reader.ReadItem());
+                        }
                         if (version < 38)
                             /*TemplateEnabled =*/
                             reader.ReadBool();
@@ -759,7 +771,7 @@ namespace Server.Mobiles
 
                         for (int i = 0; i < count; ++i)
                         {
-                            IEntity? e = World.FindEntity(reader.ReadInt());
+                            IEntity? e = reader.ReadEntity();
 
                             if (e != null)
                                 m_Objects.Add(e);

@@ -19,7 +19,14 @@
  *
  ***************************************************************************/
 
+/* CHANGELOG:
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Preserve the concrete book type, including its pages.
+ */
+
 using Server.SkillHandlers;
+
+using System;
 
 namespace Server.Items
 {
@@ -52,7 +59,9 @@ namespace Server.Items
         }
         public override Item Dupe(int amount)
         {
-            RedBook new_book = new RedBook();
+            if (Activator.CreateInstance(GetType()) is not RedBook new_book)
+                return null;
+
             Utility.CopyProperties(this, new_book);
             Inscribe.CopyBook(this, new_book);
             return base.Dupe(new_book, amount);

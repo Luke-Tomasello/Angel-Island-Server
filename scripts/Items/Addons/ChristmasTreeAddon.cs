@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/ChristmasTreeAddon.cs
  * ChangeLog
+ *  11/28/2026, Adam
+ *      Duplicate the placed tree and its ornaments in either layout.
  *	12/27/23, Yoar
  *		Initial version
  */
@@ -31,6 +33,7 @@ namespace Server.Items
 {
     public class ChristmasTreeAddon : BaseAddon
     {
+        private const int EmptyLayout = -1;
         public override bool Redeedable { get { return true; } }
         public override BaseAddonDeed Deed { get { return new ChristmasTreeAddonDeed(); } }
 
@@ -63,6 +66,16 @@ namespace Server.Items
                         break;
                     }
             }
+        }
+
+        public override Item Dupe(int amount)
+        {
+            return DupeWithComponents(new ChristmasTreeAddon(EmptyLayout), amount, component => component switch
+            {
+                TreeComponent => new TreeComponent(component.ItemID),
+                OrnamentComponent => new OrnamentComponent(component.ItemID),
+                _ => null
+            });
         }
 
         private void AddOrnaments(OrnamentEntry[] ornaments)

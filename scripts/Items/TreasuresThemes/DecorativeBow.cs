@@ -21,6 +21,8 @@
 
 /* Scripts/Items/TreasureThemes/DecorativeBow.cs
  * CHANGELOG
+ *  11/28/2026, Adam
+ *      Duplicate the bow using the source artwork.
  *	04/01/05, Kitaras	
  *		Initial Creation
  */
@@ -44,6 +46,8 @@ namespace Server.Items
             if (type == 2) ItemID = 5470;
             if (type == 3) ItemID = 5471;
         }
+
+        public override Item Dupe(int amount) => base.Dupe(new DecorativeBow(0), amount);
 
         public DecorativeBow(Serial serial)
             : base(serial)

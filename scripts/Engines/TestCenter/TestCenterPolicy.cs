@@ -21,6 +21,12 @@
 
 /* Scripts\Engines\TestCenter\TestCenterPolicy.cs
  * CHANGELOG
+ *	12/3/2026, Adam (FacetTestCenter / [ftc)
+ *	    Enforcement now tracks the facet-wide Test Center runtime toggle (TestCenterFacet). Classify judges a facet
+ *	    by TestCenterFacet.IsTestCenter (not the Map.TestCenter constant): with ftc disabled, a player on that facet
+ *	    is Allowed, not an Intruder, and a clone is not EscapedClone -- so a player pulled onto a disabled Test
+ *	    Center facet is no longer jailed. Sweep (the CJailClones cron and the tripwire) returns immediately while
+ *	    TestCenterFacet.Enabled is false. See TestCenter.Facet.cs, Commands\FacetTestCenter.cs.
  *	10/18/26, Adam (confinement Stage 5)
  *	    First version. One place owns the Test Center quarantine (Trammel is always Test Center, Map.TestCenter):
  *	    who may be where (Classify), the tripwire (OnMapChange, raised by both MoveToWorld and the Map setter, so every
@@ -71,9 +77,18 @@ namespace Server.Engines
                 return Standing.Exempt;
             if (ConfinementBookkeeping.IsConfined(pm))
                 return Standing.Contained;
+
+            // Facet Test Center is a runtime toggle ([ftc): the quarantine applies only where it is enabled. A player
+            //  on a facet that is no longer Test Center is not an intruder, and when Test Center is off everywhere a
+            //  clone is not "escaped" either -- enforcement tracks the ftc config, not the Map.TestCenter constant.
             if (pm.Clone)
-                return pm.Map == Map.TestCenter ? Standing.Allowed : Standing.EscapedClone;
-            return Utility.WorldMap.IsIllegalInTestCenter(pm) ? Standing.Intruder : Standing.Allowed;
+            {
+                if (TestCenterFacet.IsTestCenter(pm.Map))
+                    return Standing.Allowed;
+                return TestCenterFacet.Enabled ? Standing.EscapedClone : Standing.Allowed;
+            }
+            return (TestCenterFacet.IsTestCenter(pm.Map) && Utility.WorldMap.IsIllegalInTestCenter(pm))
+                ? Standing.Intruder : Standing.Allowed;
         }
 
         #region Tripwire and login
@@ -128,6 +143,12 @@ namespace Server.Engines
         public static int Sweep()
         {
             int count = 0;
+
+            // Facet Test Center off everywhere ([ftc -disable): the quarantine is inert, so this deferred enforcement
+            //  (run by the CJailClones cron and by the tripwire) jails no one while ftc is disabled.
+            if (!TestCenterFacet.Enabled)
+                return count;
+
             foreach (NetState ns in NetState.Instances.ToArray())
             {
                 if (ns == null || ns.Mobile is not PlayerMobile pm || pm.Deleted)

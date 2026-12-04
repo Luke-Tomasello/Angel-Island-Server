@@ -21,6 +21,29 @@
 
 /* Scripts/Commands/Abstracted/Commands/Commands.cs
  * CHANGELOG
+ *  11/29/2026, Adam (Door duplication)
+ *      Target a house-door addon through its visible door for functional or static copies.
+ *  11/28/2026, Adam
+ *      Report how many item copies succeeded and identify an unsupported copy.
+ *  11/27/2026, Adam
+ *      Teleport to a capture area on the current facet, or to the first area when visiting from elsewhere.
+ *  11/25/26, Adam (FreezeDry retirement)
+ *      Keep FDRegionControl targets working after the legacy FDFile class is retired.
+ *  11/24/26, Adam ([dupe: addon-aware)
+ *      [Dupe now recognizes an addon (or a component you target, since addons are invisible) and dupes the
+ *      whole, functional addon to your feet via BaseAddon.Dupe() -- clicking a spinning wheel no longer
+ *      yields a single dead static floor tile. The new 'static' argument opts into deco flattening (one
+ *      Static per component, via the shared DupeUtility.FlattenAddonToStatics). inbag is ignored for addons
+ *      (a multi-tile structure can't go in a bag). Ordinary item/static dupe is unchanged. Single target for
+ *      now (area/all-items addon-dedup deferred). The short-lived standalone [DupeAddon test command is
+ *      folded into this and removed.
+ *  11/24/26, Adam ([dupe argument parsing)
+ *      [Dupe now parses its arguments in any order and tolerates the natural forms: an optional count
+ *      plus deep/-deep and inbag/-inbag flags (legacy "[dupe N true" still works). Previously 'deep' was
+ *      only read as a positional second argument after an explicit amount, so "[dupe -deep" parsed the
+ *      amount as 0 and silently duped nothing. Amount is now validated (1..DupeArgs.MaxAmount) with a
+ *      clear error instead of a silent no-op, and the previously-dead inbag flag is wired in. The shared
+ *      DupeArgs.Parse also robustifies [DupeToClipboard's deep flag.
  *  11/18/26, Adam (account restrictions)
  *      [ban and [firewall are registered by Engines/Restrictions now (shared, scoped, name forms); KickCommand(true)
  *      and FirewallCommand are no longer registered.
@@ -472,23 +495,12 @@ namespace Server.Commands
                 }
             }
 
-            if (obj is FDFile.FDRegionControl rc)
+            if (obj is FDCapture capture && capture.Areas.Count > 0)
             {
-                if (rc.CustomRegion.GoLocation != Point3D.Zero)
-                {
-                    p = new Point3D(rc.CustomRegion.GoLocation.X, rc.CustomRegion.GoLocation.Y, rc.CustomRegion.Map.GetAverageZ(rc.CustomRegion.GoLocation.X, rc.CustomRegion.GoLocation.Y));
-                    from.Map = rc.CustomRegion.Map;
-                }
-                else
-                {
-                    if (rc.CustomRegion.Coords != null && rc.CustomRegion.Coords.Count > 0)
-                    {
-                        Rectangle2D p2d = new Rectangle2D(rc.CustomRegion.Coords[0]);
-                        Point2D center = p2d.Center;
-                        p = new Point3D(center.X, center.Y, rc.CustomRegion.Map.GetAverageZ(center.X, center.Y));
-                        from.Map = rc.CustomRegion.Map;
-                    }
-                }
+                FDCapture.Area area = capture.Areas.FirstOrDefault(area => area.Facet == from.Map) ?? capture.Areas[0];
+                Point2D xy = area.GoLocation == Point3D.Zero ? area.Bounds.Center : new Point2D(area.GoLocation);
+                p = new Point3D(xy.X, xy.Y, area.Facet.GetAverageZ(xy.X, xy.Y));
+                from.Map = area.Facet;
             }
 
             if (obj is ResourceMap rmap)
@@ -1246,11 +1258,71 @@ namespace Server.Commands
         }
     }
 
+    // Shared, order-independent parser for the dupe-family commands. Pure function (string[] -> out
+    //  values) so it can be unit-tested in isolation, unlike a command handler. Accepts an optional
+    //  count plus the flags deep/-deep, shallow/-shallow and inbag/-inbag, and the legacy true/false
+    //  (which set 'deep', preserving "[dupe N true"). Returns false with 'error' set on an unknown
+    //  token, a repeated count, or an out-of-range amount -- callers report that instead of silently
+    //  duping nothing (the old bug: a non-numeric first arg parsed to amount 0).
+    public static class DupeArgs
+    {
+        public const int MaxAmount = 100;
+
+        public static bool Parse(string[] args, int defaultAmount, bool defaultDeep,
+            out int amount, out bool deep, out bool inBag, out bool flatten, out string error)
+        {
+            amount = defaultAmount;
+            deep = defaultDeep;
+            inBag = false;
+            flatten = false;
+            error = null;
+            bool amountSeen = false;
+
+            if (args != null)
+            {
+                foreach (string raw in args)
+                {
+                    if (string.IsNullOrWhiteSpace(raw))
+                        continue;
+
+                    string tok = raw.Trim();
+
+                    if (int.TryParse(tok, out int n))
+                    {
+                        if (amountSeen) { error = "Amount specified more than once."; return false; }
+                        amount = n;
+                        amountSeen = true;
+                        continue;
+                    }
+
+                    string flag = tok.StartsWith("-") ? tok.Substring(1) : tok;
+                    switch (flag.ToLowerInvariant())
+                    {
+                        case "deep": deep = true; break;
+                        case "shallow": deep = false; break;
+                        case "inbag": inBag = true; break;
+                        case "static": flatten = true; break;   // addons: flatten to deco statics instead of a faithful copy
+                        case "true": deep = true; break;    // legacy: [dupe 1 true
+                        case "false": deep = false; break;
+                        default:
+                            error = string.Format("Unknown argument '{0}'.", tok);
+                            return false;
+                    }
+                }
+            }
+
+            if (amount < 1) { error = "Amount must be at least 1."; return false; }
+            if (amount > MaxAmount) { error = string.Format("Amount too large (max {0}).", MaxAmount); return false; }
+            return true;
+        }
+    }
+
     public class DupeCommand : BaseCommand
     {
         private bool m_InBag = false;
         private int m_Amount = 1;
         private bool m_Deep = false;
+        private bool m_Flatten = false;
 
         public DupeCommand()
         {
@@ -1258,23 +1330,16 @@ namespace Server.Commands
             Supports = CommandSupport.AllItems | CommandSupport.Area | CommandSupport.Single;
             Commands = new string[] { "Dupe" };
             ObjectTypes = ObjectTypes.Items;
-            Usage = "Dupe [amount] <deep=false>";
-            Description = "Dupes a targeted item.";
+            Usage = "Dupe [amount] [deep] [inbag] [static]";
+            Description = "Dupes a targeted item. For an addon (or any component you target -- addons are invisible) it dupes the whole, functional addon to your feet; 'static' flattens it to deco statics (one per component) instead. 'deep' = full recursive copy of an item and its contents; 'inbag' drops copies into the source's container (ignored for addons). Args may be given in any order.";
         }
 
         public override void Execute(CommandEventArgs e, object obj)
         {
-            m_Amount = 1;
-            m_Deep = false;
-
-            if (e.Length == 1)
+            if (!DupeArgs.Parse(e.Arguments, 1, false, out m_Amount, out m_Deep, out m_InBag, out m_Flatten, out string error))
             {
-                m_Amount = e.GetInt32(0);
-            }
-            else if (e.Length == 2)
-            {
-                m_Amount = e.GetInt32(0);
-                m_Deep = e.GetBoolean(1);
+                LogFailure(error + "  Usage: " + Usage);
+                return;
             }
 
             PerItem(e.Mobile, obj);
@@ -1282,11 +1347,31 @@ namespace Server.Commands
 
         private void PerItem(Mobile from, object targ)
         {
-            bool done = false;
+            int made = 0;
 
             if (!(targ is Item))
             {
                 LogFailure("You can only dupe items.");
+                return;
+            }
+
+            Item source = (Item)targ;
+
+            // Addons are invisible, so a GM targets one of its components. Resolve to the owning addon and
+            // dupe the whole, functional addon (BaseAddon.Dupe reconstructs live components) -- the GM no
+            // longer needs to know they clicked an addon, and no longer gets a single dead static tile.
+            // 'static' opts into flattening the addon to deco statics instead.
+            BaseAddon? addon = source switch
+            {
+                BaseAddon owner => owner,
+                AddonComponent component => component.Addon,
+                BaseHouseDoorComponent door => door.Addon,
+                _ => null
+            };
+
+            if (addon != null)
+            {
+                DupeAddon(from, addon);
                 return;
             }
 
@@ -1300,7 +1385,6 @@ namespace Server.Commands
                 m_Amount,
                 m_Deep);
 
-            Item source = (Item)targ;
             Container? pack;
 
             if (m_InBag)
@@ -1335,9 +1419,9 @@ namespace Server.Commands
                         pack.DropItem(newItem);
                     else
                         newItem.MoveToWorld(from.Location, from.Map);
-                }
 
-                done = true;
+                    made++;
+                }
             }
             catch (Exception ex)
             {
@@ -1345,10 +1429,60 @@ namespace Server.Commands
                 return;
             }
 
-            if (!done)
-                LogFailure("Unable to dupe item.");
+            if (made == 0)
+                LogFailure($"Could not dupe {source.GetType().Name} {source.Serial}. See DupeUtility.log.");
             else
-                AddResponse("Done.");
+                AddResponse($"Duped {source.GetType().Name} {made}/{m_Amount}.");
+        }
+
+        // Dupe a whole addon. Default: a faithful, functional copy (BaseAddon.Dupe reconstructs the real
+        // derived type and its live components) placed at the GM's feet -- a multi-tile structure can't go
+        // in a bag, so inbag is ignored. 'static': the old deco behavior, one Static per component laid out
+        // at the GM's feet using each component's Offset.
+        private void DupeAddon(Mobile from, BaseAddon addon)
+        {
+            CommandLogging.WriteLine(
+                from,
+                "{0} {1} dupe-addon {2} ({3}; amount={4}; static={5})",
+                from.AccessLevel,
+                CommandLogging.Format(from),
+                CommandLogging.Format(addon),
+                addon.GetType().Name,
+                m_Amount,
+                m_Flatten);
+
+            try
+            {
+                int made = 0;
+                for (int i = 0; i < m_Amount; i++)
+                {
+                    if (m_Flatten)
+                    {
+                        Server.DupeUtility.FlattenAddonToStatics(addon, from.Location, from.Map);   // shared flatten policy
+                        made++;
+                    }
+                    else
+                    {
+                        Item? copy = Server.DupeUtility.Dupe(addon, DupeFlags.None);   // faithful: BaseAddon.Dupe reconstructs
+                        if (copy == null)
+                        {
+                            LogFailure(string.Format(
+                                "Could not dupe {0} (a data-driven addon should supply its own Dupe()).",
+                                addon.GetType().Name));
+                            return;
+                        }
+                        copy.MoveToWorld(from.Location, from.Map);                      // addons can't go in a bag
+                        made++;
+                    }
+                }
+
+                AddResponse(string.Format("Duped {0}{1} x{2} at your feet.",
+                    addon.GetType().Name, m_Flatten ? " (static deco)" : "", made));
+            }
+            catch (Exception ex)
+            {
+                LogFailure(string.Format("{0}", ex));
+            }
         }
     }
     public class DupeToClipboardCommand : BaseCommand
@@ -1361,16 +1495,17 @@ namespace Server.Commands
             Supports = CommandSupport.AllItems | CommandSupport.Single;
             Commands = new string[] { "DupeToClipboard" };
             ObjectTypes = ObjectTypes.Items;
-            Usage = "DupeToClipboard <deep=true>";
-            Description = "Exports an item to XML and copies it to the clipboard.";
+            Usage = "DupeToClipboard [deep|shallow]";
+            Description = "Exports an item to XML and copies it to the clipboard. Deep (full recursive copy) by default; 'shallow' for the item alone.";
         }
 
         public override void Execute(CommandEventArgs e, object obj)
         {
-            m_Deep = true;
-
-            if (e.Length >= 1)
-                m_Deep = e.GetBoolean(0);
+            if (!DupeArgs.Parse(e.Arguments, 1, true, out _, out m_Deep, out _, out _, out string error))
+            {
+                LogFailure(error + "  Usage: " + Usage);
+                return;
+            }
 
             PerItem(e.Mobile, obj);
         }

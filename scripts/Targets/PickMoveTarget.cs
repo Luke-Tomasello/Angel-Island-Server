@@ -20,6 +20,8 @@
  ***************************************************************************/
 
 /* ChangeLog:
+	12/1/2026, Adam (Event building)
+		Remind staff who select a managed item to record the move in EditEvent.
 	6/5/04, Pix
 		Merged in 1.0RC0 code.
 */
@@ -51,6 +53,9 @@ namespace Server.Targets
                 from.SendMessage("That is not a mobile.");
                 return;
             }
+
+            if (o is Item selected && from.AccessLevel < AccessLevel.Owner)
+                FreezeDryPackage.RemindEventMove(from, selected);
 
             if (o is Item item && Utility.IsRestrictedObject(item) && from.AccessLevel < AccessLevel.Owner)
             {

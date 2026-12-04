@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\OverworldSpawner.cs
  * Changelog:
+ *  11/23/2026, Adam (spawn attempts)
+ *      Pass the local retry budget without changing the global default.
  *  11/24/2023, Yoar
  *      Initial creation.
  *      Intended for long-range spawning.
@@ -58,18 +60,7 @@ namespace Server.Items
             m_SpawnTries = SpawnPointTries;
         }
 
-        public override Point3D GetSpawnPosition(object o)
-        {
-            int temp = SpawnPointTries;
-
-            SpawnPointTries = m_SpawnTries;
-
-            Point3D loc = base.GetSpawnPosition(o);
-
-            SpawnPointTries = temp;
-
-            return loc;
-        }
+        protected override int SpawnPositionTries => m_SpawnTries;
 
         public override bool ValidateSpawnPosition(Point3D loc, Map map)
         {

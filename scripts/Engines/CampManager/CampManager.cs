@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\CampManager\CampManager.cs
  * CHANGELOG:
+ *	11/23/2026, Adam (camp placement)
+ *		Skip a search result when no location passes the spawn and return-path rules.
  *	8/12/2023, Adam
  *		first time check in
  */
@@ -147,7 +149,11 @@ namespace Server.Engines
             for (homeRange = 0; homeRange < retries; homeRange++)
             {   // try N times to get a new spawn position
                 if (retries > 1)
-                    new_location = Spawner.GetSpawnPosition(Map.Felucca, location, homeRange, SpawnFlags.SpawnFar | SpawnFlags.AvoidPlayers | SpawnFlags.ClearPath, null);
+                {
+                    if (!Spawner.TryGetSpawnPosition(Map.Felucca, location, homeRange,
+                        SpawnFlags.SpawnFar | SpawnFlags.AvoidPlayers | SpawnFlags.ClearPath, null, out new_location))
+                        continue;
+                }
                 else
                     new_location = location;
                 res = HousePlacement.Check(null, multiID, new_location, out toMove, false);

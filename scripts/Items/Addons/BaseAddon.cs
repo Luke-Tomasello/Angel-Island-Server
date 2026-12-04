@@ -21,6 +21,20 @@
 
 /* Scripts/Items/Addons/BaseAddon.cs
  * ChangeLog
+ *  11/29/26, Adam (Door duplication)
+ *      Let an addon specify which of its live parts can be copied as decoration.
+ *  11/25/26, Adam (F2T)
+ *      Let addons with saved layouts construct matching components before copying their appearance.
+ *      Let an addon own the music copy its SheetMusic setter creates.
+ *      Allow FreezeDry to clean up an addon before its components have been deserialized.
+ *  11/24/26, Adam (faithful addon dupe)
+ *      Require matching live component layouts when duping addons and support constructor-configured Addon instances.
+ *      Dupe(int) now reconstructs the real derived addon type (Activator.CreateInstance(GetType())) so its
+ *      constructor rebuilds live, functional components -- a duped spinning wheel still spins, a duped water
+ *      trough still fills -- instead of returning an empty, wrong-typed BaseAddon shell (the component-copy
+ *      was commented out). Per-component overrides (ItemID/Hue/Name) are copied positionally when the counts
+ *      match; an addon with no usable public constructor returns null (fail safe, the dupe engine rolls back)
+ *      rather than a malformed copy, and a data-driven addon (e.g. XmlAddon) should supply its own Dupe().
  *  11/5/26, Adam (portable AIMS)
  *      The music play lock is an AimsUtil.LocalTimer (the music system's copy of Utility.LocalTimer). No behavior change.
  *  10/25/26, Adam (AIMusicSystem Phase 4 Step 1: shared device playback)
@@ -185,6 +199,7 @@ namespace Server.Items
                 }
             }
         }
+        [OwnedItem]
         [CommandProperty(AccessLevel.Seer)]
         public virtual Item? SheetMusic
         {
@@ -406,11 +421,83 @@ namespace Server.Items
         }
         public override Item Dupe(int amount)
         {
-            BaseAddon new_addon = new BaseAddon();
-            //new_addon.Components.Clear();
-            //foreach(var component in this.Components)
-            //    new_addon.Components.Add(component);
-            return base.Dupe(new_addon, amount);
+            // Reconstruct the *real* derived type: its [Constructable] constructor rebuilds live, functional
+            // components (e.g. SpinningwheelEastAddon rebuilds a working wheel). The old code returned a bare
+            // 'new BaseAddon()' with the component copy commented out -- an empty, wrong-typed shell. Flattening
+            // to statics is a deliberate caller policy (MirrorFelucca), not what a faithful Dupe() should do.
+            BaseAddon? new_addon = null;
+            try
+            {
+                new_addon = Activator.CreateInstance(this.GetType()) as BaseAddon;
+            }
+            catch
+            {
+                new_addon = null;
+            }
+
+            return new_addon == null ? null : FinishDupe(new_addon, amount);
+        }
+
+        internal virtual IEnumerable<(Item Item, Point3D Offset)> DecorationComponents()
+        {
+            if (Components != null)
+                foreach (AddonComponent component in Components)
+                    yield return (component, component.Offset);
+        }
+
+        internal bool HasMatchingComponents(BaseAddon copy)
+        {
+            if (copy == this || copy.GetType() != GetType() || Components == null || copy.Components == null ||
+                Components.Count != copy.Components.Count)
+                return false;
+
+            for (int i = 0; i < Components.Count; i++)
+            {
+                if (Components[i] is not AddonComponent source || copy.Components[i] is not AddonComponent target ||
+                    source.Deleted || target.Deleted || source.Addon != this || target.Addon != copy ||
+                    source == target || source.GetType() != target.GetType() || source.Offset != target.Offset)
+                    return false;
+            }
+
+            return true;
+        }
+
+        protected Item? DupeWithComponents(BaseAddon copy, int amount, Func<AddonComponent, AddonComponent?> makeComponent)
+        {
+            foreach (object entry in Components)
+            {
+                if (entry is not AddonComponent source || source.Deleted || source.Addon != this ||
+                    makeComponent(source) is not AddonComponent component)
+                {
+                    copy.Delete();
+                    return null;
+                }
+
+                Point3D offset = source.Offset;
+                copy.AddComponent(component, offset.X, offset.Y, offset.Z);
+            }
+
+            return FinishDupe(copy, amount);
+        }
+
+        protected Item? FinishDupe(BaseAddon copy, int amount)
+        {
+            // A constructor supplies the owned components. A different layout needs a type-specific copy.
+            if (!HasMatchingComponents(copy))
+            {
+                copy.Delete();
+                return null;
+            }
+
+            base.Dupe(copy, amount);
+            for (int i = 0; i < Components.Count; i++)
+            {
+                AddonComponent source = (AddonComponent)Components[i];
+                AddonComponent target = (AddonComponent)copy.Components[i];
+                target.CopyAppearanceFrom(source);
+            }
+
+            return copy;
         }
         public override bool MoveToIntStorage()
         {
@@ -729,8 +816,9 @@ namespace Server.Items
         {
             base.OnAfterDelete();
 
-            foreach (AddonComponent c in m_Components)
-                c.Delete();
+            if (m_Components != null)
+                foreach (AddonComponent c in m_Components)
+                    c.Delete();
         }
         public virtual bool ShareHue { get { return true; } }
         [Hue, CommandProperty(AccessLevel.GameMaster)]
@@ -972,6 +1060,14 @@ namespace Server.Items
         public Addon(Serial serial)
             : base(serial)
         {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            if (GetType() != typeof(Addon))
+                return base.Dupe(amount);
+
+            return FinishDupe(new Addon(m_ComponentID, m_Facing, m_IsRedeedable, Components.Count == 0), amount);
         }
 
         public override void Serialize(GenericWriter writer)

@@ -1,0 +1,11 @@
+# Song: Cigam's Rallying Call
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +743 2 +1460' 
+say '*sounds the call*'

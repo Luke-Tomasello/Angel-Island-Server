@@ -21,6 +21,8 @@
 
 /* /sandbox/ai/Scripts/Items/Misc/WarningItem.cs
  *	ChangeLog :
+ *  11/28/2026, Adam
+ *      Duplicate warnings and hints as functioning items with their configured messages.
  *	07/23/08, weaver
  *		Automated IPooledEnumerable optimizations. 1 loops updated.
  */
@@ -89,6 +91,15 @@ namespace Server.Items
 
             m_WarningString = warning;
             m_Range = range;
+        }
+
+        public override Item Dupe(int amount)
+        {
+            return base.Dupe(new WarningItem(ItemID, Range, WarningNumber)
+            {
+                WarningString = WarningString,
+                ResetDelay = ResetDelay
+            }, amount);
         }
 
         public WarningItem(Serial serial)
@@ -217,6 +228,16 @@ namespace Server.Items
             : base(itemID, range, warning)
         {
             m_HintString = hint;
+        }
+
+        public override Item Dupe(int amount)
+        {
+            return base.Dupe(new HintItem(ItemID, Range, WarningNumber, HintNumber)
+            {
+                WarningString = WarningString,
+                HintString = HintString,
+                ResetDelay = ResetDelay
+            }, amount);
         }
 
         public HintItem(Serial serial)

@@ -29,6 +29,10 @@
  *      Use the same item and mobile collections for the index count and enumeration.
  *  11/20/26, Adam (runtime world save strategy)
  *      [SaveStrategy reports or switches between Standard and Dual for subsequent world saves.
+ *  11/27/26, Adam (PatchV278)
+ *      Stop world loading if the required pre-world-load capture migration fails.
+ *      Run preview cleanup before either world save strategy collects objects.
+ *      Upgrade legacy spawner templates after all world objects are hydrated.
  *  10/7/26, Claude (InvokePreWorldLoad)
  *      Fire PreWorldLoad before World.Load sets m_Loaded and m_Loading, so subscribers run against a
  *      genuinely cold world (World.Loading, World.Loaded and World.Saving are all false).
@@ -467,6 +471,7 @@ namespace Server
                 return;
 
             EventSink.InvokePreWorldLoad();
+            Patcher.VerifyPreWorldLoad();
 
             m_Loaded = true;
             m_LoadingType = null;
@@ -994,6 +999,8 @@ namespace Server
                 m.ClearProperties();
             }
 
+            LegacySpawnerTemplates.UpgradeWorld(m_Items.Values);
+
             Console.WriteLine("done ({1} items, {2} mobiles) ({0:F1} seconds)", (DateTime.UtcNow - start).TotalSeconds, m_Items.Count, m_Mobiles.Count);
 
         }
@@ -1073,6 +1080,8 @@ namespace Server
             e.Mobile.SendMessage("World save strategy: {0}.", SaveStrategyName);
         }
 
+        internal static event Action? BeforeSave;
+
         public static void Save(bool message)
         {
             if (m_Saving || AsyncWriter.ThreadCount > 0)
@@ -1085,6 +1094,7 @@ namespace Server
                 return;
             }
 
+            BeforeSave?.Invoke();
             NetState.FlushAll();
 
             m_Saving = true;

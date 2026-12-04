@@ -1,0 +1,25 @@
+# Song: Mario Star Theme
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +306 -d f c .15 +295 -fh -ch .1 +296 .05 +305 -f f c .15 +295 d .07 +306 -a -fh -ch .05' 
+say '[play .1 f c .16 +296 d .07 +305 -a -fh -ch .06 d .07 +295 d f c .15' 
+say '[play +306 -cl e b .15 +295 -eh -bh .1 +296 .05 +305 -g e b .15 +295 cl .07 +306 -c -eh -bh .05' 
+say '[play .1 e b .16 +296 cl .07 +305 -g -eh -bh .06 cl .07 +295 -c e b .15' 
+say '[play +306 -d f c .15 +295 -fh -ch .1 +296 .05 +305 -f f c .15 +295 d .07 +306 -a -fh -ch .05' 
+say '[play .1 f c .16 +296 d .07 +305 -a -fh -ch .06 d .07 +295 d f c .15' 
+say '[play +306 -cl e b .15 +295 -eh -bh .1 +296 .05 +305 -g e b .15 +295 cl .07 +306 -c -eh -bh .05' 
+say '[play .1 e b .16 +296 cl .07 +305 -g -eh -bh .06 cl .07 +295 -c e b .15' 
+say '[play +306 -d f c .15 +295 -fh -ch .1 +296 .05 +305 -f f c .15 +295 d .07 +306 -a -fh -ch .05' 
+say '[play .1 f c .16 +296 d .07 +305 -a -fh -ch .06 d .07 +295 d f c .15' 
+say '[play +306 -cl e b .15 +295 -eh -bh .1 +296 .05 +305 -g e b .15 +295 cl .07 +306 -c -eh -bh .05' 
+say '[play .1 e b .16 +296 cl .07 +305 -g -eh -bh .06 cl .07 +295 -c e b .15' 
+say '[play +306 -d f c .15 +295 -fh -ch .1 +296 .05 +305 -f f c .15 +295 d .07 +306 -a -fh -ch .05' 
+say '[play .1 f c .16 +296 d .07 +305 -a -fh -ch .06 d .07 +295 d f c .15' 
+say '[play +306 -cl e b .15 +295 -eh -bh .1 +296 .05 +305 -g e b .15 +295 cl .07 +306 -c -eh -bh .05' 
+say '[play .1 e b .16 +296 cl .07 +305 -g -eh -bh .06 cl .07 +295 -c e b .15' 

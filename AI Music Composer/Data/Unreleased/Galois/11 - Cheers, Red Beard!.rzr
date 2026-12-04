@@ -1,0 +1,44 @@
+# Song: Cheers, Red Beard!
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play c fh ch .57 a .14 c .14 fh .14 ah .14 c eh gh .27 c eh gh .27 .3 f .14 cl .14' 
+say '[play -cl cl f c .56 -a .14 -c .14 f .14 a .14 cl e g .27 cl e g .27 cl .59' 
+say '[play -f +c .13 c .14 cl -ch .13 +c .14 -f -a cl .12 +c .14 c .14 +dh .14' 
+say '[play -c .14 c .14 e +c .28 -e -g -c .27 cl +c .28' 
+say '[play -f +c .28 -c +c .13 +fh .14 -f -a -c .27 +fh .14 +gh .14 cl .29 e .29 -e -g -c .27 cl .29' 
+say '[play -f +c .13 c .14 cl -ch .13 +c .14 -f -a cl .12 +c .14 c .14 +dh .14' 
+say '[play -c .14 +eh .14 e .14 +dh .14 -e -g -c +c .26 cl .29' 
+say '[play -f +c .28 -c +c .13 +fh .14 -f -a -c .27 +fh .14 +gh .14 cl .29 e .29 -e -g -c .27 -cl .14 -d .14' 
+say '[play -ds ds g as .56 g as +gh .12 gh .14 ds +gh .28 -d fs a +fsh .26 d +fsh .28 fs a +gh .27 d ah .13 dh .14' 
+say '[play -g g .28 a .29 as .29 dh .29 ah .29 ash .29 gh .59' 
+say '[play -cl cl e .27 -d cl f .27 -e cl g .57' 
+say '[play -f +c .13 c .14 cl .14 +c .14 -f -a cl .12 +c .14 c .14 +dh .14' 
+say '[play -c .14 +c .14 e .14 +dh .14 -e -g -c .27 cl .14 c .14' 
+say '[play -f +c .28 -c +c .13 +fh .14 -f -a -c .27 +fh .14 +gh .14 cl .29 e .29 -e -g -c .27 cl .29' 
+say '[play -f .29 cl +c .14 c .14 -f -a +c .12 c .14 +dh .29' 
+say '[play -c .14 +c .14 e .29 -e -g +c .27 cl .14 c .14' 
+say '[play -f +c .28 -c +c .28 -f -a +fh .27 +fh .29 cl +gh .28 e .29 -e -g -c .27 -cl .14 -d .14' 
+say '[play -ds ds g as .26 +gh .14 gh .14 g as +gh .27 ds +gh .28 -d fs a +fsh .26 d +fsh .28 fs a +fsh .12 +ah .14 d .14 +dh .14' 
+say '[play -g g .28 a .29 as .29 dh .29 ah .29 ash .29 gh .59' 
+say '[play -cl -f e g .56 -f cl e g .26 +f +a .28' 
+say '[play -f cl +f +a .26 +f +a .28 -f cl +f +a .26 +g +as .28' 
+say '[play -f f +a +c .26 +a +c .28 -a f +a +c .26 +a +c .28' 
+say '[play -f +as +dh .27 .14 +a +c .13 -as ds +g +as .26 +f +a .28' 
+say '[play -as +g +as .27 .15 +g .14 -d -as +d +f .56' 
+say '[play -cl cl e .27 .15 -d cl f .12 .27 -e cl g .27' 
+say '[play -f f .58 -a f +a +c .26 +a +c .28' 
+say '[play -f +as +dh .27 .14 +a +c .13 -as ds +g +as .26 +f +a .28' 
+say '[play -as +g +as .27 .15 +g .14 -d -as +d +f .56' 
+say '[play -cl cl e .27 .15 -d cl f .12 .27 -e cl g .27' 
+say '[play -a +c .13 c .14 +c .14 c .14 cl e a +c .26 +a .29 -as +g .28 +f .29 -d -f -as +f .56' 
+say '[play -a +c .13 c .14 +c .14 c .14 cl e a +c .26 +a .29 -as +g .28 +f .29 -d -f -as .57' 
+say '[play -a +c .13 c .14 +c .14 c .14 cl e a +c .26 +a .29 -as +g .13 f .14 -fh .14 +f .14 -d -f -as +g .56' 
+say '[play -f cl +f .27 -a +f .28 a .14 c .14 fh .14 ah .14 c eh gh .27 c eh gh .27 .6' 
+say '[play -f cl f c .56 -a .14 -c .14 f .14 a .14 cl e g .27 cl e g .27 .6' 
+say '[play -f .02 f .03 a .04 c .05 fh' 

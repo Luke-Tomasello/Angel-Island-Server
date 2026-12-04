@@ -19,6 +19,12 @@
  *
  ***************************************************************************/
 
+/*
+ * ChangeLog
+ *  11/25/2026, Adam (F2T)
+ *      Duplicate cannons with their original facing and freshly constructed components.
+ */
+
 using Server.Items;
 
 namespace Server.Engines.Quests.Haven
@@ -39,6 +45,7 @@ namespace Server.Engines.Quests.Haven
         [CommandProperty(AccessLevel.GameMaster)]
         public CannonDirection CannonDirection { get { return m_CannonDirection; } }
 
+        [CopyableAttribute(CopyType.DoNotCopy)]
         [CommandProperty(AccessLevel.GameMaster)]
         public MilitiaCanoneer? Canoneer { get { return m_Canoneer; } set { m_Canoneer = value; } }
 
@@ -87,6 +94,11 @@ namespace Server.Engines.Quests.Haven
         public Cannon(Serial serial)
             : base(serial)
         {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            return FinishDupe(new Cannon(m_CannonDirection), amount);
         }
 
         public void DoFireEffect(IPoint3D target)

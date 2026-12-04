@@ -21,6 +21,8 @@
 
 /* Items/Triggers/Core/TriggerConditional.cs
  * CHANGELOG:
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized entity references through the active reader.
  *  7/12/23, Yoar
  *      Added "Else" link
  *  6/4/23, Yoar
@@ -237,7 +239,7 @@ namespace Server.Items.Triggers
                         if (version < 1)
                             m_Target = reader.ReadItem();
                         else
-                            m_Target = World.FindEntity(reader.ReadInt());
+                            m_Target = reader.ReadEntity();
 
                         break;
                     }

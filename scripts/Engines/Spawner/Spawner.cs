@@ -21,6 +21,10 @@
 
 /* Scripts/Engines/Spawner/Spawner.cs
  * Changelog:
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Use self-contained mobile and item definitions when creating spawns, preserving explicit event links.
+ *  11/23/26, Adam (spawn placement)
+ *      Skip a spawn when there is no accepted point. Town vendors still use their assigned positions.
  *  11/21/26, Adam (spawner history)
  *      Restore the historical changelog entries to the modules they describe.
  *  5/25/2026, Adam
@@ -472,9 +476,14 @@ namespace Server.Mobiles
                         if (o is Mobile)
                         {
                             Mobile m = (Mobile)o;
+                            if (!TryGetSpawnPosition(m, out Point3D loc))
+                            {
+                                m.Delete();
+                                return;
+                            }
+
                             m_Objects.Add(m);
                             InvalidateProperties();
-                            Point3D loc = (Utility.IsTownVendor(m) ? this.Location : GetSpawnPosition(o));
                             MoveToWorld(m, loc, map);
                             OnAfterMobileSpawn(m);   //plasma: new "event" allows you to make changes to the mob after spawn
                             m.OnAfterSpawn();
@@ -482,9 +491,15 @@ namespace Server.Mobiles
                         else if (o is Item)
                         {
                             Item item = (Item)o;
+                            if (!TryGetSpawnPosition(item, out Point3D loc))
+                            {
+                                item.Delete();
+                                return;
+                            }
+
                             m_Objects.Add(item);
                             InvalidateProperties();
-                            MoveToWorld(item, GetSpawnPosition(o), map);
+                            MoveToWorld(item, loc, map);
                             OnAfterItemSpawn(item);
                             item.OnAfterSpawn();
 
@@ -563,45 +578,30 @@ namespace Server.Mobiles
                             {
                                 BaseCreature c = (BaseCreature)m;
 
-                                if (TemplateEnabled) //copy our template props to the spawning mobile
+                                if (TemplateEnabled)
                                 {
-                                    bool templateMobileBroken = m_TemplateMobile.Deleted == true;
-                                    if (templateMobileBroken)
-                                    {   // something is wing-wang. Our template has been deleted
-                                        Utility.Monitor.WriteLine("Error: Our Mobile template has been deleted.", ConsoleColor.Red, m_TemplateMobile);
-                                        LogHelper logger = new LogHelper("spawner.CreateRaw.log", false);
-                                        logger.Log(LogType.Text, "Our Mobile template has been deleted. Sound the alarm!");
-                                        logger.Log(LogType.Mobile, m_TemplateMobile);
-                                        logger.Log(LogType.Item, this);
-                                        logger.Finish();
+                                    using SpawnObjectDefinition.Instance instance = (GetDefinition(DefinitionSlot.Mobile)
+                                        ?? throw new InvalidOperationException("This spawner needs a mobile template.")).Create();
+                                    Mobile template = (Mobile)instance.Root;
+                                    TimeSpan originalLifespan = c.Lifespan;
+                                    DateTime originalCreation = c.Created;
+                                    Utility.CopyPropertyIntersection(c, template);
+                                    ApplyTemplateWorldLinks(c);
+                                    Utility.CopySkills(c, template);
+                                    Utility.SwapBackpack(c, template);
 
-                                        // clear the template
-                                        m_TemplateMobile = null;
+                                    if (DynamicCopy)
+                                    {
+                                        c.InitBody();
+                                        c.InitOutfit();
                                     }
                                     else
-                                    {
-                                        TimeSpan OldLifespan = c.Lifespan;
-                                        DateTime OldCreation = c.Created;
-                                        Utility.CopyPropertyIntersection(c, m_TemplateMobile);
-                                        Utility.CopySkills(c, m_TemplateMobile);
-                                        Utility.SwapBackpack(c, TemplateMobile);    // swap backpack
+                                        Utility.CopyLayers(c, template, CopyLayerFlags.Default);
 
-                                        if (!DynamicCopy)
-                                            Utility.CopyLayers(c, m_TemplateMobile, CopyLayerFlags.Default);
-
-                                        if (DynamicCopy)
-                                        {
-                                            //get use a new name/sex/clothing/body layout
-                                            c.InitBody();
-                                            c.InitOutfit();
-                                        }
-                                        // restore these
-                                        c.Lifespan = OldLifespan;
-                                        c.Created = OldCreation;
-                                        // these should not carry over to the spawned mobile
-                                        c.SpawnerTempMob = false;
-                                        c.IsIntMapStorage = false;
-                                    }
+                                    c.Lifespan = originalLifespan;
+                                    c.Created = originalCreation;
+                                    c.SpawnerTempMob = false;
+                                    c.IsIntMapStorage = false;
                                 }
 
                                 c.RangeHome = (m_WalkRange == -1) ? m_HomeRange : m_WalkRange;
@@ -669,36 +669,23 @@ namespace Server.Mobiles
                             if (!Registry.Contains(item.ItemID))
                                 Registry.Add(item.ItemID);
 
-                            if (m_TemplateItem != null && m_TemplateItem.Deleted == true)
-                            {   // something is wing-wang. Our template has been deleted
-                                Console.WriteLine("Our Item template has been deleted. Sound the alarm!", m_TemplateItem);
-                                LogHelper logger = new LogHelper("spawner.CreateRaw.log", false);
-                                logger.Log(LogType.Text, "Our Item template has been deleted. Sound the alarm!");
-                                logger.Log(LogType.Item, m_TemplateItem);
-                                logger.Finish();
-                            }
-
                             if (TemplateEnabled)
                             {
+                                using SpawnObjectDefinition.Instance instance = (GetDefinition(DefinitionSlot.Item)
+                                    ?? throw new InvalidOperationException("This spawner needs an item template.")).Create();
+                                Item template = (Item)instance.Root;
                                 if (TemplateStyle == TemplateMode.CopyProperties)
-                                {
-                                    Utility.CopyPropertyIntersection(item, m_TemplateItem);
-                                    item.LastMoved = DateTime.UtcNow;    // refresh decay
-                                    item.SpawnerTempItem = false;        // Flag this as not a template
-                                    item.IsIntMapStorage = false;        // flag this a not intmapstorage			
-                                }
-                                else if (TemplateStyle == TemplateMode.Dupe)
+                                    Utility.CopyPropertyIntersection(item, template);
+                                else
                                 {
                                     item.Delete();
-                                    o = Utility.Dupe(m_TemplateItem);
-                                    System.Diagnostics.Debug.Assert(o != null);
-                                    item = (Item)o;
-                                    item.LastMoved = DateTime.UtcNow;    // refresh decay
-                                    item.SpawnerTempItem = false;        // Flag this as not a template
-                                    item.IsIntMapStorage = false;        // flag this a not intmapstorage			
+                                    o = item = template;
+                                    instance.Release();
                                 }
-                                else
-                                    System.Diagnostics.Debug.Assert(false);
+
+                                item.LastMoved = DateTime.UtcNow;
+                                item.SpawnerTempItem = false;
+                                item.IsIntMapStorage = false;
                             }
 
                         }
@@ -810,51 +797,9 @@ namespace Server.Mobiles
         {
             base.MoveToWorld(location, map);
         }
-        private bool CanDeleteTemplate(IEntity o)
-        {
-            if (o is Mobile m && m.SpawnerTempRefCount == 0) { return true; }
-            else if (o is Item i && i.SpawnerTempRefCount == 0) { return true; }
-            return false;
-        }
         public override void OnDelete()
         {
             base.OnDelete();
-
-            // Remove Templates
-            if (m_LootPack != null)
-            {
-                m_LootPack.SpawnerTempRefCount--;
-                if (CanDeleteTemplate(m_LootPack))
-                    m_LootPack.Delete();
-            }
-
-            if (m_CarvePack != null)
-            {
-                m_CarvePack.SpawnerTempRefCount--;
-                if (CanDeleteTemplate(m_CarvePack))
-                    m_CarvePack.Delete();
-            }
-
-            if (m_TemplateMobile != null)
-            {
-                m_TemplateMobile.SpawnerTempRefCount--;
-                if (CanDeleteTemplate(m_TemplateMobile))
-                    m_TemplateMobile.Delete();
-            }
-
-            if (m_TemplateItem != null)
-            {
-                m_TemplateItem.SpawnerTempRefCount--;
-                if (CanDeleteTemplate(m_TemplateItem))
-                    m_TemplateItem.Delete();
-            }
-
-            if (m_ArtifactPack != null)
-            {
-                m_ArtifactPack.SpawnerTempRefCount--;
-                if (CanDeleteTemplate(m_ArtifactPack))
-                    m_ArtifactPack.Delete();
-            }
 
             // Remove Creatures
             RemoveObjects();

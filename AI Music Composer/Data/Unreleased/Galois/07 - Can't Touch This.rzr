@@ -1,0 +1,25 @@
+# Song: Can't Touch This
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +328 d .2 +305 .2 +325 .01 cl .2 +328 -b .2' 
+say '[play +328 -a .2 +305 cl a .18 +325 .01 -c -ah .18 +328 -e .2' 
+say '[play +328 -g bh .19 +305 d b .17 +325 .01 d b .18 +328 -b ch .19' 
+say '[play +328 -a .2 +305 cl a .2 +305 .44' 
+say '[play +328 d .2 +305 .2 +325 .01 cl .2 +328 -b .2' 
+say '[play +328 -a .2 +305 cl a .18 +325 .01 -c -ah .18 +328 -e .2' 
+say '[play +328 -g bh .19 +305 d b .17 +325 .01 d b .18 +328 -b ch .19' 
+say '[play +328 -a .2 +305 cl a .2 +305 .44' 
+say '[play +328 d .2 +305 .2 +325 .01 cl .2 +328 -b .2' 
+say '[play +328 -a .2 +305 cl a .18 +325 .01 -c -ah .18 +328 -e .2' 
+say '[play +328 -g bh .19 +305 d b .17 +325 .01 d b .18 +328 -b ch .19' 
+say '[play +328 -a .2 +305 cl a .2 +305 .44' 
+say '[play +328 d .2 +305 .2 +325 .01 cl .2 +328 -b .2' 
+say '[play +328 -a .2 +305 cl a .18 +325 .01 -c -ah .18 +328 -e .2' 
+say '[play +328 -g bh .19 +305 d b .17 +325 .01 d b .18 +328 -b ch .19' 
+say '[play +328 -a .2 +305 cl a .2 +305 .44' 

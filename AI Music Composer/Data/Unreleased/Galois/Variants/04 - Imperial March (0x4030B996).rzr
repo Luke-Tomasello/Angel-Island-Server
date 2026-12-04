@@ -1,0 +1,54 @@
+# Song: Imperial March
+# Author: Galois
+# Price: 0
+# Instrument: Harp
+# Prefetch: False
+# NewTimer: True
+# Tempo: 110
+# ConcertMode: False
+# Napster: True
+say '[play e -0.01 b 0.36 e -0.01 b 0.11 e b e 0.1 b e cl g cl 0.11' 
+wait 2000
+say '[play e -0.01 b 0.36 e -0.01 b 0.11 e b e 0.1 b e cl g cl 0.11' 
+wait 2000
+say '[play e -0.01 b 0.36 e -0.01 b 0.11 e b e 0.1 b e cl g cl 0.11' 
+wait 2000
+say '[play e -0.01 b 0.36 e -0.01 b 0.11 e b e 0.1 b e cl g cl 0.11' 
+wait 2000
+say '[play e -0.01 b -0.01 eh 0.36 e -0.01 b -0.01 eh 0.1 e b -0.08 e -0.01 eh 0.1 b e -0.1 cl -0.01 c g cl -0.08 g -0.01 gh' 
+wait 2000
+say '[play e -0.01 b -0.01 eh 0.36 e -0.01 b -0.01 c 0.1 e -0.08 b -0.01 gh -0.08 e -0.01 eh 0.1 b e cl -0.01 c g cl 0.1' 
+wait 2000
+say '[play e -0.01 b -0.01 bh 0.36 e -0.01 b -0.01 bh 0.1 e b -0.08 e -0.01 bh 0.1 b e -0.1 cl -0.01 ch g cl -0.08 g -0.01 gh' 
+wait 1900
+say '[play e -0.01 b -0.01 eh 0.36 e -0.01 b -0.01 c 0.1 e -0.08 b -0.01 gh -0.08 e -0.01 eh 0.1 b e cl -0.01 c g cl 0.1' 
+wait 2000
+say '[play e -0.01 b -0.01 +eh 0.36 e -0.01 b -0.01 +e 0.1 e -0.08 b -0.01 +e -0.1' 
+wait 1000
+say '[play e -0.01 +eh 0.1 e b -0.09 e -0.01 +dsh b e +dh -0.08' 
+wait 1000
+say '[play as -0.01 ash -0.01 +cs +c -0.08 as -0.01 +cs 0.11 as -0.01 f 0.11 as -0.01 +f f -0.08' 
+wait 1100
+say '[play as -0.01 +as 0.1 as f -0.08 as -0.01 +a f as +gs -0.08' 
+wait 1100
+say '[play cl -0.01 g -0.01 +g +fs -0.08 g -0.01 +g 0.11 cl -0.01 g 0.11 cl -0.01 +cl g -0.08' 
+wait 1100
+say '[play cl -0.01 +ds 0.1 cl g -0.08 cl -0.01 +cl g cl +ds -0.08' 
+wait 1100
+say '[play e -0.01 b -0.01 +g 0.11 cl g -0.08 e -0.01 b -0.01 +e 0.11 e -0.08 b -0.01 +g -0.08' 
+wait 1100
+say '[play e -0.01 +b 0.1 e b -0.08 e -0.01 +ds b -0.08 e -0.01 +e 0.11' 
+wait 1100
+say '[play e -0.01 b -0.01 +eh 0.36 e -0.01 b -0.01 +e 0.1 e -0.08 b -0.01 +e -0.1' 
+wait 1100
+say '[play e -0.01 +eh 0.1 e b -0.09 e -0.01 +dsh b e +dh -0.08' 
+wait 1100
+say '[play as -0.01 ash -0.01 +cs +c -0.08 as -0.01 +cs 0.11 as -0.01 f 0.11 as -0.01 +f f -0.08' 
+wait 1100
+say '[play as -0.01 +as 0.1 as f -0.08 as -0.01 +a f as +gs -0.08' 
+wait 1000
+say '[play cl -0.01 g -0.01 +g +fs -0.08 g -0.01 +g 0.11 cl -0.01 g 0.11 cl -0.01 +cl g -0.08' 
+wait 1100
+say '[play cl -0.01 +ds 0.1 cl g -0.08 cl -0.01 +cl g cl +g -0.08' 
+wait 1100
+say '[play e -0.01 b -0.01 eh 0.36 e -0.01 b -0.01 c 0.1 e -0.08 b -0.01 gh -0.08 e -0.01 eh' 

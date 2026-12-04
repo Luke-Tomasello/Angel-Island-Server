@@ -21,6 +21,17 @@
 
 /* Server\Item.cs
  * ChangeLog:
+ *  12/3/2026, Adam (Corpse graphics)
+ *     - Suppress the non-stackable amount warning for the corpse graphic's body ID.
+ *  11/30/2026, Adam (Item update queue)
+ *     - Keep delta queue membership out of item saves and ignore stale queue flags from older records.
+ *  11/29/2026, Adam (Door duplication)
+ *     - Let items with custom property setters copy their state through the shared property utility.
+ *  11/27/2026, Adam (Spawner definitions)
+ *     - Let a portable definition save its root without the original container or mobile.
+ *     - Assign freshly spawned instances a new creation time.
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized parents and staged item maps through the reader.
  *  10/21/2026, Adam (StoreBought provenance, generic)
  *      StackableRule: only types on an NPC arbitrage route (ProvenanceSensitive, set by ArbitrageTable) keep marked and
  *          unmarked stacks apart; everything else stacks normally. Before the table is built every type keeps them apart.
@@ -539,9 +550,9 @@ namespace Server
                 Serial serial = reader.ReadInt();
 
                 if (serial.IsItem)
-                    parent = World.FindItem(serial);
+                    parent = reader.ResolveEntity(serial) as Item;
                 else if (serial.IsMobile)
-                    parent = World.FindMobile(serial);
+                    parent = reader.ResolveEntity(serial) as Mobile;
                 else
                     parent = null;
 
@@ -2753,7 +2764,7 @@ namespace Server
                 // version 16
                 //writer.WriteEncodedInt((int)m_BoolTable);
                 // version 21
-                writer.Write((UInt64)m_BoolTable);
+                writer.Write((UInt64)(m_BoolTable & ~ItemBoolTable.InQueue));
             #endregion DO FIRST
 
             // version 25
@@ -2880,9 +2891,9 @@ namespace Server
             if (GetSaveFlag(flags, SaveFlag.Parent))
             {
                 if (m_Parent is Mobile && !((Mobile)m_Parent).Deleted)
-                    writer.Write(((Mobile)m_Parent).Serial);
+                    writer.Write(writer.GetSavedParent(this, ((Mobile)m_Parent).Serial));
                 else if (m_Parent is Item && !((Item)m_Parent).Deleted)
-                    writer.Write(((Item)m_Parent).Serial);
+                    writer.Write(writer.GetSavedParent(this, ((Item)m_Parent).Serial));
                 else
                     writer.Write((int)Serial.MinusOne);
             }
@@ -2908,6 +2919,12 @@ namespace Server
             if (GetSaveFlag(flags, SaveFlag.SavedFlags))
                 writer.WriteEncodedInt(m_SavedFlags);
         }
+        private void ApplySavedBoolTable(ItemBoolTable saved)
+        {
+            // Queue membership belongs to the running process.
+            m_BoolTable = (saved & ~ItemBoolTable.InQueue) | (m_BoolTable & ItemBoolTable.InQueue);
+        }
+
         public virtual void Deserialize(GenericReader reader)
         {
             #region DO FIRST
@@ -2922,15 +2939,10 @@ namespace Server
             else
                 flags = (SaveFlag)reader.ReadULong();
 
-            if (version > 15)
-            {   // > 15 we read the bool table
-                if (GetSaveFlag(flags, SaveFlag.BoolTable))
-                    if (version < 21)
-                        // < 21, read the old style (small) bool table
-                        m_BoolTable = (ItemBoolTable)reader.ReadEncodedInt();
-                    else
-                        // >= 21, read the new (large) bool table
-                        m_BoolTable = (ItemBoolTable)reader.ReadULong();
+            if (version > 15 && GetSaveFlag(flags, SaveFlag.BoolTable))
+            {
+                ItemBoolTable saved = version < 21 ? (ItemBoolTable)reader.ReadEncodedInt() : (ItemBoolTable)reader.ReadULong();
+                ApplySavedBoolTable(saved);
             }
             #endregion DO FIRST
 
@@ -3089,12 +3101,7 @@ namespace Server
                         {
                             Serial parent = reader.ReadInt();
 
-                            if (parent.IsMobile)
-                                m_Parent = World.FindMobile(parent);
-                            else if (parent.IsItem)
-                                m_Parent = World.FindItem(parent);
-                            else
-                                m_Parent = null;
+                            m_Parent = reader.ResolveEntity(parent);
 
                             if (m_Parent == null && (parent.IsMobile || parent.IsItem))
                                 Delete();
@@ -3115,7 +3122,7 @@ namespace Server
                         #endregion Weight
 
                         if (GetSaveFlag(flags, SaveFlag.Map))
-                            m_Map = reader.ReadMap();
+                            m_Map = reader.ReadEntityMap();
                         else
                             m_Map = Map.Internal;
 
@@ -3326,12 +3333,7 @@ namespace Server
                         {
                             Serial parent = reader.ReadInt();
 
-                            if (parent.IsMobile)
-                                m_Parent = World.FindMobile(parent);
-                            else if (parent.IsItem)
-                                m_Parent = World.FindItem(parent);
-                            else
-                                m_Parent = null;
+                            m_Parent = reader.ResolveEntity(parent);
 
                             if (m_Parent == null && (parent.IsMobile || parent.IsItem))
                                 Delete();
@@ -3352,7 +3354,7 @@ namespace Server
                             m_Weight = 1.0;
 
                         if (GetSaveFlag(flags, SaveFlag.Map))
-                            m_Map = reader.ReadMap();
+                            m_Map = reader.ReadEntityMap();
                         else
                             m_Map = Map.Internal;
 
@@ -3373,7 +3375,7 @@ namespace Server
 
                             if (GetSaveFlag(flags, SaveFlag.ImplFlags))
                             {
-                                m_BoolTable = (ItemBoolTable)reader.ReadEncodedInt();
+                                ApplySavedBoolTable((ItemBoolTable)reader.ReadEncodedInt());
                             }
                         }
 
@@ -3455,12 +3457,7 @@ namespace Server
                         {
                             Serial parent = reader.ReadInt();
 
-                            if (parent.IsMobile)
-                                m_Parent = World.FindMobile(parent);
-                            else if (parent.IsItem)
-                                m_Parent = World.FindItem(parent);
-                            else
-                                m_Parent = null;
+                            m_Parent = reader.ResolveEntity(parent);
 
                             if (m_Parent == null && (parent.IsMobile || parent.IsItem))
                                 Delete();
@@ -3481,7 +3478,7 @@ namespace Server
                             m_Weight = 1.0;
 
                         if (GetSaveFlag(flags, SaveFlag.Map))
-                            m_Map = reader.ReadMap();
+                            m_Map = reader.ReadEntityMap();
                         else
                             m_Map = Map.Internal;
 
@@ -3538,12 +3535,7 @@ namespace Server
 
                         Serial parent = reader.ReadInt();
 
-                        if (parent.IsMobile)
-                            m_Parent = World.FindMobile(parent);
-                        else if (parent.IsItem)
-                            m_Parent = World.FindItem(parent);
-                        else
-                            m_Parent = null;
+                        m_Parent = reader.ResolveEntity(parent);
 
                         if (m_Parent == null && (parent.IsMobile || parent.IsItem))
                             Delete();
@@ -3575,7 +3567,7 @@ namespace Server
                             reader.ReadInt();
                         }
 
-                        m_Map = reader.ReadMap();
+                        m_Map = reader.ReadEntityMap();
                         SetItemBool(ItemBoolTable.Visible, reader.ReadBool());
                         SetItemBool(ItemBoolTable.Movable, reader.ReadBool());
 
@@ -4640,6 +4632,11 @@ namespace Server
 
             return item;
         }
+        internal virtual void CopyPublicPropertiesTo(Item item)
+        {
+            Utility.CopyPropertyValues(this, item);
+        }
+
         public virtual void CopyProperties(Item item)
         {
             item.Visible = Visible;
@@ -5062,7 +5059,8 @@ namespace Server
                     if (oldValue > 1 || value > 1)
                         InvalidateProperties();
 
-                    if (!Stackable && m_Amount > 1)
+                    // The client reads Amount as a body ID for the corpse graphic.
+                    if (!Stackable && m_Amount > 1 && m_ItemID != 0x2006)
                         Console.WriteLine($"Warning: Amount changed for non-stackable item '{GetType().Name}' ({m_Serial}): {value}.");
                 }
             }
@@ -6539,6 +6537,7 @@ namespace Server
 
         internal int m_TypeRef;
         private DateTime m_Created = DateTime.MinValue;
+        internal void RefreshCreationTime() => m_Created = DateTime.UtcNow;
 
         public Item()
         {

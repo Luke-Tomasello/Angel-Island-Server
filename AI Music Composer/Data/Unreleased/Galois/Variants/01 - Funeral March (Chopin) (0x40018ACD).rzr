@@ -1,0 +1,19 @@
+# Song: Funeral March (Chopin)
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play -cl -g c 0.84 -ds -gs c 0.63 c 0.19 -cl -g c 0.84 -ds -gs 0.83' 
+say '[play -cl -g c 0.82 -ds -gs c 0.63 c 0.19 -cl -g c 0.84 -ds -gs 0.83' 
+say '[play -cl -g c 0.82 -ds -gs c 0.63 c 0.19 -cl -g c 0.84 -ds -gs dsh 0.63 dh 0.22' 
+say '[play -cl -g dh 0.63 c 0.21 -ds -gs -ch 0.63 c 0.19 -cl -g c 0.88 -ds -gs 0.90' 
+say '[play -cl -g c dsh 0.84 -ds -gs c dsh 0.63 c dsh 0.19 -cl -g c dsh 0.84 -ds -gs dsh gh 0.63 dh fh 0.14' 
+say '[play gh 0.01 -cl -g dh fh 0.63 c dsh 0.22 -ds -gs -ch dsh 0.63 c dsh 0.20 -cl -g -ch dsh 0.84 -ds -gs 0.83' 
+say '[play -cl -g dsh ch 0.42 ash 0.36 +ash 0.01 -ds -gs c gsh 0.63 gh 0.20 -cl -g c gh 0.84 -ds -gs 0.83' 
+say '[play -cl -g dsh ch 0.63 ash 0.14 +ash 0.01 -ds -gs c gsh 0.63 gh 0.20 -cl -g c gh 0.84 -ds -gs 0.83' 
+say '[play -cl -g c 0.82 -ds -gs c 0.63 c 0.19 -cl -g c 0.84 -ds -gs dsh 0.63 dh 0.22' 
+say '[play -cl -g dh 0.63 c 0.21 -ds -gs -ch 0.63 c 0.19 -cl -g c 0.88' 

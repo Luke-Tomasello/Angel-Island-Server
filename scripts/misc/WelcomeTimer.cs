@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/WelcomeTimer.cs
  *  ChangeLog
+ *  12/3/26, Adam (Test Center display name)
+ *      Greet new and returning players by the public name of standalone Test Center.
  *  11/16/26, Adam (-uomc)
  *      The welcome names the Music Conservatory (Core.PublicName), not Upheaval.
  *  11/16/26, Adam (version)
@@ -392,13 +394,9 @@ namespace Server.Misc
             List<string> append = new List<string>();
 
             bool isTestCenter = TestCenterServer.Enabled;
-            bool isEvent = Core.GMNEV_CFG;
-
-            string shardSuffix =
-                isTestCenter && isEvent ? " Test Center Event Shard" :
-                isTestCenter ? " Test Center" :
-                isEvent ? " Event Shard" :
-                "";
+            string shardSuffix = isTestCenter && !Core.GMNTC_CFG ? " Test Center" : "";
+            if (Core.GMNEV_CFG)
+                shardSuffix += " Event Shard";
 
             header.Add(string.Format("Welcome to {0}{1}.", Core.PublicName, shardSuffix));
 
@@ -464,11 +462,10 @@ namespace Server.Misc
 
             List<WelcomeLine> lines = new List<WelcomeLine>();
 
-            if (Core.GMNTC_CFG || Core.GMNEV_CFG)
+            if (Core.GMNEV_CFG)
             {
-                lines.Add(new WelcomeLine(
-                    $"Welcome, {{0}}, to {Core.Server} Test Center{(Core.GMNEV_CFG ? " Event Shard" : ".")} {{1}}",
-                    0x3B2));
+                string shardName = Core.GMNTC_CFG ? Core.PublicName : $"{Core.PublicName} Test Center";
+                lines.Add(new WelcomeLine($"Welcome, {{0}}, to {shardName} Event Shard {{1}}", 0x3B2));
             }
             else
             {

@@ -21,6 +21,8 @@
 
 /* Server\Attributes.cs
  * ChangeLog:
+ *  11/25/26, Adam (F2T)
+ *      OwnedItemAttribute marks attachments supplied by their owner's duplication.
  *  11/19/26, Adam (ResetAtStartup)
  *      ResetAtStartupAttribute: a property that startup code sets at every start (OwnerTools.ShardInit, say). It can still
  *      be changed in game, to test; [set and the props gumps warn that the change lasts until the next restart, and the
@@ -65,6 +67,14 @@ namespace Server
         /// Useful for shared or cross-map references (e.g., LootPacks on Internal map).
         /// </summary>
         DoNotRelink
+    }
+
+    /// <summary>
+    /// An attached item that its owner supplies when duplicated.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property)]
+    public sealed class OwnedItemAttribute : Attribute
+    {
     }
 
     [AttributeUsage(AttributeTargets.Property)]

@@ -21,6 +21,12 @@
 
 /* Scripts\Engines\Spawner\Spawner.Lifecycle.cs
  * CHANGELOG:
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Construct the concrete spawner type and give it an independent list of spawn entries.
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Copy spawner definitions without sharing template objects.
+ *   11/25/2026, Adam:
+ *      - Initialize the spawn roster before staged deserialization so rollback can delete a spawner safely.
  *   5/22/2026, Adam:
  *      - New Module checkin
  *	02/28/05, erlein
@@ -41,36 +47,11 @@ namespace Server.Mobiles
 
         public override Item Dupe(int amount)
         {
-            Spawner new_spawner = new Spawner();
-            // The template reference is copied normally because it is not marked DoNotCopy.
-            //
-            // However, templates are marked DoNotRelink, so the duped spawner keeps the
-            // original shared template reference instead of being remapped to a cloned item.
-            //
-            // Because the reference is intentionally shared, manually increment the
-            // SpawnerTempRefCount for each copied template.
-            Utility.CopyProperties(this, new_spawner);
-            if (TemplateItem != null)
-            {
-                new_spawner.TemplateItem.SpawnerTempRefCount += 1;
-            }
-            if (TemplateMobile != null)
-            {
-                new_spawner.TemplateMobile.SpawnerTempRefCount += 1;
-            }
-            if (LootPack != null)
-            {
-                new_spawner.LootPack.SpawnerTempRefCount += 1;
-            }
-            if (CarvePack != null)
-            {
-                new_spawner.CarvePack.SpawnerTempRefCount += 1;
-            }
-            if (ArtifactPack != null)
-            {
-                new_spawner.ArtifactPack.SpawnerTempRefCount += 1;
-            }
+            if (Activator.CreateInstance(GetType()) is not Spawner new_spawner)
+                return null;
 
+            new_spawner.ObjectNamesRaw = new ArrayList(ObjectNamesRaw);
+            Utility.CopyProperties(this, new_spawner);
             return base.Dupe(new_spawner, amount);
         }
 
@@ -155,6 +136,7 @@ namespace Server.Mobiles
         public Spawner(Serial serial)
             : base(serial)
         {
+            m_Objects = new ArrayList();
             Instances.Add(this);
         }
     }

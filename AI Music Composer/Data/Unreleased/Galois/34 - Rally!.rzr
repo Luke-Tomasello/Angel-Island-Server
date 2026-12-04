@@ -1,0 +1,11 @@
+# Song: Rally!
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +1441 +1205 +1141 .6 +936 .31 +933 .56 +936 .31' 
+say '[play +1205 +1141 .6 +936 .31 +933 .56 +936 .31 +933' 

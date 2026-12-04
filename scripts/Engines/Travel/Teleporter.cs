@@ -21,6 +21,17 @@
 
 /* scripts\Engines\Travel\Teleporter.cs
  * CHANGELOG:
+ *  12/3/2026, Adam (FacetTestCenter / [ftc)
+ *      TestCenterTeleporter: entry (To) and exit (From) portals are inert while their Test Center facet is disabled
+ *      ([ftc -disable) -- the player is told it is closed and nothing happens. Staff still travel (the godly-powers
+ *      bypass runs first). Gated on TestCenterFacet.IsTestCenter(governing facet).
+ *  11/30/26, Adam (FreezeDry teleporters)
+ *      Mark event-owned teleporters with the buckler graphic.
+ *  11/28/26, Adam (Faithful item duplication)
+ *      Construct the concrete teleporter or gate type when duplicating.
+ *      Apply the FreezeDry event window to scheduled teleporters.
+ *  11/25/26, Adam (F2T)
+ *      Let the copied teleporter create its own sparkle and keep the original with its owner.
  *  11/8/26, Adam (shard time)
  *      EventTeleporter.OffsetFromUTC marked obsolete; EventTimeZone added (an event's own time zone for typing and showing its times: see Event.cs).
  *  10/18/26, Adam (confinement Stage 5)
@@ -129,7 +140,9 @@ namespace Server.Items
     {
         public override Item Dupe(int amount)
         {
-            Teleporter new_item = new Teleporter();
+            if (Activator.CreateInstance(GetType()) is not Teleporter new_item)
+                return null;
+
             Utility.CopyProperties(this, new_item);
             return base.Dupe(new_item, amount);
         }
@@ -156,7 +169,15 @@ namespace Server.Items
             base.OnMapChange();
             if (ValidSparkle())
                 m_Sparkle.MoveToWorld(this.Location, this.Map);
+            FreezeDryPackage.EventPortalMoved(this);
         }
+
+        public override void OnLocationChange(Point3D oldLocation)
+        {
+            base.OnLocationChange(oldLocation);
+            FreezeDryPackage.EventPortalMoved(this);
+        }
+
         public override bool Inform(Mobile from, InformType type, Item item)
         {
             if (type == InformType.SingleClick)
@@ -306,6 +327,8 @@ namespace Server.Items
                 m_SparkleHue = value; InvalidateProperties();
             }
         }
+        [OwnedItem]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public Item SparkleItem
         {
             set
@@ -1481,6 +1504,10 @@ namespace Server.Items
                 SetSpecialFlag(TeleporterFlags.SparkleHue, false);
             }
         }
+        internal const int FreezeDryMarkerItemID = 0x1B73;
+
+        internal void MarkFreezeDryPlacement() => ItemID = FreezeDryMarkerItemID;
+
         private void UpdateItemID()
         {
             if (ItemID != 0x1BC3 && ItemID != 0x1BC4 && ItemID != 0x1BC5)
@@ -1675,6 +1702,10 @@ namespace Server.Items
             return base.Dupe(new_item, amount);
         }
         private Event m_event;
+
+        internal virtual void SetFreezeDrySchedule(DateTime now, bool active) =>
+            m_event.SetFreezeDrySchedule(now, active);
+
         #region Event Properties
         [CommandProperty(AccessLevel.GameMaster)]
         public bool TimerRunning
@@ -2120,8 +2151,12 @@ namespace Server.Items
             return base.Dupe(new_item, amount);
         }
         private Event m_event;
-        #region Event Properties
-        #endregion Event Properties
+
+        internal override void SetFreezeDrySchedule(DateTime now, bool active)
+        {
+            base.SetFreezeDrySchedule(now, active);
+            m_event.SetFreezeDrySchedule(now, active);
+        }
         // don't make a command property, we don't want GM's starting/stopping in this way
         public override bool Running
         {
@@ -2277,6 +2312,18 @@ namespace Server.Items
                 m.SendMessage("Your godly powers spare you from the transformation mortals experience here.");
                 base.DoTeleport(m);
                 return;
+            }
+
+            // Facet Test Center can be disabled at runtime ([ftc -disable): the entry/exit portals then go inert.
+            //  To is judged by its destination facet (MapDest, default Test Center), From by the facet it stands on.
+            if (m_Mode != TestCenterMode.None)
+            {
+                Map governing = (m_Mode == TestCenterMode.To) ? (MapDest ?? Map.TestCenter) : this.Map;
+                if (!TestCenterFacet.IsTestCenter(governing))
+                {
+                    player.SendMessage("Test Center is currently closed.");
+                    return;
+                }
             }
 
             switch (m_Mode)

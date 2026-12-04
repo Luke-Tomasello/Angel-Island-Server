@@ -44,6 +44,40 @@
 
 /* Patches201_300/PatchLibrary.cs
  * ChangeLog
+ *  12/3/26, Adam (PatchV285)
+ *      Add PatchV285: Test Center teleporter platform cleanup. The old FeluccaToTrammel flattened the
+ *      TeleporterAndSignAddon's components into loose Static items; the newer mirror keeps the real addon, leaving
+ *      both. Delete the flattened duplicate (loose Statics whose ItemID is one of the addon's component graphics,
+ *      next to a TestCenterTeleporter) and the separate hand-placed "Felucca" sign stacked with it, keep the addon,
+ *      and set the addon's sign by facet (Felucca "Test Center", Trammel "Felucca"). Every shard; not Login Server;
+ *      both facets; rerun-safe.
+ *      Add PatchV286 to repair invisible guard bone containers in place.
+ *      Give repaired guards an amount of one so old-school names omit the count.
+ *      Add PatchV287 to make the standalone Test Center visible in the server list.
+ *  12/1/26, Adam (PatchV284)
+ *      Preserve the saved security settings and scrub legacy consoles before world load.
+ *  11/30/26, Adam (PatchV283)
+ *      Adopt reviewed legacy Wrong installations after world load.
+ *  11/29/26, Adam (PatchV281)
+ *      Add PatchV281: at each Yew-crossing dock, delete the old staff-owned real BaseBoat if present (Felucca has
+ *      them; Trammel doesn't), then place a static ferry boat (south/west-plank at 432,1225,0 and
+ *      north/east-plank at 479,1222,-5) on Felucca and Trammel. Replaces the real boats that world cleanup kept
+ *      deleting (and had to be special-cased to spare). Also moves the boarding "cross" teleporter (0x4000D70A)
+ *      to (432,1227,3) and retargets the far-dock teleporter (0x4000D76B) PointDest to land on it. Tile data +
+ *      idempotent placement in StaticFerryDocks. Every shard; not Login Server; rerun-safe.
+ *      Add PatchV282: remove the reviewed July Game of Thrones test forge and anvil after world load.
+ *  11/28/26, Adam (PatchV280)
+ *      Verify and remove reviewed Dagger Isle Xmas 2023 installations after world load.
+ *  11/27/26, Adam (PatchV278)
+ *      PatchV278 upgrades saved FreezeDry capture controls and backs up the original item files.
+ *      PatchV279 adopts reviewed FreezeDry installations on Siege Perilous and the Music Conservatory after world load.
+ *  11/24/26, Adam (PatchV277)
+ *      Add PatchV277 (before the world loads): the owner accounts (lucanis, adam ant) are ensured to carry
+ *      <accessLevel>Owner> in accounts.xml. When the owner-IP backdoor was removed (ServerList.cs 11/8/26) the shard
+ *      list began gating on the account's AccessLevel; the tag was hand-added to Adam Ant but not Lucanis, and a
+ *      missing tag loads as Player, so the login server sent Lucanis the public shard list (no Administrative, no Test
+ *      Center). It runs before the world loads, so Accounts.Load reads the edit the same start; a tag missing or not
+ *      Owner is set to Owner. Every shard (the login server included); rerun-safe.
  *  11/21/26, Adam (PatchV276: nothing lost on a failed write)
  *      PatchV276 counts restrictions the accounts database refused: any at all and it keeps the old files, has accounts.xml
  *      keep the ban flag and tags (Account.KeepLegacyBans), and returns null so it runs again at the next start. A world
@@ -286,6 +320,17 @@ namespace Patches201_300
             PatchV274,   // PreWorldLoad: Music Conservatory production: empty Logs (PatchHistory.log kept) and LogArchiveQueue
             PatchV275,   // names: retire the per-shard Reserved Names (Saves/Accounts/Reserved Names.json renamed .retired; every shard)
             PatchV276,   // account restrictions: this shard's bans, firewall, IP and client exceptions into Engines/Restrictions
+            PatchV277,   // PreWorldLoad: ensure owner accounts (lucanis, adam ant) carry <accessLevel>Owner> in accounts.xml (every shard)
+            PatchV278,   // PreWorldLoad: migrate saved FDRegionControl items to FDCapture
+            PatchV279,   // adopt reviewed legacy FreezeDry event installations after world load
+            PatchV280,   // remove reviewed Dagger Isle Xmas 2023 installations after world load
+            PatchV281,   // place the two Yew-crossing static ferry boats on Felucca and Trammel (not Login Server)
+            PatchV282,   // remove the July Game of Thrones test forge and anvil after world load
+            PatchV283,   // adopt reviewed legacy Wrong installations after world load
+            PatchV284,   // PreWorldLoad: upgrade the security console and scrub retired consoles
+            PatchV285,   // Test Center teleporter platforms: delete the FeluccaToTrammel flattened-static duplicates, keep the addon, set the addon sign by facet (not Login Server)
+            PatchV286,   // repair invisible guard bone containers after world load
+            PatchV287,   // advertise the standalone Test Center in the server list
         };
 
         public static int GetLastPatch()
@@ -305,6 +350,33 @@ namespace Patches201_300
 
             return m_Patches[index](patchNumber);
         }
+
+        #region PatchV281
+
+        private static int? PatchV281(int patchid)
+        {
+            if (AllShards() && !LoginServer(quiet: true))
+            {
+                int patched = 0;
+
+                #region Begin Implementation
+
+                #region Place the two Yew-crossing static ferry boats (Felucca and Trammel)
+                // These replace the old staff-owned real BaseBoats that world cleanup kept
+                // deleting. Decorative statics are never touched by cleanup. Tile data and the
+                // idempotent placement live in StaticFerryDocks (captured with FerryBoatBuilder).
+                patched += StaticFerryDocks.Place();
+                #endregion Place the two Yew-crossing static ferry boats (Felucca and Trammel)
+
+                #endregion End Implementation
+
+                return patched;
+            }
+
+            return null;
+        }
+
+        #endregion PatchV281
 
         #region PatchV201
 
@@ -4189,6 +4261,316 @@ namespace Patches201_300
         }
 #pragma warning restore CS0618
         #endregion PatchV276
+        #region PatchV277
+        private static int? PatchV277(int patchid)
+        {
+            // Owner access level (11/24/26): when the owner-IP backdoor was removed (ServerList.cs 11/8/26) the shard list
+            //  began gating on the account's AccessLevel instead of the connecting IP. The <accessLevel>Owner> tag was
+            //  hand-added to Adam Ant but not to Lucanis, and a missing tag loads as Player (Account.cs), so the login
+            //  server sent Lucanis the public shard list (no Administrative, no Test Center). This runs before the world
+            //  loads, so Accounts.Load reads the edit the same start. The AccessLevel command-property setter refuses
+            //  Owner by design, which is why the fix is made in the file. Every shard, the login server included.
+            if (!AllShards())
+                return null;
+
+            int patched = 0;
+            #region Begin Implementation
+            string[] owners = { "lucanis", "adam ant" };
+            string path = Path.Combine(Core.ExeDirectory, "Saves", "Accounts", "accounts.xml");
+            if (!File.Exists(path))
+            {
+                EchoOut("PatchV277: no accounts.xml here; nothing to do.", ConsoleColor.Magenta);
+                return patched;
+            }
+
+            XmlDocument doc = new XmlDocument();
+            doc.PreserveWhitespace = true;
+            doc.Load(path);
+
+            List<string> fixedUp = new();
+            foreach (XmlNode accountNode in doc.GetElementsByTagName("account"))
+            {
+                if (accountNode is not XmlElement account)
+                    continue;
+                string username = account["username"]?.InnerText?.Trim() ?? "";
+                if (!owners.Any(o => string.Equals(o, username, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                XmlElement? level = account["accessLevel"];
+                if (level == null)
+                {
+                    level = doc.CreateElement("accessLevel");
+                    level.InnerText = "Owner";
+                    account.AppendChild(level);
+                    fixedUp.Add(username + " (added)");
+                    patched++;
+                }
+                else if (!string.Equals(level.InnerText.Trim(), "Owner", StringComparison.OrdinalIgnoreCase))
+                {
+                    string was = level.InnerText.Trim();
+                    level.InnerText = "Owner";
+                    fixedUp.Add(string.Format("{0} ({1} -> Owner)", username, was.Length > 0 ? was : "empty"));
+                    patched++;
+                }
+            }
+
+            if (patched > 0)
+                doc.Save(path);
+
+            EchoOut(patched > 0
+                ? string.Format("PatchV277: owner access level ensured in accounts.xml: {0}.", string.Join(", ", fixedUp))
+                : "PatchV277: owner accounts already carry <accessLevel>Owner>; nothing to do.", ConsoleColor.Magenta);
+            #endregion End Implementation
+            return patched;
+        }
+        #endregion PatchV277
+
+        #region PatchV278
+        private static int? PatchV278(int patchid)
+        {
+            if (World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV278 requires a cold world. Restart the shard to run it.");
+
+            return FreezeDryCaptureMigration.Run(WorldScrubber.DefaultSavesDirectory, Console.WriteLine);
+        }
+        #endregion PatchV278
+
+        #region PatchV279
+        private static int? PatchV279(int patchid)
+        {
+            if (Core.ServerID is not (ServerID.SiegePerilous or ServerID.MusicConservatory))
+                return null;
+
+            return LegacyFreezeDryAdoption.Run();
+        }
+        #endregion PatchV279
+
+        #region PatchV280
+        private static int? PatchV280(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            return Xmas2023Cleanup.Run();
+        }
+        #endregion PatchV280
+
+        #region PatchV282
+        private static int? PatchV282(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            if (!World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV282 requires a loaded world.");
+
+            // These are the July 9 Felucca test placements shared by the cloned saves.
+            int removed = RemoveJulyForgeProp((Serial)0x4029B9E0, typeof(DragonglassForgeAddon),
+                639192090129609950L, new Point3D(4045, 443, 3));
+            removed += RemoveJulyForgeProp((Serial)0x4029B7F9, typeof(Anvil),
+                639192089149746671L, new Point3D(4045, 440, 3));
+            return removed;
+        }
+
+        private static int RemoveJulyForgeProp(Serial serial, Type type, long createdTicks, Point3D location)
+        {
+            Item? item = World.FindItem(serial);
+            if (item == null || item.Deleted)
+                return 0;
+
+            if (item.GetType() != type || item.Created.Ticks != createdTicks || item.Map != Map.Felucca ||
+                item.Location != location || item.Parent != null || item.IsIntMapStorage)
+            {
+                Console.WriteLine($"PatchV282 skipped {serial}. It differs from the reviewed Felucca placement.");
+                return 0;
+            }
+
+            if (World.Items.Values.OfType<FreezeDryPackage.Receipt>()
+                .Any(receipt => !receipt.Deleted && receipt.Members.Contains(item)))
+            {
+                Console.WriteLine($"PatchV282 skipped {serial}. A FreezeDry receipt manages this item.");
+                return 0;
+            }
+
+            item.Delete();
+            if (!item.Deleted)
+                throw new InvalidOperationException($"PatchV282 could not delete {serial}.");
+
+            Console.WriteLine($"PatchV282 removed {type.Name} {serial} at {location} on Felucca.");
+            return 1;
+        }
+        #endregion PatchV282
+
+        #region PatchV283
+        private static int? PatchV283(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            return LegacyWrongAdoption.Run();
+        }
+        #endregion PatchV283
+
+        #region PatchV284
+        private static int? PatchV284(int patchid)
+        {
+            return LegacyConsoleMigration.Run(WorldScrubber.DefaultSavesDirectory, Console.WriteLine);
+        }
+        #endregion PatchV284
+
+        #region PatchV285
+        // Test Center teleporter platforms -- finish the stuck FeluccaToTrammel migration. The old mirror flattened the
+        // TeleporterAndSignAddon's components into loose Static items; the newer mirror keeps the real addon, so the
+        // world ended up with both. Delete the flattened duplicate (loose Statics whose ItemID is one of the addon's
+        // own component graphics, next to a TestCenterTeleporter) and the separate hand-placed "Felucca" sign stacked
+        // with it, keep the addon, and set the addon's sign by facet (Felucca "Test Center", Trammel "Felucca"). The
+        // graphic test cannot touch the natural island statics (different graphics) or the addon itself (its pieces are
+        // AddonComponents, not Static). Every game shard (not the Login Server), both facets, rerun-safe.
+        private static int? PatchV285(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            if (!World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV285 requires a loaded world.");
+
+            const int SignItemID = 7977; // the sign component of TeleporterAndSignAddon
+
+            // Collect the live addons and the exact set of graphics the old mirror would have flattened to Statics.
+            List<TeleporterAndSignAddon> addons = new List<TeleporterAndSignAddon>();
+            HashSet<int> addonGraphics = new HashSet<int>();
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is TeleporterAndSignAddon addon && !addon.Deleted)
+                {
+                    addons.Add(addon);
+                    foreach (AddonComponent c in addon.Components)
+                        if (c != null && !c.Deleted)
+                            addonGraphics.Add(c.ItemID);
+                }
+            }
+
+            int changed = 0;
+
+            // 1. Set each addon's sign name by facet.
+            foreach (TeleporterAndSignAddon addon in addons)
+            {
+                string want = (addon.Map == Map.Felucca) ? "Test Center"
+                            : (addon.Map == Map.TestCenter) ? "Felucca"
+                            : null;
+                if (want == null)
+                    continue;
+
+                foreach (AddonComponent c in addon.Components)
+                {
+                    if (c == null || c.Deleted || c.ItemID != SignItemID)
+                        continue;
+
+                    if (c.Name != want)
+                    {
+                        c.Name = want;
+                        changed++;
+                        Console.WriteLine($"PatchV285 set the {addon.Map} addon sign to \"{want}\".");
+                    }
+                }
+            }
+
+            // 2. Delete the flattened duplicate statics around each TestCenterTeleporter. Collect first, delete after
+            //    (never delete while enumerating a pooled range).
+            if (addonGraphics.Count > 0)
+            {
+                List<Item> doomed = new List<Item>();
+                foreach (Item item in World.Items.Values)
+                {
+                    if (!(item is TestCenterTeleporter tp) || tp.Deleted || tp.Map == null || tp.Map == Map.Internal)
+                        continue;
+
+                    IPooledEnumerable eable = tp.Map.GetItemsInRange(tp.Location, 4);
+                    try
+                    {
+                        foreach (Item near in eable)
+                        {
+                            if (near is Static && !near.Deleted && near.Parent == null &&
+                                addonGraphics.Contains(near.ItemID) && !doomed.Contains(near))
+                            {
+                                doomed.Add(near);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        eable.Free();
+                    }
+                }
+
+                foreach (Item item in doomed)
+                {
+                    Serial serial = item.Serial;
+                    int id = item.ItemID;
+                    Point3D loc = item.Location;
+                    Map map = item.Map;
+
+                    item.Delete();
+                    if (!item.Deleted)
+                        throw new InvalidOperationException($"PatchV285 could not delete {serial}.");
+
+                    changed++;
+                    Console.WriteLine($"PatchV285 removed flattened static {serial} (0x{id:X}) at {loc} on {map}.");
+                }
+            }
+
+            return changed;
+        }
+        #endregion PatchV285
+
+        #region PatchV286
+        private static int? PatchV286(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            if (!World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV286 requires a loaded world.");
+
+            const int guardGraphic = 0x200E;
+            const int bonesGraphic = 0x0ECA;
+            Dictionary<Point3D, string> namesByLocation = new();
+            int changed = 0;
+
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is not BoneContainer { Deleted: false, ItemID: guardGraphic } bones)
+                    continue;
+
+                // Legacy mirror adoption uses the name to match copies at the same location.
+                if (!namesByLocation.TryGetValue(bones.Location, out string? guardName))
+                {
+                    string name = NameList.RandomName("male");
+                    guardName = string.IsNullOrEmpty(name) ? "the guard" : name + " the guard";
+                    namesByLocation.Add(bones.Location, guardName);
+                }
+
+                bones.Name = guardName;
+                bones.Amount = 1;
+                bones.ItemID = bonesGraphic;
+                changed++;
+            }
+
+            return changed;
+        }
+        #endregion PatchV286
+
+        #region PatchV287
+        private static int? PatchV287(int patchid)
+        {
+            if (CoreAI.IsDynamicFeatureSet(CoreAI.FeatureBits.TestCenterVisible))
+                return 0;
+
+            CoreAI.SetDynamicFeature(CoreAI.FeatureBits.TestCenterVisible);
+            return 1;
+        }
+        #endregion PatchV287
+
         #region Helpers
         #region PatchV212
         private static bool HasLeadingOrTrailingWhitespace(string s)

@@ -21,6 +21,8 @@
 
 /* Items/Triggers/TollController.cs
  * CHANGELOG:
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized entity references through the active reader.
  * 	2/22/24, Yoar
  * 		Initial version.
  */
@@ -389,7 +391,7 @@ namespace Server.Items.Triggers
         }
         private IEntity ReadEntity(GenericReader reader)
         {
-            return World.FindEntity(reader.ReadInt());
+            return reader.ReadEntity();
         }
         public override void OnDelete()
         {

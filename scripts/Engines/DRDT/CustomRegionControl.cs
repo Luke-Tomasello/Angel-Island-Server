@@ -21,6 +21,10 @@
 
 /* Scripts/Engines/DRDT/CustomRegionControl.cs
  * CHANGELOG:
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Share region geometry copying with subtypes that construct an independent controller.
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Defer imported region registration until the package is placed.
  *  1/3//23, Yoar
  *      Changed default ItemID to 0xBF6
  *  9/22/22, Yoar
@@ -139,8 +143,14 @@ namespace Server.Items
     {
         public override Item Dupe(int amount)
         {
-            CustomRegionControl new_crc = new();
-            //new_crc.CreateRegion(new_crc);
+            if (GetType() != typeof(CustomRegionControl))
+                throw new InvalidOperationException("A specialized region controller needs its own Dupe implementation.");
+
+            return DupeRegion(new CustomRegionControl(), amount);
+        }
+
+        protected Item DupeRegion(CustomRegionControl new_crc, int amount)
+        {
             Utility.CopyProperties(this, new_crc);
             if (m_Region != null)
             {
@@ -447,7 +457,8 @@ namespace Server.Items
                     #endregion
             }
 
-            m_Region.Registered = (forceRegistry || m_Region.WasRegistered);
+            if (!reader.DeferWorldRegistration)
+                m_Region.Registered = (forceRegistry || m_Region.WasRegistered);
         }
 
         [Obsolete]

@@ -21,6 +21,12 @@
 
 /* Scripts\Misc\HardwareInfo.cs
  * CHANGELOG
+ *  11/23/2026, Adam (client enforcement enum; staff see the dialog)
+ *      The CUO 'Code'-test outcome now runs through CoreAI.GMNCUOPolicy (Off | Warn | Kick) and the shared
+ *      RazorFeatureControl.EnforceClientCodeTest, the same routine the Razor test uses. Staff see the warning
+ *      dialog again (so staff can test it) but are still never logged, flagged, console-reported, or disconnected.
+ *      The dialog text now names the shard from Core.Server instead of a hardcoded "Siege Perilous or Angel
+ *      Island", and the Warn wording recommends ("strongly recommend") rather than demanding ("must be running").
  *  11/10/2026, Adam (staff skip the CUO 'Code' test's penalties)
  *      Staff were never disconnected for failing the CUO 'Code' test, but they still got the red console
  *      line, the Failed Code Tests.log entry and the InvalidClient account flag. Staff tools that log in
@@ -64,17 +70,21 @@ namespace Server
 {
     public class HardwareInfo
     {
-        public const string CUOCodeMessage =
+        // The shard name is pulled from Core.Server so each shard names itself (not a hardcoded list), and the Kick
+        //  dialog states the requirement firmly ("must be running"; "disconnected shortly") while the Warn dialog
+        //  only recommends it ("strongly recommend") -- a warning isn't an ultimatum. Properties, not consts, because
+        //  Core.Server isn't a compile-time constant.
+        public static string CUOCodeMessage =>
             "Invalid Client detected." +
             "<BR>You must be running the latest version of ClassicUO from " +
-            "<a href=\"http://www.game-master.net/\"> game-master.net</a>" +
-            " to play on Siege Perilous or Angel Island.<BR>" +
+            "<a href=\"http://www.game-master.net/\">game-master.net</a>" +
+            " to play on " + Core.Server + ".<BR>" +
             "You will be disconnected shortly.";
-        public const string CUOCodeWarning =
+        public static string CUOCodeWarning =>
             "Invalid Client detected." +
-            "<BR>You must be running the latest version of ClassicUO from " +
-            "<a href=\"http://www.game-master.net/\"> game-master.net</a>" +
-            " to play on Siege Perilous or Angel Island.";
+            "<BR>We strongly recommend running the latest version of ClassicUO from " +
+            "<a href=\"http://www.game-master.net/\">game-master.net</a>" +
+            " to play on " + Core.Server + ".";
 
         private static Hashtable m_Table = new Hashtable();
         private static TimerStateCallback OnCUOCodeTimeout_Callback = new TimerStateCallback(OnCUOCodeTimeout);
@@ -250,51 +260,22 @@ namespace Server
         }
         private static void OnCUOCodeTimeout(object state)
         {
-            Timer? t = null;
-            if (state == null || state is not Mobile || (state as Mobile).NetState == null)
+            if (state is not Mobile m || m.NetState == null)
                 return;
 
-            Mobile? m = state as Mobile;
-            uint seed = (uint)Utility.GetStableHashCode(string.Format("{0}{1}", CUOCodeHandshake, (uint)(state as Mobile).NetState.m_Seed));
-
+            // the handshake is over; drop its pending-timer entry
+            uint seed = (uint)Utility.GetStableHashCode(string.Format("{0}{1}", CUOCodeHandshake, (uint)m.NetState.m_Seed));
             m_Table.Remove(seed);
 
-            // staff are never disconnected here; skip the console line, log and account flag (staff tools like UOAdmin)
-            if (m.AccessLevel > AccessLevel.Player)
-                return;
-
-            bool hasException = ClientException.IsException(state as Mobile);
-            if (!CoreAI.ForceGMNCUO || hasException)
-            {
-                string text = string.Format("Player '{0}' failed the CUO 'Code' test{1}.", m, hasException ? ", but has a client exception" : "");
-                Utility.Monitor.WriteLine(text, ConsoleColor.Red);
-                LogHelper logger = new LogHelper("Failed Code Tests.log", overwrite: false, sline: true, quiet: true);
-                if (!logger.Contains(text))
-                    logger.Log(text);
-                logger.Finish();
-                Accounting.Account? acct = (state as Mobile).Account as Accounting.Account;
-                if (acct != null)
-                    acct.SetFlag(AccountFlags.InvalidClient, true);
-
-                //m.SendGump(new Gumps.WarningGump(1060635, 30720, HardwareInfo.CUOCodeWarning, 0xFFC000, 420, 250, null, null));
-            }
-            else if (m.NetState != null && m.NetState.Running)
-            {
-                if (CoreAI.WarnBadGMNCUO)
+            // our ClassicUO didn't answer the 'Code' test correctly -- apply the shard's CUO policy
+            RazorFeatureControl.EnforceClientCodeTest(m, CoreAI.GMNCUOPolicy, ClientException.IsException(m),
+                "CUO", AccountFlags.InvalidClient, CUOCodeWarning, CUOCodeMessage,
+                player =>
                 {
-                    m.SendGump(new Gumps.WarningGump(1060635, 30720, HardwareInfo.CUOCodeWarning, 0xFFC000, 420, 250, null, null));
-                }
-                else
-                {
-                    m.SendGump(new Gumps.WarningGump(1060635, 30720, HardwareInfo.CUOCodeMessage, 0xFFC000, 420, 250, null, null));
-
-                    if (m.AccessLevel <= AccessLevel.Player)
-                    {
-                        m_Table[m] = t = Timer.DelayCall(RazorFeatureControl.DisconnectDelay, OnForceDisconnect_Callback, m);
-                        t.Start();
-                    }
-                }
-            }
+                    Timer t = Timer.DelayCall(RazorFeatureControl.DisconnectDelay, OnForceDisconnect_Callback, player);
+                    m_Table[player] = t;
+                    t.Start();
+                });
         }
         private static void OnForceDisconnect(object state)
         {

@@ -1,0 +1,11 @@
+# Song: Charge!
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +1142 1.4 +1141 .24 +933 .24 +936 .24 +933 .24' 
+say '[play +1141 .24 +933 .24 +936 .24 +933 .24 +1270 +1439' 

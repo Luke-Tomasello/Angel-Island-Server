@@ -116,6 +116,14 @@
 
 /* Server/Patcher.cs
  * ChangeLog:
+ *  12/2/26, Adam (Legacy save regression)
+ *      Report startup patch exceptions to the disposable worker's runner.
+ *  12/1/26, Adam (PatchV284)
+ *      Run the console migration before world load and stop startup if it fails.
+ *  11/27/26, Adam (PatchV278)
+ *      Register PatchV278 before the world loader resolves saved FreezeDry item types.
+ *  11/24/26, Adam (PatchV277)
+ *      PatchV277 added to the PreWorldLoad set so the owner accounts get <accessLevel>Owner> in accounts.xml before Accounts.Load reads it.
  *  11/18/26, Adam (PatchV274)
  *      PatchV274 runs before the world loads (Music Conservatory production: Siege's logs emptied).
  *  11/18/26, Adam (PatchV273)
@@ -152,6 +160,14 @@ namespace Server
     public static class Patcher
     {
         static int m_PatchID = 0;
+        private static Exception? m_PreWorldLoadFailure;
+
+        internal static void VerifyPreWorldLoad()
+        {
+            if (m_PreWorldLoadFailure is Exception failure)
+                throw new InvalidOperationException(
+                    $"World load cancelled after a required startup patch failed. {failure.GetBaseException().Message}", failure);
+        }
 
         [CallPriority(10)]  // must come after coreai.xml is loaded
         public static void Configure()
@@ -235,7 +251,7 @@ namespace Server
                     EchoOut("No Initialize patching required.", ConsoleColor.Magenta);
             }
             #region Finally
-            catch (Exception ex)
+            catch (Exception ex) when (!LegacySaveWorker.Active)
             {
                 LogHelper.LogException(ex);
             }
@@ -272,6 +288,9 @@ namespace Server
                     PatchIndex.PatchV246,
                     PatchIndex.PatchV248,
                     PatchIndex.PatchV274,
+                    PatchIndex.PatchV277,
+                    PatchIndex.PatchV278,
+                    PatchIndex.PatchV284,
                 };
 
                 foreach (PatchIndex bits in preWorldLoadPatches)
@@ -280,6 +299,9 @@ namespace Server
                         continue;
 
                     int? result = RunPatchNormally((int)bits);
+                    if ((bits is PatchIndex.PatchV278 or PatchIndex.PatchV284) && !result.HasValue)
+                        throw new InvalidOperationException($"{bits} is missing from Patches201_300.dll.");
+
 
                     if (result.HasValue)
                     {
@@ -291,8 +313,10 @@ namespace Server
                 if (!patchRan)
                     EchoOut("No special 'PreWorldLoad' patching required.", ConsoleColor.Magenta);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!LegacySaveWorker.Active)
             {
+                if (!Patched(PatchIndex.PatchV278) || !Patched(PatchIndex.PatchV284))
+                    m_PreWorldLoadFailure = ex;
                 LogHelper.LogException(ex);
             }
             finally
@@ -357,7 +381,7 @@ namespace Server
                 if (!patchRan)
                     EchoOut("No special 'ServerStarted' patching required.", ConsoleColor.Magenta);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!LegacySaveWorker.Active)
             {
                 LogHelper.LogException(ex);
             }

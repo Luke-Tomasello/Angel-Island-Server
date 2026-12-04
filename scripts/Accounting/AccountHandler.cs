@@ -42,6 +42,24 @@
 
 /* Scripts/Accounting/AccountHandler.cs
  * ChangeLog:
+ *  11/23/26, Adam (game login: who you are comes first; a full review)
+ *      Fixed: a game login that broke an IP rule (too many connections or accounts on the IP, or the IP still hot) was
+ *      let in without its password, access or ban being looked at: the IP checks came first, and only the first
+ *      failure counted. Now the account's access, password and ban are checked first and always refuse; only a login
+ *      that passes them is judged by the IP and machine rules (prison, or the machine limit's refusal), as before.
+ *      Fixed: BlockedLogin used && across three statuses, so it was never true: with JailLogin a refused password,
+ *      access or ban still went through the login bookkeeping (access logged, LastLogin, the GUID).
+ *      Fixed: a game login refused before it had an account (an invalid username; an account from the database that
+ *      fails its access check) was left accepted, or threw on the missing account. It's refused now. On both logins,
+ *      every refusal now counts as an invalid access (AccountAttackLimiter): one from the accounts database didn't.
+ *      Fixed: deleting a house owner looked for the heir among the first Count slots, not every slot, so an account
+ *      whose characters weren't in the first slots could fail the "sanity check" and refuse the delete.
+ *      Review: both logins find or create the account in one place (FindAccount); the game login reads as its rules
+ *      (who you are, then the login rules, then the jail sentence); the dead invalid-client and Tor branches (never
+ *      reached since 8/26/23: valid_client was always true), the commented-out code and the unused parameters are gone;
+ *      UnFuck is DecodeOldClassicUOCredentials; the new-account audit email is one function (one subject); [AccountAccess
+ *      lists every limiter it takes; the unused Haven cities are gone. Otherwise behaviour is unchanged: every check
+ *      still runs, in the same order, before anything is decided.
  *  11/19/26, Adam (cached ban checks)
  *      Both logins ask Restrictions.IsBannedNow (a fresh read); other ban checks use the cached copy.
  *  11/18/26, Adam (account restrictions)
@@ -67,8 +85,8 @@
  *      Our version of CUO (GMNCUO) now user encrypts credentials for EventSink_GameLogin only.
  *      If EventSink_GameLogin detects encrypted credentials, it marks the account as using a valid client,
  *          otherwise it marks the client as using an invalid client.
- *      Currently CoreAI.ForceGMNCUO is set to false. So it's acceptable to use an invalid client. But in
- *          future server versions, we will warn/reject such logins from an invalid client.
+ *      Currently CoreAI.GMNCUOPolicy is Warn: an invalid client is warned about but still let in. Set it to
+ *          Kick to disconnect such logins a short time after they connect.
  *  5/1/23, Yoar (CharDeleteUnrestricted)
  *      Added CoreAI.CharDeleteUnrestricted: Toggle on/off char deletion restriction
  *  4/30/23: Adam (EventSink_GameLogin)
@@ -180,35 +198,48 @@
  */
 
 using Server.Accounting;
+using Server.Multis;
 using Server.Network;
 using System;
-using System.Collections.Generic;
+using System.Collections;
 using System.Net;
 using System.Threading.Tasks;
 using static Server.Accounting.AccountIPManager;
 
 namespace Server.Misc
 {
+    /// <summary>
+    /// Logins and characters: the account login (at the login server), the game login (at a shard, where the player
+    /// picks a character), character deletion, and the [Password and [AccountAccess commands.
+    /// </summary>
     public class AccountHandler
     {
+        #region Settings
+        /// <summary>A username this shard doesn't know becomes a new account (from the accounts database, or created).</summary>
         private static bool AutoAccountCreation = true;
-        public static bool RestrictDeletion
-        {
-            get { return !CoreAI.IsDynamicFeatureSet(CoreAI.FeatureBits.CharDeleteUnrestricted); }
-        }
-        private static TimeSpan DeleteDelay = TimeSpan.FromDays(7.0);
+
+        /// <summary>A character can't be deleted until it's this old (unless CharDeleteUnrestricted is set).</summary>
+        private static readonly TimeSpan DeleteDelay = TimeSpan.FromDays(7.0);
+
+        public static bool RestrictDeletion => !CoreAI.IsDynamicFeatureSet(CoreAI.FeatureBits.CharDeleteUnrestricted);
+
         public static bool ProtectPasswords = true;
+
         public static AccessLevel LockdownLevel
         {
             get { return CoreAI.LockdownLevel; }
             set { CoreAI.LockdownLevel = value; }
         }
+
         public static int MaxAccountsPerIP
         {
             get { return CoreAI.MaxAccountsPerIP; }
             set { CoreAI.MaxAccountsPerIP = value; }
         }
-        private static CityInfo[] StartingCities = new CityInfo[]
+        #endregion Settings
+
+        #region Starting cities
+        private static readonly CityInfo[] StartingCities = new CityInfo[]
             {
                 new CityInfo( "Yew",        "The Empath Abbey",         633,    858,    0  ),
                 new CityInfo( "Minoc",      "The Barnacle",             2476,   413,    15 ),
@@ -220,28 +251,26 @@ namespace Server.Misc
                 new CityInfo( "Skara Brae", "The Falconer's Inn",       618,    2234,   0  ),
                 new CityInfo( "Vesper",     "The Ironwood Inn",         2771,   976,    0  )
             };
-        private static readonly CityInfo m_OldHaven = new CityInfo("Haven", "Buckler's Hideaway", 3667, 2625, 0);
-        private static readonly CityInfo m_NewHaven = new CityInfo("Haven", "Uzeraan's Mansion", 3618, 2591, 0);
+
+        /// <summary>The cities a new character may start in: the active world zone's, else ours (all in Felucca).</summary>
         public static CityInfo[] GetStartingCities()
         {
-            #region World Zone
             if (WorldZone.ActiveZone != null)
                 return WorldZone.ActiveZone.StartingCities;
-            #endregion
 
             return StartingCities;
         }
-        private static bool PasswordCommandEnabled = true;
+        #endregion Starting cities
+
         public static void Initialize()
         {
             EventSink.DeleteRequest += new DeleteRequestEventHandler(EventSink_DeleteRequest);
             EventSink.AccountLogin += new AccountLoginEventHandler(EventSink_AccountLogin);
             EventSink.GameLogin += new GameLoginEventHandler(EventSink_GameLogin);
 
-            if (PasswordCommandEnabled)
-                Server.CommandSystem.Register("Password", AccessLevel.Player, new CommandEventHandler(Password_OnCommand));
+            CommandSystem.Register("Password", AccessLevel.Player, new CommandEventHandler(Password_OnCommand));
+            CommandSystem.Register("AccountAccess", AccessLevel.Administrator, new CommandEventHandler(AccountAccess_OnCommand));
 
-            #region Patch Starting Cities
             /*
              * Changes to starting locations:
              * - Publish 44 (ML) / CC 6.0.0.0: Always use New Haven, removed old starting quests
@@ -251,240 +280,462 @@ namespace Server.Misc
              * - Clients prior to 6.0.0.0 have a hardcoded CityInfo[] that may not match ours
              * - Clients between 6.0.0.0 and 7.0.12.1 always send cityIndex 0
              * - Client version is not always available at this point (for example in 6.0.0.0), but in newer clients (7.0?) it is
+             * We don't follow the publishes: every starting city is in Felucca.
              */
-            {
-                for (int i = 0; i < StartingCities.Length; i++)
-                    StartingCities[i].Map = Map.Felucca;
-            }
-            #endregion
-
-            /* When we enter ALPHA we will lock the server down, but for now we want players to log in and help us identify
-			 * those odd bits we need to fix.
-			if (Core.UOSP) //Until Siege gets out of the closed phase, keep AutoAccountCreation false
-			{
-				AutoAccountCreation = false;
-			}*/
-
-            Server.CommandSystem.Register("AccountAccess", AccessLevel.Administrator, new CommandEventHandler(AccountAccess_OnCommand));
+            foreach (CityInfo city in StartingCities)
+                city.Map = Map.Felucca;
         }
-        [Usage("AccountAccess AccountLimiter|IPLimiter true|false")]
-        [Description("Disable certain login checks to check others.")]
-        public static void AccountAccess_OnCommand(CommandEventArgs e)
-        {
-            Mobile from = e.Mobile;
 
-            bool bSendUsage = false;
-            bool result = false;
-            if (e.Length != 2)
-                bSendUsage = true;
-            else
-            {
-                if (e.Arguments[0].ToLower() == "AccountConcurrentIPLimiter".ToLower() && GetBool(e.Arguments[1].ToLower(), out result))
-                {
-                    AccountConcurrentIPLimiter.Enabled = result;
-                    from.SendMessage("AccountConcurrentIPLimiter {0}", AccountConcurrentIPLimiter.Enabled ? "enabled" : "disabled");
-                }
-                else if (e.Arguments[0].ToLower() == "AccountTotalIPLimiter".ToLower() && GetBool(e.Arguments[1].ToLower(), out result))
-                {
-                    AccountTotalIPLimiter.Enabled = result;
-                    from.SendMessage("AccountTotalIPLimiter {0}", AccountTotalIPLimiter.Enabled ? "enabled" : "disabled");
-                }
-                else if (e.Arguments[0].ToLower() == "AccountHardwareLimiter".ToLower() && GetBool(e.Arguments[1].ToLower(), out result))
-                {
-                    AccountHardwareLimiter.Enabled = result;
-                    from.SendMessage("AccountHardwareLimiter {0}", AccountHardwareLimiter.Enabled ? "enabled" : "disabled");
-                }
-                else if (e.Arguments[0].ToLower() == "All".ToLower() && GetBool(e.Arguments[1].ToLower(), out result))
-                {
-                    AccountConcurrentIPLimiter.Enabled = result;
-                    from.SendMessage("AccountConcurrentIPLimiter {0}", AccountConcurrentIPLimiter.Enabled ? "enabled" : "disabled");
-                    AccountTotalIPLimiter.Enabled = result;
-                    from.SendMessage("AccountTotalIPLimiter {0}", AccountTotalIPLimiter.Enabled ? "enabled" : "disabled");
-                    AccountHardwareLimiter.Enabled = result;
-                    from.SendMessage("AccountHardwareLimiter {0}", AccountHardwareLimiter.Enabled ? "enabled" : "disabled");
-                }
-                else
-                    bSendUsage = true;
-            }
-
-            if (bSendUsage)
-            {
-                from.SendMessage("AccountAccess AccountConcurrentIPLimiter|AccountTotalIPLimiter true|false");
-                from.SendMessage("AccountAccess AccountHardwareLimiter true|false");
-            }
-        }
-        private static bool GetBool(string input, out bool result)
-        {
-            result = false;
-            return bool.TryParse(input, out result);
-        }
+        #region Commands
         [Usage("Password reset")]
         [Description("Brings up a gump for reset password.")]
         public static void Password_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
 
-            bool bSendUsage = false;
-
-            if (e.Length == 0)
+            if (e.Length == 1 && e.GetString(0).Equals("reset", StringComparison.OrdinalIgnoreCase))
             {
-                bSendUsage = true;
+                from.SendGump(new Server.Gumps.PasswordGump(from));
+                return;
             }
-            else if (e.Length == 1)
-            {
-                string keyword = e.GetString(0);
 
-                if (keyword.Length > 0)
-                {
-                    if (keyword.ToLower() == "reset")
-                    {
-                        from.SendGump(new Server.Gumps.PasswordGump(from));
-                    }
-                    else
-                    {
-                        bSendUsage = true;
-                    }
-                }
-                else
-                {
-                    bSendUsage = true;
-                }
-            }
-            else
-                bSendUsage = true;
-
-            if (bSendUsage)
-            {
-                from.SendMessage("To change your password, use the {0}profile command.", Server.CommandSystem.CommandPrefix);
-                from.SendMessage("To reset the password for a friend's account, use {0}password reset", Server.CommandSystem.CommandPrefix);
-            }
+            from.SendMessage("To change your password, use the {0}profile command.", CommandSystem.CommandPrefix);
+            from.SendMessage("To reset the password for a friend's account, use {0}password reset", CommandSystem.CommandPrefix);
         }
+
+        [Usage("AccountAccess AccountConcurrentIPLimiter|AccountTotalIPLimiter|AccountHardwareLimiter|All true|false")]
+        [Description("Turns login checks off or on, to test the others (the hardware limiter can only be tested with the total IP limiter off).")]
+        public static void AccountAccess_OnCommand(CommandEventArgs e)
+        {
+            Mobile from = e.Mobile;
+            string limiter = e.Length == 2 ? e.Arguments[0] : "";
+            bool all = limiter.Equals("All", StringComparison.OrdinalIgnoreCase);
+
+            if (e.Length != 2 || !bool.TryParse(e.Arguments[1], out bool enabled))
+            {
+                SendAccountAccessUsage(from);
+                return;
+            }
+
+            bool known = false;
+            if (all || limiter.Equals("AccountConcurrentIPLimiter", StringComparison.OrdinalIgnoreCase))
+            {
+                AccountConcurrentIPLimiter.Enabled = enabled;
+                from.SendMessage("AccountConcurrentIPLimiter {0}", enabled ? "enabled" : "disabled");
+                known = true;
+            }
+            if (all || limiter.Equals("AccountTotalIPLimiter", StringComparison.OrdinalIgnoreCase))
+            {
+                AccountTotalIPLimiter.Enabled = enabled;
+                from.SendMessage("AccountTotalIPLimiter {0}", enabled ? "enabled" : "disabled");
+                known = true;
+            }
+            if (all || limiter.Equals("AccountHardwareLimiter", StringComparison.OrdinalIgnoreCase))
+            {
+                AccountHardwareLimiter.Enabled = enabled;
+                from.SendMessage("AccountHardwareLimiter {0}", enabled ? "enabled" : "disabled");
+                known = true;
+            }
+
+            if (!known)
+                SendAccountAccessUsage(from);
+        }
+
+        private static void SendAccountAccessUsage(Mobile from)
+        {
+            from.SendMessage("AccountAccess AccountConcurrentIPLimiter|AccountTotalIPLimiter true|false");
+            from.SendMessage("AccountAccess AccountHardwareLimiter|All true|false");
+        }
+        #endregion Commands
+
+        #region Character deletion
         private static void EventSink_DeleteRequest(DeleteRequestEventArgs e)
         {
             NetState state = e.State;
             int index = e.Index;
 
-            Account? acct = state.Account as Account;
-
-            if (acct == null)
+            if (state.Account is not Account acct)
             {
                 state.Dispose();
+                return;
             }
-            else if (index < 0 || index >= 5)
-            {
-                state.Send(new DeleteResult(DeleteResultType.BadRequest));
-                state.Send(new CharacterListUpdate(acct));
-            }
+
+            Mobile? m = null;
+            DeleteResultType? refused = null;
+
+            if (index < 0 || index >= 5)
+                refused = DeleteResultType.BadRequest;
+            // a player who came in through a Tor exit node doesn't get to delete their character and start over
             else if (acct.GetFlag(Account.IPFlags.IsTorExitNode, Account.IPFlagsState.Permanent))
-            {   // cheaters that try to enter our shard via a Tor Exit Node don't get to delete their character and start over.
-                state.Send(new DeleteResult(DeleteResultType.BadRequest));
-                state.Send(new CharacterListUpdate(acct));
+                refused = DeleteResultType.BadRequest;
+            else if ((m = acct[index]) == null)
+                refused = DeleteResultType.CharNotExist;
+            else if (m.NetState != null)
+                refused = DeleteResultType.CharBeingPlayed;
+            else if (RestrictDeletion && DateTime.UtcNow < (m.Created + DeleteDelay))
+                refused = DeleteResultType.CharTooYoung;
+            else if (!HandOverHouses(acct, index, m))
+                refused = DeleteResultType.BadRequest;
+
+            if (refused != null)
+                state.Send(new DeleteResult(refused.Value));
+            else if (m != null)
+            {
+                Utility.Monitor.WriteLine(string.Format("Client: {0}: Deleting character {1} (name:{3}) (0x{2:X})", state, index, m.Serial.Value, m.Name), ConsoleColor.Yellow);
+                m.Delete();
+            }
+
+            state.Send(new CharacterListUpdate(acct));
+        }
+
+        /// <summary>
+        /// A character about to be deleted hands its houses to another character on the account (the last one found).
+        /// False when it can't: it's the account's only character (a house owner can't be deleted then), or there's no
+        /// other character to take them.
+        /// </summary>
+        private static bool HandOverHouses(Account acct, int index, Mobile m)
+        {
+            if (m is not Server.Mobiles.PlayerMobile pm)
+                return true;
+
+            ArrayList houses = BaseHouse.GetHouses(pm);
+            if (houses.Count == 0)
+                return true;
+
+            if (acct.Count <= 1)
+                return false;
+
+            Mobile? heir = null;
+            for (int i = 0; i < acct.Length; i++)
+                if (i != index && acct[i] != null && !acct[i].Deleted)
+                    heir = acct[i];
+
+            if (heir == null)
+            {   // can't happen: the account has another character
+                Utility.Monitor.WriteLine("Sanity check failed: newOwner == null!", ConsoleColor.Red);
+                return false;
+            }
+
+            foreach (object o in houses)
+                if (o is BaseHouse house && house.Owner == m)
+                    house.Owner = heir;
+
+            return true;
+        }
+        #endregion Character deletion
+
+        #region Account login (the login server)
+        /// <summary>
+        /// The account login: the first screen, normally at the login server. Every failure refuses it. The login server
+        /// skips the per-shard limits (total accounts and machines on an IP, a hot IP): the shard checks them at game login.
+        /// </summary>
+        public static void EventSink_AccountLogin(AccountLoginEventArgs e)
+        {
+            NetState state = e.State;
+            IPAddress ip = state.Address;
+            string un = AvoidSystemName(e.Username);
+            string pw = e.Password;
+            bool loginServer = Core.RuleSets.LoginServerRules();
+            int count = 0;
+
+            e.Accepted = false;
+
+            Account? acct = FindAccount(state, un, pw, out bool newAccount, out bool grandfathered, out ALRReason reason);
+            if (acct == null)
+            {
+                e.RejectReason = reason;
+                LogBlocked("Login: {0}: Failed '{1}': {2}", state, un, e.RejectReason);
+            }
+            else if (!AccountConcurrentIPLimiter.IsOk(acct, ip))
+            {
+                LogBlocked("Login: {0}: Past IP limit threshold", state);
+                AccountConcurrentIPLimiter.Notify(state.Address);   // tell the other accounts on this IP why
+                e.RejectReason = ALRReason.InUse;
+            }
+            else if (!loginServer && !grandfathered && !AccountTotalIPLimiter.IsOk(acct, ip, ref count))
+            {
+                LogBlocked("Login: {0}: Account '{1}' blackholed, ip already has {2} account{3}.", state, un, count, count == 1 ? "" : "s");
+                AccountTotalIPLimiter.Notify(acct, ip, count);      // tell the other accounts on this IP why
+                DisplayAccountsByIP(ip);
+                e.RejectReason = ALRReason.Blocked;
+            }
+            else if (!loginServer && !grandfathered && !AccountHardwareLimiter.IsOk(acct))
+            {   // IsOk wrote the full report (BlockedConnection.log)
+                LogBlocked("Login: {0}: Past machine limit threshold", state);
+                AccountHardwareLimiter.Notify(acct);                // tell the other accounts on this machine why
+                e.RejectReason = ALRReason.Blocked;
+            }
+            else if (!loginServer && AccountConcurrentIPLimiter.IPStillHot(acct, state.Address))
+            {
+                LogBlocked("Login: {0}: Access denied for '{1}'. IP too hot", state, un);
+                e.RejectReason = ALRReason.InUse;
+            }
+            else if (!acct.HasAccess(state))
+            {
+                LogBlocked("Login: {0}: Access denied for '{1}'", state, un);
+                e.RejectReason = LockdownLevel > AccessLevel.Player ? ALRReason.BadComm : ALRReason.BadPass;
+            }
+            else if (!acct.CheckPassword(pw))
+            {
+                LogBlocked("Login: {0}: Invalid password for '{1}'", state, un);
+                e.RejectReason = ALRReason.BadPass;
+            }
+            // a ban here (on the login server: a ban for every shard) is refused at the login screen (11/18/26)
+            else if (Server.Engines.Restrictions.IsBannedNow(acct.Username))
+            {
+                LogBlocked("Login: {0}: Banned account '{1}'", state, un);
+                e.RejectReason = ALRReason.Blocked;
             }
             else
             {
-                Mobile m = acct[index];
+                Utility.Monitor.WriteLine(string.Format("Login: {0}: Valid credentials for '{1}'", state, un), ConsoleColor.Yellow);
+                state.Account = acct;
+                e.Accepted = true;
 
-                if (m == null)
+                acct.LogAccess(state);
+                acct.LastLogin = DateTime.UtcNow;
+
+                if (newAccount)
+                    Accounts.Table[un] = acct;
+
+                if (loginServer)
+                    Utility.Monitor.WriteLine(string.Format("Login: {0}: LoginServer passing account '{1}' to game-server.", state, un), ConsoleColor.Yellow);
+                else if (newAccount)
+                    AnnounceNewAccount(state, un, pw);
+            }
+
+            if (!e.Accepted)
+                AccountAttackLimiter.RegisterInvalidAccess(state);
+        }
+        #endregion Account login (the login server)
+
+        #region Game login (a shard)
+        /// <summary>
+        /// The game login: the shard's own login, on the way to the character list.
+        /// </summary>
+        public static void EventSink_GameLogin(GameLoginEventArgs e)
+        {
+            // credentials from an early version of our ClassicUO's client security
+            DecodeOldClassicUOCredentials(e);
+
+            if (!World.IsSystemAcct(e.State.Address) && Core.GeoIPCheck())
+            {
+                AccountIPManager.UserIPRequest.Enqueue(new UserIPInfo(e.State.Address.ToString(), e.Username));
+
+                // the IP lookup is slow: it runs in the background
+                Task.Factory.StartNew(() => AcquireIpInfo());
+
+                // white list this client if need be
+                ClientException.ClientExceptionWhiteList(e.Username, e.State);
+            }
+
+            Account? acct = GameLogin(e);
+
+            // an invalid client is no longer refused here: it's found (and disconnected) after login
+            acct?.SetFlag(Account.AccountFlags.InvalidClient, false);
+        }
+
+        /// <summary>
+        /// The game login's rules, in order:
+        ///   1. Who you are: no access (a lockdown), a wrong password or a ban refuses the login, whatever else is wrong.
+        ///   2. The login rules: too many connections on the IP, too many accounts on it, too many on the machine, or an IP
+        ///      still hot from another account. These don't refuse: the player is let in and sent to prison (InfractionStatus,
+        ///      picked up by PlayerMobile's EventSink_Connected), except the machine limit, which refuses when it's the first
+        ///      rule broken. A grandfathered account (Angel Island) skips the account and machine limits here.
+        ///   3. The jail sentence: the account limit, then the machine limit, outrank the first rule broken (grandfathered or not).
+        /// Every check runs every time, in that order, before any of this is decided (some report or notify as they run).
+        /// Returns the account, or null when there's none.
+        /// </summary>
+        private static Account? GameLogin(GameLoginEventArgs e)
+        {
+            NetState state = e.State;
+            IPAddress ip = state.Address;
+            string un = AvoidSystemName(e.Username);
+            string pw = e.Password;
+            int count = 0;
+
+            e.Accepted = false;
+
+            Account? acct = FindAccount(state, un, pw, out bool newAccount, out bool grandfathered, out ALRReason reason);
+            if (acct == null)
+            {
+                e.RejectReason = reason;
+                LogBlocked("Login: {0}: Failed '{1}': {2}", state, un, e.RejectReason);
+                AccountAttackLimiter.RegisterInvalidAccess(state);
+                return null;
+            }
+
+            // every check, in order
+            acct.InfractionStatus = Account.AccountInfraction.None;
+            bool concurrentOk = AccountConcurrentIPLimiter.IsOk(acct, ip, filter_mortal_inmates: true);
+            bool totalOk = AccountTotalIPLimiter.IsOk(acct, ip, ref count);
+            bool machineOk = AccountHardwareLimiter.IsOk(acct);
+            bool ipHot = AccountConcurrentIPLimiter.IPStillHot(acct, state.Address);
+            bool hasAccess = acct.HasAccess(state, out string? accessReason);
+            if (hasAccess && accessReason != null)
+                Utility.Monitor.WriteLine(accessReason, ConsoleColor.Yellow);
+            bool passwordOk = acct.CheckPassword(pw);
+            bool banned = Server.Engines.Restrictions.IsBannedNow(acct.Username);
+
+            // 1. who you are: refused, whatever else is wrong
+            bool credentialsRefused = true;
+            if (!hasAccess)
+            {
+                acct.InfractionStatus = Account.AccountInfraction.HasAccess;
+                LogBlocked("Login: {0}: Access denied for '{1}'", state, un);
+                e.RejectReason = LockdownLevel > AccessLevel.Player ? ALRReason.BadComm : ALRReason.BadPass;
+            }
+            else if (!passwordOk)
+            {
+                acct.InfractionStatus = Account.AccountInfraction.CheckPassword;
+                LogBlocked("Login: {0}: Invalid password for '{1}'", state, un);
+                e.RejectReason = ALRReason.BadPass;
+            }
+            else if (banned)
+            {
+                acct.InfractionStatus = Account.AccountInfraction.Banned;
+                LogBlocked("Login: {0}: Banned account '{1}'", state, un);
+                e.RejectReason = ALRReason.Blocked;
+            }
+            else
+            {
+                credentialsRefused = false;
+                e.Accepted = true;
+
+                // 2. the login rules: the first one broken
+                if (!concurrentOk)
                 {
-                    state.Send(new DeleteResult(DeleteResultType.CharNotExist));
-                    state.Send(new CharacterListUpdate(acct));
+                    acct.InfractionStatus = Account.AccountInfraction.ConcurrentIpLimiter;
+                    e.RejectReason = ALRReason.InUse;
+                    LogBlocked("Login: {0}: Past IP limit threshold", state);
+                    AccountConcurrentIPLimiter.Notify(state.Address);   // tell the other accounts on this IP why
                 }
-                else if (m.NetState != null)
+                else if (!grandfathered && !totalOk)
                 {
-                    state.Send(new DeleteResult(DeleteResultType.CharBeingPlayed));
-                    state.Send(new CharacterListUpdate(acct));
+                    acct.InfractionStatus = Account.AccountInfraction.TotalIpLimiter;
+                    LogBlocked("Login: {0}: Account '{1}' blackholed, ip already has {2} account{3}.", state, un, count, count == 1 ? "" : "s");
+                    AccountTotalIPLimiter.Notify(acct, ip, count);      // tell the other accounts on this IP why
+                    e.RejectReason = ALRReason.Blocked;
                 }
-                else if (RestrictDeletion && DateTime.UtcNow < (m.Created + DeleteDelay))
+                else if (!grandfathered && !machineOk)
                 {
-                    state.Send(new DeleteResult(DeleteResultType.CharTooYoung));
-                    state.Send(new CharacterListUpdate(acct));
+                    acct.InfractionStatus = Account.AccountInfraction.TotalHardwareLimiter;
+                    LogBlocked("Login: {0}: Past machine limit threshold", state);
+                    AccountHardwareLimiter.Notify(acct);                // tell the other accounts on this machine why
+                    e.RejectReason = ALRReason.Blocked;
+                    e.Accepted = false;
                 }
-                else
+                else if (ipHot)
                 {
-                    bool bDelete = true;
+                    acct.InfractionStatus = Account.AccountInfraction.IPStillHot;
+                    LogBlocked("Login: {0}: Access denied for '{1}'. IP too hot", state, un);
+                }
 
-                    if (m is Server.Mobiles.PlayerMobile)
-                    {
-                        Server.Mobiles.PlayerMobile pm = (Server.Mobiles.PlayerMobile)m;
-                        System.Collections.ArrayList houses = Multis.BaseHouse.GetHouses(pm);
-                        if (houses.Count > 0)
-                        {
-                            if (acct.Count > 1)
-                            {
-                                Mobile? newOwner = null;
-                                //find a non-deleted, non-null character on the account
-                                for (int i = 0; i < acct.Count; i++)
-                                {
-                                    if (index != i)
-                                    {
-                                        if (acct[i] != null)
-                                        {
-                                            if (!acct[i].Deleted)
-                                            {
-                                                newOwner = acct[i];
-                                            }
-                                        }
-                                    }
-                                }
+                // 3. the jail sentence
+                if (!totalOk)
+                    acct.InfractionStatus = Account.AccountInfraction.TotalIpLimiter;
+                else if (!machineOk)
+                    acct.InfractionStatus = Account.AccountInfraction.TotalHardwareLimiter;
+            }
 
-                                if (newOwner == null) //sanity check, should never happen
-                                {
-                                    Utility.Monitor.WriteLine("Sanity check failed: newOwner == null!", ConsoleColor.Red);
-                                    bDelete = false;
-                                    state.Send(new DeleteResult(DeleteResultType.BadRequest));
-                                }
-                                else
-                                {
-                                    for (int i = 0; i < houses.Count; ++i)
-                                    {
-                                        if (houses[i] is Server.Multis.BaseHouse)
-                                        {
-                                            Server.Multis.BaseHouse? house = (Server.Multis.BaseHouse?)houses[i];
-                                            if (house != null)
-                                            {
-                                                if (house.Owner == m) //another sanity check - house.Owner should always be m at this point!
-                                                {
-                                                    //swap to new owner
-                                                    house.Owner = newOwner;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                //If account only has one character, then refuse to delete the houseowner
-                                bDelete = false;
-                                state.Send(new DeleteResult(DeleteResultType.BadRequest));
-                            }
-                        }
-                    }
+            // JailLogin: a login refused by the login rules (the machine limit) still gets the bookkeeping below; one
+            //  refused for who you are never does
+            bool admit = CoreAI.JailLogin ? !credentialsRefused : e.Accepted;
+            if (admit)
+            {
+                Utility.Monitor.WriteLine(string.Format("Login: {0}: Account '{1}' at character list", state, un), ConsoleColor.Yellow);
+                state.Account = acct;
+                acct.LogAccess(state);
+                acct.LastLogin = DateTime.UtcNow;
+                acct.LogGAMELogin(state);
+                e.CityInfo = GetStartingCities();
+                acct.GUID = Utility.MakeGuid(un, un);   // create/refresh the GUID for this account
 
-                    if (bDelete)
-                    {
-                        Utility.Monitor.WriteLine(string.Format("Client: {0}: Deleting character {1} (name:{3}) (0x{2:X})", state, index, m.Serial.Value, m.Name), ConsoleColor.Yellow);
-                        m.Delete();
-                    }
-
-                    state.Send(new CharacterListUpdate(acct));
+                if (newAccount)
+                {
+                    Accounts.Table[un] = acct;
+                    AnnounceNewAccount(state, un, pw);
                 }
             }
+
+            if (!e.Accepted)
+                AccountAttackLimiter.RegisterInvalidAccess(state);
+
+            return acct;
         }
-        private static Account? CreateAccount(NetState state, string un, string pw)
+
+        /// <summary>
+        /// Our ClassicUO once shuffled the username and password, each ending in "$g". We remove this after a couple weeks
+        /// (written 2023). Such a login is let in: with CoreAI.GMNCUOPolicy = Kick, it's disconnected some time after.
+        /// </summary>
+        private static void DecodeOldClassicUOCredentials(GameLoginEventArgs e)
         {
-            if (un.Length == 0 || pw.Length == 0)
+            string username = ShuffleExtensions.DeShuffle(e.Username, e.State.m_Seed);
+            string password = ShuffleExtensions.DeShuffle(e.Password, e.State.m_Seed);
+            if (!HasOldClassicUOMark(username) || !HasOldClassicUOMark(password))
+                return;
+
+            e.Username = username.Remove(username.Length - 2, 2);
+            e.Password = password.Remove(password.Length - 2, 2);
+            Utility.Monitor.WriteLine(string.Format("Login: {0}: Account '{1}' using older ClassicUO", e.State, e.Username), ConsoleColor.Red);
+        }
+
+        private static bool HasOldClassicUOMark(string text) =>
+            !string.IsNullOrEmpty(text) && text.EndsWith("$g", StringComparison.OrdinalIgnoreCase);
+        #endregion Game login (a shard)
+
+        #region Finding or creating the account
+        /// <summary>
+        /// The account a login names: this shard's own (synced with the accounts database), else the database's (new to this
+        /// shard), else a new one (AutoAccountCreation). An account new to the shard must pass its access check now. Null
+        /// when there's none, with the reason (logged).
+        /// </summary>
+        private static Account? FindAccount(NetState state, string un, string pw, out bool newAccount, out bool grandfathered, out ALRReason reason)
+        {
+            newAccount = false;
+            reason = ALRReason.Invalid;
+
+            Account? acct = Accounts.GetAccount(un);
+
+            // an account this shard already has, on Angel Island, is let past the account and machine limits
+            grandfathered = IsGrandfathered(acct != null);
+
+            if (acct != null)
+            {
+                if (Core.UseLoginDB)
+                    SyncAccountToFromDB(state.Address, acct);
+                return acct;
+            }
+
+            if (Core.UseLoginDB)
+                state.Account = acct = CreateAccountFromDB(un);
+
+            if (acct == null)
+            {
+                if (!AutoAccountCreation || un.Trim().Length == 0)
+                {
+                    LogBlocked("Login: {0}: Invalid username '{1}'", state, un);
+                    reason = ALRReason.Invalid;
+                    return null;
+                }
+                state.Account = acct = CreateAccount(un, pw);
+            }
+
+            if (acct == null || !acct.CheckAccess(state))
+            {
+                LogBlocked("Login: {0}: Bad Comm '{1}'", state, un);
+                reason = ALRReason.BadComm;
                 return null;
+            }
 
-            bool isSafe = true;
+            newAccount = true;
+            return acct;
+        }
 
-            for (int i = 0; isSafe && i < un.Length; ++i)
-                isSafe = (un[i] >= 0x20 && un[i] < 0x80);
-
-            for (int i = 0; isSafe && i < pw.Length; ++i)
-                isSafe = (pw[i] >= 0x20 && pw[i] < 0x80);
-
-            if (!isSafe)
+        /// <summary>A new account (and in the accounts database). Null when the username or password is empty or not plain ASCII.</summary>
+        private static Account? CreateAccount(string un, string pw)
+        {
+            if (un.Length == 0 || pw.Length == 0 || !IsPlainAscii(un) || !IsPlainAscii(pw))
                 return null;
 
             Account acct = new Account(un, pw);
@@ -493,89 +744,132 @@ namespace Server.Misc
                 AccountsDatabase.SaveAccount(acct);
                 AccountsDBEntry? dbAccount = AccountsDatabase.GetAccount(un);
                 if (dbAccount != null)
-                {
-                    acct.SetRawCredentials(dbAccount.Value.CryptPassword, dbAccount.Value.PlainPassword, dbAccount.Value.ResetPassword);
-                    acct.HardwareHashRaw = dbAccount.Value.HardwareHash;
-                }
+                    CopyFromDB(acct, dbAccount.Value);
             }
 
             return acct;
         }
+
+        private static bool IsPlainAscii(string text)
+        {
+            foreach (char c in text)
+                if (c < 0x20 || c >= 0x80)
+                    return false;
+            return true;
+        }
+
+        /// <summary>This shard's copy of an account the accounts database has, or null.</summary>
         private static Account? CreateAccountFromDB(string un)
         {
-            if (Core.UseLoginDB)
+            if (!Core.UseLoginDB)
+                return null;
+
+            AccountsDBEntry? dbAccount = AccountsDatabase.GetAccount(un);
+            if (dbAccount == null)
+                return null;
+
+            Account acct = new Account(un);
+            CopyFromDB(acct, dbAccount.Value);
+            return acct;
+        }
+
+        private static void CopyFromDB(Account acct, AccountsDBEntry dbAccount)
+        {
+            acct.SetRawCredentials(dbAccount.CryptPassword, dbAccount.PlainPassword, dbAccount.ResetPassword);
+            acct.HardwareHashRaw = dbAccount.HardwareHash;
+        }
+
+        /// <summary>
+        /// Grandfathered accounts are those that were previously allowed via IPExceptions, but since we no longer have
+        /// these exceptions, we allow accounts beyond the max account list assuming they were once allowed.
+        /// Only for Angel Island
+        /// </summary>
+        private static bool IsGrandfathered(bool existingAccount)
+        {
+            if (!Core.RuleSets.AngelIslandRules())
             {
-                AccountsDBEntry? dbAccount = AccountsDatabase.GetAccount(un);
-                if (dbAccount != null)
-                {
-                    Account acct = new Account(un);
-                    acct.SetRawCredentials(dbAccount.Value.CryptPassword, dbAccount.Value.PlainPassword, dbAccount.Value.ResetPassword);
-                    acct.HardwareHashRaw = dbAccount.Value.HardwareHash;
-                    return acct;
-                }
+                if (existingAccount)
+                    Utility.Monitor.WriteLine(string.Format($"no grandfathering on {Core.Server}"), ConsoleColor.Red);
+                return false;
             }
 
-            return null;
+            // since we can't use IPExceptions, and until we resolve this, we will grandfather in all existing accounts
+            //  since they were probably previously allowed via IP exception or Admin created.
+            if (existingAccount)
+                Utility.Monitor.WriteLine(string.Format("Grandfathered Account detected"), ConsoleColor.Red);
+
+            return existingAccount;
         }
+        #endregion Finding or creating the account
+
+        #region The accounts database
         public static void SyncAccountToFromDB(Account acct)
         {
             SyncAccountToFromDB(null, acct);
         }
+
+        /// <summary>
+        /// The accounts database has this account (it's added if not), and this shard's copy takes its credentials and
+        /// machine from there.
+        /// </summary>
         private static void SyncAccountToFromDB(IPAddress? ip, Account acct)
         {
-            if (acct != null && Core.UseLoginDB)
-            {
-                AccountsDBEntry? dbAccount = AccountsDatabase.GetAccount(acct.Username);
-                if (dbAccount == null)
-                    AccountsDatabase.SaveAccount(acct);
+            if (acct == null || !Core.UseLoginDB)
+                return;
 
-                dbAccount = AccountsDatabase.GetAccount(acct.Username);
-                if (dbAccount != null)
-                {
-                    acct.SetRawCredentials(dbAccount.Value.CryptPassword, dbAccount.Value.PlainPassword, dbAccount.Value.ResetPassword);
-                    acct.HardwareHashRaw = dbAccount.Value.HardwareHash;
-                    acct.SetHardwareHashAcquired(acct.HardwareHashRaw);
-                }
+            if (AccountsDatabase.GetAccount(acct.Username) == null)
+                AccountsDatabase.SaveAccount(acct);
+
+            AccountsDBEntry? dbAccount = AccountsDatabase.GetAccount(acct.Username);
+            if (dbAccount == null)
+            {
+                if (ip != null)
+                    Utility.Monitor.WriteLine("Login: {0}: Unable to sync local account '{1}' to database", ConsoleColor.Red, ip, acct.Username);
                 else
-                {
-                    if (ip != null)
-                        Utility.Monitor.WriteLine("Login: {0}: Unable to sync local account '{1}' to database", ConsoleColor.Red, ip, acct.Username);
-                    else
-                        Utility.Monitor.WriteLine("Login: Unable to sync local account '{0}' to database", ConsoleColor.Red, acct.Username);
-                }
-
-                // sanity check for corrupt or missing, or outdated database.
-                if (dbAccount != null)
-                {
-                    if (acct.HardwareHashRaw != 0)              // we have a local shard HardwareHash for this account
-                        if (dbAccount.Value.HardwareHash == 0)  // but our database is unaware of this hash
-                        {
-                            Utility.Monitor.WriteLine(string.Format("Error: corrupt, missing, or outdated database."), ConsoleColor.Red);
-                            Utility.Monitor.WriteLine(string.Format("we have a local shard HardwareHash for account {0}", acct), ConsoleColor.Red);
-                            Utility.Monitor.WriteLine(string.Format("but our database is unaware of this hash"), ConsoleColor.Red);
-                            Utility.Monitor.WriteLine(string.Format("The database will need to be rebuilt from the local accounts.xml"), ConsoleColor.Red);
-                            // Seeding won't work, we will need a new reverse seeding mechanism: accounts.xml ==> database
-                        }
-                }
+                    Utility.Monitor.WriteLine("Login: Unable to sync local account '{0}' to database", ConsoleColor.Red, acct.Username);
+                return;
             }
-        }
-        private static void DisplayAccountsByIP(Accounting.Account acct, IPAddress ip)
-        {
-            foreach (Accounting.Account a in Accounting.Accounts.Table.Values)
+
+            CopyFromDB(acct, dbAccount.Value);
+            acct.SetHardwareHashAcquired(acct.HardwareHashRaw);
+
+            // sanity check for corrupt or missing, or outdated database: we have a machine for this account, it doesn't
+            if (acct.HardwareHashRaw != 0 && dbAccount.Value.HardwareHash == 0)
             {
-                foreach (IPAddress loginIP in a.LoginIPs)
-                {
-                    if (IPAddress.Equals(loginIP, ip))
-                        Utility.Monitor.WriteLine(string.Format(
-                            "{0}: {1} ({2})", Core.RuleSets.LoginServerRules() ? "LoginServer" : Core.Server,
-                            a.Username,
-                            a.AccessLevel > AccessLevel.Player ? "staff" : "player"
-                            ), ConsoleColor.Red);
-                }
+                Utility.Monitor.WriteLine("Error: corrupt, missing, or outdated database.", ConsoleColor.Red);
+                Utility.Monitor.WriteLine(string.Format("we have a local shard HardwareHash for account {0}", acct), ConsoleColor.Red);
+                Utility.Monitor.WriteLine("but our database is unaware of this hash", ConsoleColor.Red);
+                Utility.Monitor.WriteLine("The database will need to be rebuilt from the local accounts.xml", ConsoleColor.Red);
+                // Seeding won't work, we will need a new reverse seeding mechanism: accounts.xml ==> database
             }
-
-            return;
         }
+        #endregion The accounts database
+
+        #region Helpers
+        /// <summary>
+        /// "system" names the SYSTEM's actions, so no account may have it: a login as "system" becomes "metsys".
+        /// </summary>
+        private static string AvoidSystemName(string un) =>
+            un.Equals("system", StringComparison.OrdinalIgnoreCase) ? Utility.Reverse(un) : un;
+
+        private static void LogBlocked(string format, params object?[] args)
+        {
+            Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format(format, args));
+        }
+
+        /// <summary>Every account that has logged in from this IP, to the console (an IP over its account limit).</summary>
+        private static void DisplayAccountsByIP(IPAddress ip)
+        {
+            foreach (Account a in Accounts.Table.Values)
+                foreach (IPAddress loginIP in a.LoginIPs)
+                    if (IPAddress.Equals(loginIP, ip))
+                        Utility.Monitor.WriteLine(string.Format("{0}: {1} ({2})",
+                            Core.RuleSets.LoginServerRules() ? "LoginServer" : Core.Server,
+                            a.Username,
+                            a.AccessLevel > AccessLevel.Player ? "staff" : "player"), ConsoleColor.Red);
+        }
+
+        /// <summary>The account that has reserved this character name (any capitalisation), or null.</summary>
         public static Account? GetLiveAccountByReservedName(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
@@ -583,525 +877,33 @@ namespace Server.Misc
 
             string candidate = name.Trim();
 
-            foreach (Accounting.Account a in Accounting.Accounts.Table.Values)
-            {
-                foreach (string p in a.GetReservedNames())
-                {
-                    if (string.IsNullOrWhiteSpace(p))
-                        continue;
-
-                    string playerName = p.Trim();
-
-                    if (string.Equals(playerName, candidate, StringComparison.OrdinalIgnoreCase))
+            foreach (Account a in Accounts.Table.Values)
+                foreach (string reserved in a.GetReservedNames())
+                    if (!string.IsNullOrWhiteSpace(reserved) && string.Equals(reserved.Trim(), candidate, StringComparison.OrdinalIgnoreCase))
                         return a;
-                }
-            }
 
             return null;
         }
-        /// <summary>
-        /// Grandfathered accounts are those that were previously allowed via IPExceptions, but since we no longer have
-        /// these exceptions, we allow accounts beyond the max account list assuming they were once allowed.
-        /// Only for Angel Island
-        /// </summary>
-        /// <param name="grandfathered"></param>
-        /// <returns></returns>
-        private static bool GrandfatheredAccount(bool grandfathered)
-        {   // looks like all shards but Angel Island
-            //if (Core.RuleSets.SiegeRules() || Core.RuleSets.MortalisStyleRules())
-            if (!Core.RuleSets.AngelIslandRules())
-            {
-                if (grandfathered)
-                    Utility.Monitor.WriteLine(string.Format($"no grandfathering on {Core.Server}"), ConsoleColor.Red);
-                return false;
-            }
 
-            // since we can't use IPExceptions, and until we resolve this, we will grandfather in all existing accounts
-            //  since they were probably previously allowed via IP exception or Admin created.
-            if (grandfathered)
-                Utility.Monitor.WriteLine(string.Format("Grandfathered Account detected"), ConsoleColor.Red);
-
-            return grandfathered;
-        }
-        public static void EventSink_AccountLogin(AccountLoginEventArgs e)
+        /// <summary>A new account on this shard: the audit email (AI.EMAIL.ACCOUNTING) and a console line.</summary>
+        private static void AnnounceNewAccount(NetState state, string un, string pw)
         {
-            string un = e.Username;
-            string pw = e.Password;
-            e.Accepted = false;
-            bool newShardAcct = false;
-            IPAddress ip = e.State.Address;
-            e.Accepted = false;
-            int count = 0;
-            bool grandfathered = false;
-            bool loginServer = Core.RuleSets.LoginServer;
-
-            // disallow the name "system" for any account since we use this to distinguish actions by the SYSTEM and a player account
-            //  This account will transparently become "metsys"
-            if (un.Equals("system", StringComparison.OrdinalIgnoreCase))
-                un = Utility.Reverse(un);
-
-            // does accounts.xml have an entry for this acct?
-            Account acct = Accounts.GetAccount(un);
-
-            // (the accounts database matches usernames in any capitalisation since 11/18/26: no best-match guessing)
-
-            // if we have a preexisting SHARD account, and this is not MO or SP, allow it since we don't have working
-            //  shard specific IPExceptions
-            grandfathered = GrandfatheredAccount(acct != null);
-
-            if (acct != null && Core.UseLoginDB)
-                SyncAccountToFromDB(ip, acct);
-
-            // see if we can fetch an account from the login DB
-            if (acct == null && Core.UseLoginDB)
+            try
             {
-                e.State.Account = acct = CreateAccountFromDB(un);
-                bool ok = acct == null ? false : acct.CheckAccess(e.State);
-                newShardAcct = ok;
+                string subject = $"Account created dynamically for {Core.Server}";
+                string body = "Account created dynamically, auto-account.\n" +
+                    "Info: \n" +
+                    "\n" +
+                    "Account: " + un + "\n" +
+                    "IP: " + state.Address + "\n" +
+                    "Password: " + pw + "\n" +
+                    "\n";
+                new Emailer().SendEmail(Environment.GetEnvironmentVariable("AI.EMAIL.ACCOUNTING"), subject, body, false);
+            }
+            catch (Exception ex) { EventSink.InvokeLogException(new LogExceptionEventArgs(ex)); }
 
-                if (acct != null)
-                {
-                    if (!ok)
-                    {
-                        Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Bad Comm '{1}'", e.State, un));
-                        e.RejectReason = ALRReason.BadComm;
-                        return;
-                    }
-                }
-            }
-
-            // no account in login DB, see if we can create one locally
-            if (acct == null)
-            {
-                if (AutoAccountCreation && un.Trim().Length > 0)
-                {
-                    e.State.Account = acct = CreateAccount(e.State, un, pw);
-                    bool ok = acct == null ? false : acct.CheckAccess(e.State);
-                    newShardAcct = ok;
-
-                    if (!ok)
-                    {
-                        Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Bad Comm '{1}'", e.State, un));
-                        e.RejectReason = ALRReason.BadComm;
-                    }
-                }
-                else
-                {
-                    Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Invalid username '{1}'", e.State, un));
-                    e.RejectReason = ALRReason.Invalid;
-                }
-            }
-
-            if (acct == null)
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Failed '{1}': {2}", e.State, un, e.RejectReason));
-            }
-            else if (!AccountConcurrentIPLimiter.IsOk(acct, ip))
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Past IP limit threshold", e.State));
-                // tell other accounts on this IP what's going on
-                AccountConcurrentIPLimiter.Notify(e.State.Address);
-                e.RejectReason = ALRReason.InUse;
-            }
-            // don't check login server here as it's likely to have more accounts than allowed on any one shard
-            else if (!loginServer && !grandfathered && !AccountTotalIPLimiter.IsOk(acct, ip, ref count))
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Account '{1}' blackholed, ip already has {2} account{3}.", e.State, un, count, count == 1 ? "" : "s"));
-                // tell other accounts on this IP what's going on
-                AccountTotalIPLimiter.Notify(acct, ip, count);
-                // write the accounts to the console
-                DisplayAccountsByIP(acct, ip);
-                e.RejectReason = ALRReason.Blocked;
-            }
-            // don't check login server here as it's likely to have more accounts than allowed on any one shard
-            else if (!loginServer && !grandfathered && !AccountHardwareLimiter.IsOk(acct))
-            {   // full report already issued (IsOk()). See BlockedConnection.log
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Past machine limit threshold", e.State));
-
-                // tell other accounts on this machine what's going on
-                AccountHardwareLimiter.Notify(acct);
-                e.RejectReason = ALRReason.Blocked;
-            }
-            // don't check login server here as it needs to allow access to several shards
-            else if (!loginServer && AccountConcurrentIPLimiter.IPStillHot(acct, e.State.Address))
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Access denied for '{1}'. IP too hot", e.State, un));
-                e.RejectReason = ALRReason.InUse;
-            }
-            else if (!acct.HasAccess(e.State))
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Access denied for '{1}'", e.State, un));
-                e.RejectReason = (LockdownLevel > AccessLevel.Player ? ALRReason.BadComm : ALRReason.BadPass);
-            }
-            else if (!acct.CheckPassword(pw))
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Invalid password for '{1}'", e.State, un));
-                e.RejectReason = ALRReason.BadPass;
-            }
-            // a ban here (on the login server: a ban for every shard) is refused at the login screen (11/18/26)
-            else if (Server.Engines.Restrictions.IsBannedNow(acct.Username))
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Banned account '{1}'", e.State, un));
-                e.RejectReason = ALRReason.Blocked;
-            }
-            else
-            {   // all good. Setup the account, add the account to the Shard, and send new account email if appropriate
-                Utility.Monitor.WriteLine(string.Format("Login: {0}: Valid credentials for '{1}'", e.State, un), ConsoleColor.Yellow);
-                e.State.Account = acct;
-                e.Accepted = true;
-
-                acct.LogAccess(e.State);
-                acct.LastLogin = DateTime.UtcNow;
-
-                if (newShardAcct)
-                    Accounts.Table[un] = acct;
-
-                if (Core.RuleSets.LoginServerRules())
-                {
-                    Utility.Monitor.WriteLine(string.Format("Login: {0}: LoginServer passing account '{1}' to game-server.", e.State, un), ConsoleColor.Yellow);
-                }
-                else if (newShardAcct)
-                {
-                    //Audit email
-                    try
-                    {
-                        string regSubject = $"Account Created Dynamically for {Core.Server}";
-                        string regBody = "Account created dynamically, auto-account.\n";
-                        regBody += "Info: \n";
-                        regBody += "\n";
-                        regBody += "Account: " + un + "\n";
-                        regBody += "IP: " + ip + "\n";
-                        regBody += "Password: " + pw + "\n";
-                        regBody += "\n";
-                        Emailer mail = new Emailer();
-                        mail.SendEmail(Environment.GetEnvironmentVariable("AI.EMAIL.ACCOUNTING"), regSubject, regBody, false);
-                    }
-                    catch (Exception ex) { EventSink.InvokeLogException(new LogExceptionEventArgs(ex)); }
-
-                    Utility.Monitor.WriteLine(
-                        "Login: {0}: Creating new account '{1}'",
-                        ConsoleColor.DarkYellow,
-                        e.State,
-                        un);
-                }
-            }
-
-            if (!e.Accepted)
-                AccountAttackLimiter.RegisterInvalidAccess(e.State);
+            Utility.Monitor.WriteLine(string.Format("Login: {0}: Creating new account '{1}'", state, un), ConsoleColor.Yellow);
         }
-
-        public static void EventSink_GameLogin(GameLoginEventArgs e)
-        {
-            // cleanup encrypted username and password from an early version of client security
-            UnFuck(e);
-
-            if (!World.IsSystemAcct(e.State.Address) && Core.GeoIPCheck())
-            {
-                AccountIPManager.UserIPRequest.Enqueue(new UserIPInfo(e.State.Address.ToString(), e.Username));
-
-                #region Queuing Test
-                //UserIPRequest.Enqueue(new UserIPInfo("99.45.119.245"/*e.State.Address.ToString()*/, e.Username));
-                //UserIPRequest.Enqueue(new UserIPInfo("99.45.119.245"/*e.State.Address.ToString()*/, e.Username));
-                //UserIPRequest.Enqueue(new UserIPInfo("99.45.119.245"/*e.State.Address.ToString()*/, e.Username));
-                #endregion Queuing Test
-
-                // database access is slow, so we'll do it in the background
-                Task.Factory.StartNew(() => AcquireIpInfo());
-
-                // white list this client if need be
-                ClientException.ClientExceptionWhiteList(e.Username, e.State);
-            }
-
-            // we handle "valid_client" in a new way - we no longer block login, but rather disconnect them after login
-            Account? acct = null;
-            bool valid_client = true;
-            GameLogin_Internal(e, ref acct, valid_client);
-            if (acct != null)
-                acct.SetFlag(Account.AccountFlags.InvalidClient, false);
-        }
-        private static void GameLogin_Internal(GameLoginEventArgs e, ref Account acct, bool valid_client)
-        {
-            string un = e.Username;
-            string pw = e.Password;
-            // disallow the name "system" for any account since we use this to distinguish actions by the SYSTEM and a player account
-            //  This account will transparently become "metsys"
-            if (un.Equals("system", StringComparison.OrdinalIgnoreCase))
-                un = Utility.Reverse(un);
-            e.Accepted = true;
-            bool newShardAcct = false;
-            IPAddress ip = e.State.Address;
-            int count = 0;
-            bool grandfathered = false;
-            bool loginServer = Core.RuleSets.LoginServer;
-
-            // does accounts.xml have an entry for this acct?
-            acct = Accounts.GetAccount(un);
-
-            // (the accounts database matches usernames in any capitalisation since 11/18/26: no best-match guessing)
-
-            // if we have a preexisting SHARD account, and this is NOT MO or SP, allow it since we don't have working
-            //  shard specific IPExceptions
-            grandfathered = GrandfatheredAccount(acct != null);
-
-            if (acct != null && Core.UseLoginDB)
-                SyncAccountToFromDB(ip, acct);
-
-            // see if we can fetch an account from the login DB
-            if (acct == null && Core.UseLoginDB)
-            {
-                e.State.Account = acct = CreateAccountFromDB(un);
-                bool ok = acct == null ? false : acct.CheckAccess(e.State);
-                newShardAcct = ok;
-
-                if (acct != null)
-                {
-                    if (!ok)
-                    {
-                        Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Bad Comm '{1}'", e.State, un));
-                        e.RejectReason = ALRReason.BadComm;
-                        return;
-                    }
-                }
-            }
-
-            // no account in login DB, see if we can create one locally
-            if (acct == null)
-            {
-                if (AutoAccountCreation && un.Trim().Length > 0)
-                {
-                    e.State.Account = acct = CreateAccount(e.State, un, pw);
-                    e.Accepted = acct == null ? false : acct.CheckAccess(e.State);
-                    newShardAcct = e.Accepted;
-
-                    if (!e.Accepted)
-                    {
-                        Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Bad Comm '{1}'", e.State, un));
-                        e.RejectReason = ALRReason.BadComm;
-                    }
-                }
-                else
-                {
-                    Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Invalid username '{1}'", e.State, un));
-                    e.RejectReason = ALRReason.Invalid;
-                }
-            }
-
-            bool invalidClient = false;
-            bool accountConcurrentIPLimiter = false;
-            bool accountTotalIPLimiter = false;
-            bool accountHardwareLimiter = false;
-            bool IPStillHot = false;
-            bool hasAccess = false;
-            bool checkPassword = false;
-            bool banned = false;
-            List<Account.AccountInfraction> offenses = new();
-            if (acct != null)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.None;
-                #region Obsolete pre-login checks, now checked after login
-                // 8/26/2023, Adam: We no longer use the invalid client check at login, but rather later after login
-                //  during a packet exchange
-                // TorExitNode is no longer processed here, but will be determined after login
-                invalidClient = !valid_client && CoreAI.ForceGMNCUO;
-                if (invalidClient) offenses.Add(Account.AccountInfraction.TorExitNode);
-                #endregion Obsolete pre-login checks, now checked after login
-                accountConcurrentIPLimiter = AccountConcurrentIPLimiter.IsOk(acct, ip, filter_mortal_inmates: true);
-                if (!accountConcurrentIPLimiter) offenses.Add(Account.AccountInfraction.ConcurrentIpLimiter);
-                accountTotalIPLimiter = AccountTotalIPLimiter.IsOk(acct, ip, ref count);
-                if (!accountTotalIPLimiter) offenses.Add(Account.AccountInfraction.TotalIpLimiter);
-                accountHardwareLimiter = AccountHardwareLimiter.IsOk(acct);
-                if (!accountHardwareLimiter) offenses.Add(Account.AccountInfraction.TotalHardwareLimiter);
-                IPStillHot = AccountConcurrentIPLimiter.IPStillHot(acct, e.State.Address);
-                if (IPStillHot) offenses.Add(Account.AccountInfraction.IPStillHot);
-                hasAccess = acct.HasAccess(e.State, out string accessReason);
-                if (!hasAccess) offenses.Add(Account.AccountInfraction.HasAccess);
-                else if (accessReason != null) Utility.Monitor.WriteLine(accessReason, ConsoleColor.Yellow);
-                checkPassword = acct.CheckPassword(pw);
-                if (!checkPassword) offenses.Add(Account.AccountInfraction.CheckPassword);
-                banned = Server.Engines.Restrictions.IsBannedNow(acct.Username);
-                if (banned) offenses.Add(Account.AccountInfraction.Banned);
-            }
-
-            if (acct == null)
-            {
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Failed '{1}': {2}", e.State, un, e.RejectReason));
-            }
-            #region Obsolete pre-login checks, now checked after login
-            // 8/26/2023, Adam: We no longer use the invalid client check at login, but rather later after login
-            //  during a packet exchange
-            // TorExitNode is no longer processed here, but will be determined after login
-            else if (invalidClient)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.TorExitNode;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Access denied for '{1}'. Invalid Client", e.State, un));
-                //e.Accepted = false;
-            }
-            #endregion Obsolete pre-login checks, now checked after login
-            else if (!accountConcurrentIPLimiter)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.ConcurrentIpLimiter;
-                e.RejectReason = ALRReason.InUse;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Past IP limit threshold", e.State));
-                // tell other accounts on this IP what's going on
-                AccountConcurrentIPLimiter.Notify(e.State.Address);
-            }
-            else if (!grandfathered && !accountTotalIPLimiter)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.TotalIpLimiter;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Account '{1}' blackholed, ip already has {2} account{3}.", e.State, un, count, count == 1 ? "" : "s"));
-                // tell other accounts on this IP what's going on
-                AccountTotalIPLimiter.Notify(acct, ip, count);
-                e.RejectReason = ALRReason.Blocked;
-            }
-            else if (!grandfathered && !accountHardwareLimiter)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.TotalHardwareLimiter;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Past machine limit threshold", e.State));
-                // tell other accounts on this machine what's going on
-                AccountHardwareLimiter.Notify(acct);
-                e.RejectReason = ALRReason.Blocked;
-                e.Accepted = false;
-            }
-            else if (IPStillHot)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.IPStillHot;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Access denied for '{1}'. IP too hot", e.State, un));
-                //e.Accepted = false;
-            }
-            else if (!hasAccess)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.HasAccess;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Access denied for '{1}'", e.State, un));
-                e.RejectReason = (LockdownLevel > AccessLevel.Player ? ALRReason.BadComm : ALRReason.BadPass);
-                e.Accepted = false;
-            }
-            else if (!checkPassword)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.CheckPassword;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Invalid password for '{1}'", e.State, un));
-                e.RejectReason = ALRReason.BadPass;
-                e.Accepted = false;
-            }
-            else if (banned)
-            {
-                acct.InfractionStatus = Account.AccountInfraction.Banned;
-                Server.Diagnostics.LogHelper.LogBlockedConnection(string.Format("Login: {0}: Banned account '{1}'", e.State, un));
-                e.RejectReason = ALRReason.Blocked;
-                e.Accepted = false;
-            }
-
-            // OffensePrioritization
-            acct.InfractionStatus = OffensePrioritization(acct, offenses);
-
-            // these cases here are the exceptions. We allow the player to hang at "Creating Character" screen
-            bool BlockedLogin =
-                acct.InfractionStatus == Account.AccountInfraction.HasAccess &&
-                acct.InfractionStatus == Account.AccountInfraction.CheckPassword &&
-                acct.InfractionStatus == Account.AccountInfraction.Banned;
-
-            bool ContinueLogin = !CoreAI.JailLogin ? e.Accepted == true : !BlockedLogin;
-
-            // If we are the login server, then we will process failures during game login differently
-            //  This is because failures at this level just hang the client at "Connection"
-            //  Instead we will send them on a Prison adventure as Mortals.
-            //  Their failed state will be picked up in PlayerMobile EventSink_Connected()
-            if (acct != null && ContinueLogin)
-            {
-                Utility.Monitor.WriteLine(string.Format("Login: {0}: Account '{1}' at character list", e.State, un), ConsoleColor.Yellow);
-                e.State.Account = acct;
-                acct.LogAccess(e.State);
-                acct.LastLogin = DateTime.UtcNow;
-                acct.LogGAMELogin(e.State);             // specific for GAME login
-                e.CityInfo = GetStartingCities();       // specific for GAME login
-                acct.GUID = Utility.MakeGuid(un, un);   // create/refresh the GUID for this account
-
-                if (newShardAcct)
-                    Accounts.Table[un] = acct;
-
-                if (newShardAcct)
-                {
-                    //Audit email
-                    try
-                    {
-                        string regSubject = $"Account created dynamically for {Core.Server}";
-                        string regBody = "Account created dynamically, auto-account.\n";
-                        regBody += "Info: \n";
-                        regBody += "\n";
-                        regBody += "Account: " + un + "\n";
-                        regBody += "IP: " + ip + "\n";
-                        regBody += "Password: " + pw + "\n";
-                        regBody += "\n";
-                        Emailer mail = new Emailer();
-                        mail.SendEmail(Environment.GetEnvironmentVariable("AI.EMAIL.ACCOUNTING"), regSubject, regBody, false);
-                    }
-                    catch (Exception ex) { EventSink.InvokeLogException(new LogExceptionEventArgs(ex)); }
-
-                    Utility.Monitor.WriteLine(string.Format("Login: {0}: Creating new account '{1}'", e.State, un), ConsoleColor.Yellow);
-                }
-            }
-
-            if (!e.Accepted)
-                AccountAttackLimiter.RegisterInvalidAccess(e.State);
-        }
-        private static Account.AccountInfraction OffensePrioritization(Account acct, List<Account.AccountInfraction> offenses)
-        {
-            bool BlockedLogin =
-                acct.InfractionStatus == Account.AccountInfraction.HasAccess &&
-                acct.InfractionStatus == Account.AccountInfraction.CheckPassword &&
-                acct.InfractionStatus == Account.AccountInfraction.Banned;
-
-            if (!BlockedLogin)
-            {
-                // the following three infractions take priority over the others.
-                #region Obsolete pre-login checks, now checked after login
-                // 8/26/2023, Adam: We no longer use the invalid client check at login, but rather later after login
-                //  during a packet exchange
-                // TorExitNode is no longer processed here, but will be determined after login
-                if (offenses.Contains(Account.AccountInfraction.TorExitNode))
-                    return Account.AccountInfraction.TorExitNode;
-                #endregion Obsolete pre-login checks, now checked after login
-
-                if (offenses.Contains(Account.AccountInfraction.TotalIpLimiter))
-                    return Account.AccountInfraction.TotalIpLimiter;
-
-                if (offenses.Contains(Account.AccountInfraction.TotalHardwareLimiter))
-                    return Account.AccountInfraction.TotalHardwareLimiter;
-            }
-
-            return acct.InfractionStatus;
-        }
-        private static bool IsGMNUO(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-                return false;
-            if (text.EndsWith("$g", StringComparison.OrdinalIgnoreCase))
-                return true;
-            else
-                return false;
-        }
-        private static void UnFuck(GameLoginEventArgs e)
-        {
-            // Version 2 of ClassicUO 'binding' patch to support older scheme (above)
-            // we will remove this after a couple weeks. We need to unfuck their name, although
-            //  If we have ForceGMNCUO turned on, they will be disconnected some time after logging in
-            string clear_text_username = ShuffleExtensions.DeShuffle(e.Username, e.State.m_Seed);
-            string clear_text_password = ShuffleExtensions.DeShuffle(e.Password, e.State.m_Seed);
-            bool valid_client = false;
-            if (!IsGMNUO(clear_text_username) || !IsGMNUO(clear_text_password))
-            {
-                valid_client = false;
-            }
-            else
-            {
-                // Remove last 2 characters from text ("$g")
-                clear_text_username = clear_text_username.Remove(clear_text_username.Length - 2, 2);
-                clear_text_password = clear_text_password.Remove(clear_text_password.Length - 2, 2);
-                e.Username = clear_text_username;
-                e.Password = clear_text_password;
-                valid_client = true;
-                Utility.Monitor.WriteLine(string.Format("Login: {0}: Account '{1}' using older ClassicUO", e.State, e.Username), ConsoleColor.Red);
-            }
-
-        }
+        #endregion Helpers
     }
 }

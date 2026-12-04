@@ -1,0 +1,33 @@
+# Song: Pink Panther Theme
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play .26 -csl -gs .11 +81 -d -a .32 -ds -as .12' 
+say '[play -e -b .52 +81 1.05 +81 1.05 +81 .52' 
+say '[play .26 -csl -gs .11 +81 -d -a .32 -ds -as .12' 
+say '[play -e -b .52 +81 1.05 +81 1.05 +81 .52' 
+say '[play .26 -ds -as .11 +81 -d -a .32 -csl -gs .12' 
+say '[play -cl -g .52 +81 1.05 +81 1.05 +81 .52' 
+say '[play .26 -csl -gs .11 +81 -d -a .32 -ds -as .12' 
+say '[play -e -b .52 +81 1.05 +81 1.05 +81 .52' 
+say '[play .26 -csl -gs .11 +81 -d -a .32 -ds -as ds .11' 
+say '[play -e -b e .51 +81 .34 fs .13 -b g .52 +81 .34 ds .13' 
+say '[play -e e .34 fs .13 +81 g .33 c .14 -e b .33 -ds -as e .1 +81 -d -a g .3 -csl -gs b .1' 
+say '[play -cl -g as .52 +81 .52 -g .15 a .15 g .15 +81 e .14 d .15 e .15' 
+say '[play -cl -g .52 +81 .52 .34 -csl -gs .11 +81 -d -a .32 -ds -as ds .11' 
+say '[play -e -b e .51 +81 .34 fs .13 -b g .52 +81 .34 ds .13' 
+say '[play -e e .34 fs .13 +81 g .33 c .14 -e b .33 -d -a e .1 +81 -ds -as g .3 -e -b eh .1' 
+say '[play -f -c dsh .52 +81 .52 -cl .52 +81 .52' 
+say '[play -f -c .52 +81 .52 .34 -csl -gs .11 +81 -d -a .32 -ds -as ds .11' 
+say '[play -e -b e .51 +81 .34 fs .13 -b g .52 +81 .34 ds .13' 
+say '[play -e e .34 fs .13 +81 g .33 c .14 -e b .33 -ds -as e .1 +81 -d -a g .3 -csl -gs b .1' 
+say '[play -cl -g as .52 +81 .52 -g .15 a .15 g .15 +81 e .14 d .15 e .15' 
+say '[play -cl -g .52 +81 .52 .34 -csl -gs .11 +81 -d -a .32 -ds -as .11' 
+say '[play -e -b .52 +81 eh .34 dh .13 b .35 a .13 +81 g .34 e .13' 
+say '[play as .12 a .34 +81 as .12 a .34 as .13 a .34 +81 as .12 a .34' 
+say '[play -e -b g .13 e .15 d .15 e .34 e' 

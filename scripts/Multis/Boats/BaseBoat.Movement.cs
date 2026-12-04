@@ -49,8 +49,12 @@
  *   footprint, and proactively shoves eligible non-riders out of the way before committing the move.
  *
  * Rider preservation:
- *   Mobiles already within the OLD occupied footprint that are legitimate riders (players, pets/summons,
- *   hirelings, and true deck occupants) are never shoved and continue to ride with the boat as expected.
+ *   Mobiles already within the OLD occupied footprint that are legitimate riders (players and
+ *   owned/operated creatures -- pets, summons, hirelings) are never shoved and continue to ride with
+ *   the boat. Ride membership is an OWNERSHIP decision: wild/uncontrolled creatures are NOT riders and
+ *   are left behind (ejected) whenever the boat moves or turns, so a player cannot scoop a wild sea
+ *   creature onto the deck and be trapped. This is deliberately independent of the IsOnDeck geometry
+ *   test, which exists for spawn/surface placement, not for deciding who rides.
  *
  * Net result:
  *   Symmetric movement/turn behavior across all hull sizes and facings, consistent CanFit/deck semantics,
@@ -60,6 +64,14 @@
 
 /* Scripts/Multis/Boats/BaseBoat.Movement.cs
  * ChangeLog
+ *  11/24/2026, Adam
+ *      Decouple ride membership from the IsOnDeck geometry test. Wild/uncontrolled creatures no longer
+ *      ride the boat: only players and owned/operated creatures (pets, summons, hirelings) are carried
+ *      through a move or turn; everything else is left behind (ejected into the water). Previously the
+ *      Move path carried any wild creature that IsOnDeck reported as a deck occupant, which -- once the
+ *      IsOnDeck surface-height bug was fixed -- let wild creatures ride, reversing long-standing
+ *      behavior (you could no longer shake a wild sea creature off your deck). Ownership is now the
+ *      sole rider test in both Move and SetFacing.
  *  2/7/2026, Adam (Created)
  *      See above comment
  */
@@ -205,10 +217,16 @@ namespace Server.Multis
                             if ((id.Flags & TileFlag.Surface) == 0)
                                 continue;
 
-                            // Best surface for IsOnDeck uses max Z among valid surfaces.
-                            if (t.Z > bestSurfaceOffsetZ)
+                            // Best surface for IsOnDeck is the max STANDING height (surface top =
+                            // tile Z + CalcHeight) among valid surfaces, not the tile's base Z. A deck
+                            // plank sits at component Z 0 with CalcHeight 3, so a creature stands at
+                            // boatZ + 3 (where FindSpawnLocationOnDeck and CanFit place it). Recording
+                            // only the base Z left IsOnDeck short by CalcHeight, so it rejected real
+                            // deck tiles (and mis-judged riders / GetMobilesOnDeck).
+                            int surfaceTopOffsetZ = t.Z + id.CalcHeight;
+                            if (surfaceTopOffsetZ > bestSurfaceOffsetZ)
                             {
-                                bestSurfaceOffsetZ = t.Z;
+                                bestSurfaceOffsetZ = surfaceTopOffsetZ;
                                 foundSurface = true;
                             }
 
@@ -409,7 +427,9 @@ namespace Server.Multis
                 {
                     Mobile m = (Mobile)o;
 
-                    // Players (and owned/operated mobiles) ride if within occupied space.
+                    // Only players and owned/operated mobiles (pets, hirelings, summons) ride a turn.
+                    // Wild/uncontrolled creatures are left behind as the hull rotates out from under
+                    // them (same ownership policy as Move) -- they cannot ride your boat.
                     if (m.Player || IsPlayerOwnedOrOperated(m))
                     {
                         if (oldGeo.IsOccupiedCell(m.X, m.Y))
@@ -417,15 +437,6 @@ namespace Server.Multis
                             toMove.Add(m);
                             m.Direction = (Direction)((int)m.Direction - (int)oldFacing + (int)facing);
                         }
-
-                        continue;
-                    }
-
-                    // Wild/non-owned mobiles only ride if truly on interior deck.
-                    if (oldGeo.IsStrictInteriorDeckCell(m.X, m.Y))
-                    {
-                        toMove.Add(m);
-                        m.Direction = (Direction)((int)m.Direction - (int)oldFacing + (int)facing);
                     }
                 }
             }
@@ -636,15 +647,13 @@ namespace Server.Multis
                 {
                     Mobile m = (Mobile)o;
 
-                    // Players and owned/operated mobiles ride by footprint.
+                    // Only players and owned/operated mobiles (pets, hirelings, summons) ride.
+                    // Wild/uncontrolled creatures are never carried: the hull slides out from under
+                    // them and they are left standing over water (ejected). This is the intentional
+                    // rule -- you cannot scoop a wild sea creature onto your deck and get trapped by
+                    // it. Ride membership is an OWNERSHIP decision, deliberately independent of the
+                    // IsOnDeck geometry test (which exists for spawn/surface placement).
                     if (ShouldRideByFootprint(this, m))
-                    {
-                        m.Location = new Point3D(m.X + xOffset, m.Y + yOffset, m.Z);
-                        continue;
-                    }
-
-                    // Wild/non-owned mobiles only ride if truly on deck (prevents sea creatures being carried)
-                    if (IsOnDeck(m.Location))
                         m.Location = new Point3D(m.X + xOffset, m.Y + yOffset, m.Z);
                 }
             }

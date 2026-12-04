@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Misc/Corpses/Corpse.cs
  * ChangeLog
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Keep custom names on corpses of portable template mobiles.
  *  11/9/26, Adam
  *      Carving a creature makes its head with Head.FromCreature: the head remembers what the creature was and its
  *      spawner (the Gypsy Seer takes a town's bankers' heads). A player's head is as before.
@@ -358,7 +360,7 @@ namespace Server.Items
                             // Do we have a custom name we need to use?
                             Spawner sp = ((BaseCreature)m).Spawner;
 
-                            if (sp.TemplateEnabled && sp.TemplateMobile != null)
+                            if (sp.TemplateEnabled && sp.HasMobileTemplate)
                                 // Let the system catch and handle this
                                 return null;
                         }

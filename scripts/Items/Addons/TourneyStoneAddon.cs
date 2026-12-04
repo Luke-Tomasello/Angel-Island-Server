@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/TourneyStoneAddon.cs
  * ChangeLog :
+ *  11/25/26, Adam
+ *      Copy saved tourney stone components and keep each copy's rules independent.
  *  02/28/07, weaver
  *		Incorrect rule handling fix.
  *	02/25/07, weaver
@@ -340,6 +342,7 @@ namespace Server.Items
 
         // Active stone ruleset is held in Rules
         private ArrayList m_Ruleset;
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public ArrayList Ruleset
         {
             get
@@ -367,13 +370,64 @@ namespace Server.Items
 
         [Constructable]
         public TourneyStoneAddon()
+            : this(buildComponents: true)
         {
-            // Constructed from classes for flexibility, as per flagstone
-            AddComponent(new TourneyStoneBase(), 0, 0, 0);
-            AddComponent(new TourneyStoneRune(), 0, 0, 0);
+        }
 
-            // Load the ruleset from XML
+        private TourneyStoneAddon(bool buildComponents)
+        {
             RulesetLoader();
+            if (buildComponents)
+            {
+                AddComponent(new TourneyStoneBase(), 0, 0, 0);
+                AddComponent(new TourneyStoneRune(), 0, 0, 0);
+            }
+        }
+
+        public override Item Dupe(int amount)
+        {
+            TourneyStoneAddon copy = new(buildComponents: false);
+            if (!CopyRuleSettings(copy))
+            {
+                copy.Delete();
+                return null;
+            }
+
+            return DupeWithComponents(copy, amount, component => component switch
+            {
+                TourneyStoneBase stoneBase => new TourneyStoneBase(stoneBase.ItemID),
+                TourneyStoneRune rune => new TourneyStoneRune(rune.ItemID),
+                _ => null
+            });
+        }
+
+        private bool CopyRuleSettings(TourneyStoneAddon copy)
+        {
+            if (RulesetVersion != copy.RulesetVersion || Ruleset.Count != copy.Ruleset.Count)
+                return false;
+
+            for (int i = 0; i < Ruleset.Count; i++)
+            {
+                Rule source = (Rule)Ruleset[i];
+                Rule target = (Rule)copy.Ruleset[i];
+                if (source.Conditions.Count != target.Conditions.Count)
+                    return false;
+
+                target.Active = source.Active;
+                for (int j = 0; j < source.Conditions.Count; j++)
+                {
+                    RuleCondition sourceCondition = (RuleCondition)source.Conditions[j];
+                    RuleCondition targetCondition = (RuleCondition)target.Conditions[j];
+                    if (sourceCondition.GetType() != targetCondition.GetType())
+                        return false;
+
+                    targetCondition.Configurable = sourceCondition.Configurable;
+                    targetCondition.Quantity = sourceCondition.Quantity;
+                    targetCondition.PropertyVal = sourceCondition.PropertyVal;
+                }
+            }
+
+            return true;
         }
 
         public TourneyStoneAddon(Serial serial)

@@ -21,6 +21,8 @@
 
 /* Scripts/Comm Crystals/CommunicationCrystal.cs
  * Changelog
+ *  11/25/26, Adam (FreezeDry packages)
+ *      Resolve saved crystal links through the active reader and allow cleanup before deserialization.
  *  10/20/26, Adam
  *      SendMessage: looks up connected crystals with World.FindItem; removed the unreachable freeze-dried branch
  *      (FreezeDry is retired).
@@ -495,6 +497,7 @@ namespace Server.Items
         public CommunicationCrystal(Serial serial)
             : base(serial)
         {
+            m_Connected = new List<Serial>();
         }
 
         public override void Serialize(GenericWriter writer)
@@ -588,8 +591,7 @@ namespace Server.Items
             List<Serial> list = new List<Serial>(count);
             for (int i = 0; i < count; i++)
             {
-                int s = reader.ReadInt();
-                list.Add((Serial)s);
+                list.Add(reader.ReadItemSerial());
             }
 
             return list;

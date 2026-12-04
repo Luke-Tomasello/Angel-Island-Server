@@ -21,6 +21,15 @@
 
 /* Server\Serialization.cs
  * Changelog
+ *  12/2/2026, Adam (Spawner definitions)
+ *      Expose the former-handler field to legacy template capture.
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Allow portable captures to detach their root from its saved parent.
+ *      Expose typed serial writes to the legacy template reference audit.
+ *  11/25/26, Adam (FreezeDry packages)
+ *     - Allow a package reader to resolve entity references and stage entity placement.
+ *     - Let a package writer carry a staged region's saved registration state.
+ *     - Resolve references stored as item serials through the active reader.
  *  11/20/26, Adam (world save writer cleanup)
  *      Allow scoped writer cleanup and release the file even when the final flush fails.
  *  1/8/2026, Adam
@@ -260,6 +269,11 @@ namespace Server
         public abstract Rectangle2D ReadRect2D();
         public abstract Rectangle3D ReadRect3D();
         public abstract Map ReadMap();
+        public virtual Map ReadEntityMap() => ReadMap();
+        public virtual bool DeferWorldRegistration => false;
+        public virtual IEntity? ResolveEntity(Serial serial) => World.FindEntity(serial);
+        public IEntity? ReadEntity() => ResolveEntity(ReadInt());
+        public virtual Serial ReadItemSerial() => ReadInt();
 
         public abstract Item? ReadItem();
         public abstract Mobile? ReadMobile();
@@ -324,9 +338,14 @@ namespace Server
         public abstract void Write(Rectangle3D value);
         public abstract void Write(Map value);
 
+        public virtual bool PreserveLoadedRegionRegistration => false;
+
         public abstract void Write(Item? value);
         public abstract void Write(Mobile? value);
         public abstract void Write(BaseGuild? value);
+        public virtual void Write(Serial value) => Write(value.Value);
+        public virtual Serial GetSavedParent(Item item, Serial parent) => parent;
+        internal virtual void WriteLastControlMaster(Mobile? value) => Write(value);
 
         public abstract void Write(byte[] buf, int offset, int length);
 

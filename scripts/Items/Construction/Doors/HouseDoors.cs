@@ -21,6 +21,8 @@
 
 /* Items/Construction/Doors/HouseDoors.cs
  * ChangeLog:
+ *  11/29/2026, Adam (Door duplication)
+ *      Copy configurable house doors with their secure level and access settings.
  *  3/7/07, Adam
  *      - Make OnChop suitable for derived classes by calling the new virtual Chop() for final processing.
  *      - add virtual Chop() for final chop processing
@@ -123,6 +125,11 @@ namespace Server.Items
         {
         }
 
+        private GenericHouseDoor(GenericHouseDoor source)
+            : base(source)
+        {
+        }
+
         public GenericHouseDoor(Serial serial)
             : base(serial)
         {
@@ -169,6 +176,22 @@ namespace Server.Items
             : base(closedID, openedID, customClosedID, customOpenedID, openedSound, closedSound, facing, offset)
         {
             m_Level = SecureLevel.Anyone;
+        }
+
+        protected BaseHouseDoor(BaseHouseDoor source)
+            : base(source)
+        {
+        }
+
+        protected override void CopyDoorState(BaseDoor copy)
+        {
+            base.CopyDoorState(copy);
+
+            if (copy is BaseHouseDoor door)
+            {
+                door.m_Level = m_Level;
+                door.AllAccess = AllAccess;
+            }
         }
 
         protected virtual void Chop(Mobile from)

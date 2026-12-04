@@ -21,6 +21,10 @@
 
 /* Scripts\Engines\Spawner\Spawner.Templates.cs
  * CHANGELOG:
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Recognize mobile and item definitions without stored world templates.
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Recognize portable templates and allow assignment of legacy objects to replace them.
  *   5/22/2026, Adam:
  *      - New Module checkin
  *  3/14/2024, Adam (CustomMobile())
@@ -94,13 +98,7 @@ namespace Server.Mobiles
         }
 
         [CommandProperty(AccessLevel.GameMaster, AccessLevel.Seer)]
-        public virtual bool TemplateEnabled
-        {
-            get
-            {
-                return m_TemplateMobile != null || m_TemplateItem != null;
-            }
-        }
+        public virtual bool TemplateEnabled => HasMobileTemplate || HasItemTemplate;
 
         [CommandProperty(AccessLevel.GameMaster, AccessLevel.Seer)]
         public virtual bool DynamicCopy
@@ -116,62 +114,14 @@ namespace Server.Mobiles
             }
         }
 
-        //hold object for templated spawner use.
-        [CopyableAttribute(CopyType.DoNotRelink)]
-        [CommandProperty(AccessLevel.Seer)]
-        public virtual Mobile TemplateMobile
-        {
-            get { return m_TemplateMobile; }
-            set
-            {
-                if (m_TemplateMobile == value)
-                    return;
-
-                if (value != null && value.Spawner != null)
-                {
-                    try
-                    {
-                        value.Spawner.Objects.Remove(value);
-                        value.Spawner = null;
-                    }
-                    catch
-                    {
-                        SendMessageNearby("Failed to unlink Mobile from its spawner.");
-                        return;
-                    }
-                }
-
-                if (m_TemplateMobile != null)
-                {
-                    m_TemplateMobile.SpawnerTempRefCount--;
-
-                    if (CanDeleteTemplate(m_TemplateMobile))
-                        m_TemplateMobile.Delete();
-                }
-
-                m_TemplateMobile = value;
-
-                if (m_TemplateMobile != null)
-                {
-                    m_TemplateMobile.SpawnerTempMob = true;
-                    m_TemplateMobile.IsStaffOwned = true; // prevents pre-launch shard wipes from deleting these
-
-                    if (m_TemplateInternalize)
-                        m_TemplateMobile.MoveToIntStorage(true);
-
-                    m_TemplateMobile.SpawnerTempRefCount++;
-                }
-            }
-        }
-
         public bool CustomMobile()
         {
-            bool template_mobile = m_TemplateMobile != null;
+            bool template_mobile = HasMobileTemplate;
             bool custom_skills = !string.IsNullOrEmpty(m_SetSkill);
             bool custom_props = !string.IsNullOrEmpty(m_SetProp);
-            bool loot_pack = m_LootPack != null;
-            bool artifact_pack = m_ArtifactPack != null;
-            bool carve_pack = m_CarvePack != null;
+            bool loot_pack = HasLootDefinition;
+            bool artifact_pack = HasArtifactDefinition;
+            bool carve_pack = HasCarveDefinition;
             bool loot_string = m_LootString != null;
             if (template_mobile || custom_skills || custom_props || loot_pack || artifact_pack || carve_pack || loot_string || BlockDamage)
                 return true;
@@ -204,68 +154,6 @@ namespace Server.Mobiles
             get { return GetFlag(SpawnerAttribs.TamableOverride); }
             set { SetFlag(SpawnerAttribs.TamableOverride, value); }
         }
-        //hold object for templated spawner use.
-        [CopyableAttribute(CopyType.DoNotRelink)]
-        [CommandProperty(AccessLevel.Seer)]
-        public virtual Item TemplateItem
-        {
-            get { return m_TemplateItem; }
-            set
-            {
-                if (m_TemplateItem == value)
-                    return;
-
-                if (value != null && value.Spawner != null)
-                {
-                    try
-                    {
-                        value.Spawner.Objects.Remove(value);
-                        value.Spawner = null;
-                    }
-                    catch
-                    {
-                        SendMessageNearby("Failed to unlink Item from its spawner.");
-                        return;
-                    }
-                }
-
-                if (m_TemplateItem != null)
-                {
-                    m_TemplateItem.SpawnerTempRefCount--;
-
-                    if (CanDeleteTemplate(m_TemplateItem))
-                        m_TemplateItem.Delete();
-                }
-
-                m_TemplateItem = value;
-
-                if (m_TemplateItem != null)
-                {
-                    m_TemplateItem.SpawnerTempItem = true;
-
-                    if (m_TemplateInternalize)
-                        m_TemplateItem.MoveToIntStorage(true);
-
-                    m_TemplateItem.SpawnerTempRefCount++;
-                }
-            }
-        }
-
-        [CommandProperty(AccessLevel.Owner, AccessLevel.Owner)]
-        public virtual bool TemplateInternalize
-        {   // abused by staff resulting in a mess of crap sprinkled all around the surface map, and incompatible with the freeze dry system.
-            get { return m_TemplateInternalize; }
-            set { m_TemplateInternalize = value; }
-        }
-
-        private int m_TemplateMobileDefinition;
-        [CopyableAttribute(CopyType.DoNotCopy)]
-        [CommandProperty(AccessLevel.Owner, AccessLevel.Owner)]
-        public virtual int TemplateMobileDefinition
-        {
-            get { return m_TemplateMobileDefinition; }
-            set { m_TemplateMobileDefinition = value; }
-        }
         #endregion
 
         public bool CheckTemplate()
@@ -279,10 +167,10 @@ namespace Server.Mobiles
                 if (t == null)
                     return false;
 
-                if (t.IsAssignableTo(typeof(Item)) && TemplateItem == null)
+                if (t.IsAssignableTo(typeof(Item)) && !HasItemTemplate)
                     return false;
 
-                if (t.IsAssignableTo(typeof(Mobile)) && TemplateMobile == null)
+                if (t.IsAssignableTo(typeof(Mobile)) && !HasMobileTemplate)
                     return false;
             }
 

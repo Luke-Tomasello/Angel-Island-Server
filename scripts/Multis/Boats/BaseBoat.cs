@@ -59,6 +59,8 @@
 
 /* Scripts/Multis/Boats/BaseBoat.cs
  * ChangeLog
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Declare the boat's hold, tiller, and planks as owned parts.
  *  10/14/2026, Adam (CorpseHasKey)
  *      A key ring holding a matching key in the mobile's own corpse now counts, as it does in a living player's
  *      backpack (CarriesKey). Keys on a ring are not in the corpse's contents, so the loose-key search never saw
@@ -257,15 +259,19 @@ namespace Server.Multis
         private Timer? m_MoveTimer;
 
         [CommandProperty(AccessLevel.GameMaster)]
+        [OwnedItem]
         public Hold Hold { get { return m_Hold; } set { m_Hold = value; } }
 
         [CommandProperty(AccessLevel.GameMaster)]
+        [OwnedItem]
         public TillerMan TillerMan { get { return m_TillerMan; } set { m_TillerMan = value; } }
 
         [CommandProperty(AccessLevel.GameMaster)]
+        [OwnedItem]
         public Plank PPlank { get { return m_PPlank; } set { m_PPlank = value; } }
 
         [CommandProperty(AccessLevel.GameMaster)]
+        [OwnedItem]
         public Plank SPlank { get { return m_SPlank; } set { m_SPlank = value; } }
 
         [CommandProperty(AccessLevel.GameMaster)]

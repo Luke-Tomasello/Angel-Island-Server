@@ -78,7 +78,7 @@
   	<Compile Remove="BuildInfo\**" />
   	<Compile Remove="data\**" />
   	<Compile Remove="Development\**" />
-  	<Compile Remove="FreezeDriedAddons\**" />
+  	<Compile Remove="data\FreezeDry\**" />
   	<Compile Remove="GOT_Golden_Master.fddb\**" />
   	<Compile Remove="LogArchiveQueue\**" />
   	<Compile Remove="Logs\**" />
@@ -110,7 +110,7 @@
 	<EmbeddedResource Remove="data\**" />
 	<EmbeddedResource Remove="Development\**" />
 
-	<EmbeddedResource Remove="FreezeDriedAddons\**" />
+	<EmbeddedResource Remove="data\FreezeDry\**" />
 
 	<EmbeddedResource Remove="GOT_Golden_Master.fddb\**" />
 
@@ -147,7 +147,7 @@
   	<None Remove="data\**" />
   	<None Remove="Development\**" />
 
-  	<None Remove="FreezeDriedAddons\**" />
+  	<None Remove="data\FreezeDry\**" />
 
   	<None Remove="GOT_Golden_Master.fddb\**" />
 

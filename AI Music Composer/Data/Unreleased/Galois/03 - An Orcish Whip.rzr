@@ -1,0 +1,11 @@
+# Song: An Orcish Whip
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '*cracks whip*' 
+say '[play +1119 .7 +1336 .18 +322' 

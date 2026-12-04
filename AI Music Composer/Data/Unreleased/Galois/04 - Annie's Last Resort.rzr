@@ -1,0 +1,11 @@
+# Song: Annie's Last Resort
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '*delivers a flurry of blows*' 
+say '[play +1331 .2 +1332 .3 +1333' 

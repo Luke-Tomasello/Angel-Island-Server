@@ -21,6 +21,9 @@
 
 /* scripts\Engines\Travel\Moongate.cs
  *	ChangeLog:
+ *  11/28/2026, Adam (Faithful item duplication)
+ *      Copy the exact event schedule into the new spawner or gate.
+ *      Apply the FreezeDry event window to the gate.
  *	11/8/26, Adam (shard time)
  *	    OffsetFromUTC marked obsolete; EventTimeZone added (an event's own time zone for typing and showing its times: see Event.cs).
  *	7/27/2023, Adam
@@ -723,6 +726,10 @@ namespace Server.Items
     public class EventConfirmationSungate : ConfirmationSungate
     {
         private Event m_event;
+
+        internal void SetFreezeDrySchedule(DateTime now, bool active) =>
+            m_event.SetFreezeDrySchedule(now, active);
+
         #region Event Properties
         [CommandProperty(AccessLevel.GameMaster)]
         public bool TimerRunning
@@ -735,12 +742,14 @@ namespace Server.Items
             get { return m_event.EventRunning; }
         }
         [CommandProperty(AccessLevel.GameMaster)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public string EventStart
         {
             get { return m_event.EventStart; }
             set { m_event.EventStart = value; }
         }
         [CommandProperty(AccessLevel.GameMaster)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public string EventEnd
         {
             get { return m_event.EventEnd; }
@@ -754,18 +763,21 @@ namespace Server.Items
             set { m_event.OffsetFromUTC = value; InvalidateProperties(); }
         }
         [CommandProperty(AccessLevel.Seer)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public string EventTimeZone
         {
             get { return m_event.EventTimeZone; }
             set { m_event.EventTimeZone = value; InvalidateProperties(); }
         }
         [CommandProperty(AccessLevel.Seer)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public TimeSpan Countdown
         {
             get { return m_event.Countdown; }
             set { m_event.Countdown = value; InvalidateProperties(); }
         }
         [CommandProperty(AccessLevel.Seer)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public TimeSpan Duration
         {
             get { return m_event.Duration; }
@@ -784,6 +796,7 @@ namespace Server.Items
             { return m_event.Timezone; }
         }
         [CommandProperty(AccessLevel.GameMaster)]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public bool EventDebug
         {
             get { return m_event.EventDebug; }
@@ -815,6 +828,15 @@ namespace Server.Items
             }
         }
         #endregion hidden properties
+        public override Item Dupe(int amount)
+        {
+            if (base.Dupe(amount) is not EventConfirmationSungate copy)
+                return null;
+
+            m_event.CopyScheduleTo(copy.m_event);
+            return copy;
+        }
+
         [Constructable]
         public EventConfirmationSungate()
             : base()

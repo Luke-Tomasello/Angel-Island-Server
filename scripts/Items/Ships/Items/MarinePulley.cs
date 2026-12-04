@@ -21,6 +21,8 @@
 
 /* MarinePulley.cs
  * CHANGELOG:
+ *  11/28/2026, Adam
+ *      Duplicate marine pulleys with their own art and type.
  *  5/15/2026, Adam
  */
 namespace Server.Items
@@ -47,7 +49,7 @@ namespace Server.Items
 
         public override Item Dupe(int amount)
         {
-            return base.Dupe(new Pulley(amount), amount);
+            return base.Dupe(new MarinePulley(amount), amount);
         }
 
         public MarinePulley(Serial serial)

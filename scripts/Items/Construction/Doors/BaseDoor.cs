@@ -21,6 +21,9 @@
 
 /* Items/Construction/Doors/BaseDoor.cs
  * ChangeLog:
+ *  11/29/26, Adam (Door duplication)
+ *      Duplicate the concrete door using its own constructor and stored door state.
+ *      Preserve the open position and start an independent close timer for an open copy.
  *  10/17/26, Adam: RustyLock doors (After Hours Club) do not open with a key carried in the pack or on a key ring.
  *      The key must be used on the door (Key.cs), which unlocks it and breaks the key. Leaving from the inside is unchanged.
  *      Added LockAll()/UnlockAll() to keep linked halves in step (the guards re-key the club door with LockAll).
@@ -59,6 +62,7 @@ using Server.Targeting;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 
 namespace Server.Items
 {
@@ -832,6 +836,92 @@ namespace Server.Items
         public BaseDoor(int closedID, int openedID, int openedSound, int closedSound, DoorFacing facing)
             : this(closedID, openedID, -1, -1, openedSound, closedSound, facing, Point3D.Zero)
         {
+        }
+
+        protected BaseDoor(BaseDoor source)
+            : this(source.m_ClosedID, source.m_OpenedID, source.m_CustomClosedID, source.m_CustomOpenedID,
+                source.m_OpenedSound, source.m_ClosedSound, source.m_Facing, source.m_Offset)
+        {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            Type type = GetType();
+            ConstructorInfo? copyConstructor = type.GetConstructor(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.ExactBinding,
+                binder: null, new[] { type }, modifiers: null);
+            BaseDoor? copy;
+
+            if (copyConstructor != null)
+                copy = (BaseDoor)copyConstructor.Invoke(new object[] { this });
+            else if (type.GetConstructor(Type.EmptyTypes) is ConstructorInfo defaultConstructor)
+                copy = (BaseDoor)defaultConstructor.Invoke(null);
+            else
+                copy = (BaseDoor?)type.GetConstructor(new[] { typeof(DoorFacing) })?.Invoke(new object[] { m_Facing });
+
+            if (copy == null)
+                return null;
+
+            try
+            {
+                return base.Dupe(copy, amount);
+            }
+            catch
+            {
+                copy.Delete();
+                throw;
+            }
+        }
+
+        public override void CopyProperties(Item item)
+        {
+            base.CopyProperties(item);
+
+            if (item is BaseDoor door)
+                CopyDoorState(door);
+        }
+
+        internal override void CopyPublicPropertiesTo(Item item)
+        {
+            if (item is BaseDoor door)
+            {
+                Utility.CopyPropertyValues(this, door, typeof(BaseDoor));
+                CopyDoorState(door);
+            }
+            else
+            {
+                base.CopyPublicPropertiesTo(item);
+            }
+        }
+
+        protected virtual void CopyDoorState(BaseDoor copy)
+        {
+            // Set the fields together. The public setters derive art, move the door, and play sounds.
+            copy.m_OpenedID = m_OpenedID;
+            copy.m_ClosedID = m_ClosedID;
+            copy.m_CustomOpenedID = m_CustomOpenedID;
+            copy.m_CustomClosedID = m_CustomClosedID;
+            copy.m_OpenedSound = m_OpenedSound;
+            copy.m_ClosedSound = m_ClosedSound;
+            copy.m_Offset = m_Offset;
+            copy.m_Facing = m_Facing;
+            copy.m_KeyValue = m_KeyValue;
+            copy.m_Locked = m_Locked;
+            copy.m_RustyLock = m_RustyLock;
+            copy.m_Link = Link;
+            copy.m_Open = m_Open;
+            copy.ResetDisplay();
+
+            if (copy.m_Open)
+                copy.m_Timer.Start();
+            else
+                copy.m_Timer.Stop();
+        }
+
+        public override void OnAfterDelete()
+        {
+            m_Timer?.Stop();
+            base.OnAfterDelete();
         }
 
         public BaseDoor(Serial serial)

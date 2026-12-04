@@ -1,5 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    CHANGELOG:
+    11/30/26, Adam (PatchV283)
+        Embed the reviewed legacy Wrong roster.
+  -->
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -33,6 +39,9 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="..\GMN Core.csproj" />
+	  <EmbeddedResource Include="LegacyFreezeDryRosters.json.gz" />
+	  <EmbeddedResource Include="LegacyWrongRoster.json.gz" />
+	  <EmbeddedResource Include="Xmas2023CleanupRoster.json.gz" />
 	</ItemGroup>
 
 </Project>

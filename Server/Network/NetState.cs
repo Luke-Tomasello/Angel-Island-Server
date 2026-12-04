@@ -21,6 +21,8 @@
 
 /* Server\Network\NetState.cs
  * CHANGELOG:
+ *	11/25/26, Adam (FreezeDry)
+ *		Expose the receive pause state so a bulk operation resumes only its own pause.
  *	7/30/22, Adam
  *		Update Console messages to Yellow for "Client:" messages.
  */
@@ -113,6 +115,7 @@ namespace Server.Network
         private ClientFlags m_Flags;
 
         private static bool m_Paused;
+        public static bool IsPaused => m_Paused;
 
         [Flags]
         private enum AsyncState

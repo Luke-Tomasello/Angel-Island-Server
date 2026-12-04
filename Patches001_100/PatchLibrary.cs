@@ -44,6 +44,8 @@
 
 /* Patches001_100/PatchLibrary.cs
  * ChangeLog
+ *  11/27/26, Adam (Spawner definitions)
+ *      Apply historical vendor and exhibit fixes to portable mobile templates.
  *  11/21/26, Adam
  *      ExpInfo (PatchV92's music library port) moved here from Nuke.
  *  11/6/26, Adam (PatchV22)
@@ -3096,15 +3098,12 @@ namespace Patches001_100
                                         spawner.ScheduleRespawn = true;
                                     patched++;
 
-                                    // now for the template
-                                    if (spawner.TemplateMobile != null && !spawner.TemplateMobile.Deleted)
+                                    if (spawner.EditMobileTemplate(template =>
                                     {
-                                        if (spawner.TemplateMobile is BaseCreature bc)
-                                        {
-                                            Spawner.MakeExhibit(bc);
-                                            patched++;
-                                        }
-                                    }
+                                        Spawner.MakeExhibit(template);
+                                        return true;
+                                    }))
+                                        patched++;
                                 }
                             }
                         }
@@ -3260,18 +3259,15 @@ namespace Patches001_100
                     if (item == null || item.Deleted)
                         continue;
 
-                    if (item is Spawner spawner)
+                    if (item is Spawner spawner && spawner.EditMobileTemplate(template =>
                     {
-                        if (spawner.TemplateMobile is BaseVendor vendor)
-                        {
-                            if (vendor.IsInvulnerable == false)
-                            {   // make clear our intentions
-                                spawner.Exhibit = true;         // anything this spawner spawns will be an Exhibit
-                                vendor.IsInvulnerable = true;   // update the template mobile to also be Invulnerable
-                                patched++;
-                            }
-                        }
-                    }
+                        if (template is not BaseVendor { IsInvulnerable: false } vendor)
+                            return false;
+                        spawner.Exhibit = true;
+                        vendor.IsInvulnerable = true;
+                        return true;
+                    }))
+                        patched++;
                 }
 
                 EchoOut(string.Format("{0} template vendors patched.", patched), ConsoleColor.Magenta);

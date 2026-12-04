@@ -20,6 +20,8 @@
  ***************************************************************************/
 
 /* Changelog
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Open portable previews from the existing staff commands.
  *  2/5/2024, Adam
  *      Spawner property TemplateGet removed (unreliable)
  *      New commands:
@@ -72,22 +74,8 @@ namespace Server.Commands
             {
                 if (o is BaseCreature bc)
                 {
-                    if (bc.SpawnerHandle != null)
-                    {
-                        from.MoveToWorld(bc.SpawnerHandle.Location, bc.SpawnerHandle.Map);
-                    }
-                    else if (bc.SpawnerTempMob)
-                    {
-                        if (from is PlayerMobile pm)
-                        {
-                            pm.JumpIndex = 0;
-                            pm.JumpList = new System.Collections.ArrayList();
-                            foreach (Item item in World.Items.Values)
-                                if (item is Spawner spawner && spawner.TemplateMobile != null && spawner.TemplateMobile.Serial == bc.Serial)
-                                    pm.JumpList.Add(item);
-                            from.SendMessage("Your jump list has been loaded with {0} entries", pm.JumpList.Count);
-                        }
-                    }
+                    if ((bc.SpawnerHandle ?? SpawnerTemplateCommands.GetPreviewSpawner(bc)) is Item spawner)
+                        from.MoveToWorld(spawner.Location, spawner.Map);
                     else
                     {
                         from.SendMessage("That mobile is homeless");
@@ -126,24 +114,7 @@ namespace Server.Commands
             public override void Execute(CommandEventArgs e, object obj)
             {
                 if (obj is Spawner spawner)
-                {
-                    if (spawner.TemplateEnabled)
-                    {
-                        if (spawner.TemplateMobile != null)
-                        {
-                            if (spawner.TemplateMobile.Deleted == false)
-                            {
-                                spawner.TemplateMobile.MoveToWorld(e.Mobile.Location, e.Mobile.Map);
-                            }
-                            else
-                                LogFailure("That spawner has a template mobile that has been deleted.");
-                        }
-                        else
-                            LogFailure("That spawner has no template mobile.");
-                    }
-                    else
-                        LogFailure("That spawner has no template mobile.");
-                }
+                    SpawnerTemplateCommands.ToggleSpawnerPreview(e.Mobile, spawner, Spawner.DefinitionSlot.Mobile);
                 else
                     LogFailure("That is not a spawner.");
             }
@@ -163,24 +134,7 @@ namespace Server.Commands
             public override void Execute(CommandEventArgs e, object obj)
             {
                 if (obj is Spawner spawner)
-                {
-                    if (spawner.TemplateEnabled)
-                    {
-                        if (spawner.TemplateItem != null)
-                        {
-                            if (spawner.TemplateItem.Deleted == false)
-                            {
-                                spawner.TemplateItem.MoveToWorld(e.Mobile.Location, e.Mobile.Map);
-                            }
-                            else
-                                LogFailure("That spawner has a template item that has been deleted.");
-                        }
-                        else
-                            LogFailure("That spawner has no template item.");
-                    }
-                    else
-                        LogFailure("That spawner has no template item.");
-                }
+                    SpawnerTemplateCommands.ToggleSpawnerPreview(e.Mobile, spawner, Spawner.DefinitionSlot.Item);
                 else
                     LogFailure("That is not a spawner.");
             }

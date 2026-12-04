@@ -21,6 +21,8 @@
 
 /* Scripts/Items/SkillItems/CarpenterItems/TaxidermyKit.cs
  * CHANGELOG
+ *  11/28/2026, Adam
+ *      Duplicate mounted trophies with their reward metadata and their own sheet music.
  *  11/5/26, Adam (portable AIMS)
  *      TrophyAddon: the music play lock is an AimsUtil.LocalTimer (the music system's copy of Utility.LocalTimer).
  *      No behavior change.
@@ -267,12 +269,22 @@ namespace Server.Items
             m_TrophyWeight = trophyWeight;
         }
 
+        public override Item Dupe(int amount)
+        {
+            TrophyAddon copy = new(ItemID, m_WestID, m_NorthID, m_DeedName, m_AddonName, m_OffsetZ, m_Hunter, m_TrophyWeight);
+            Utility.CopyProperties(this, copy);
+            copy.SheetMusic = SheetMusic;
+            copy.m_RazorFile = m_RazorFile;
+            return base.Dupe(copy, amount);
+        }
+
         public TrophyAddon(Serial serial)
             : base(serial)
         {
         }
 
         #region Music Management
+        [CopyableAttribute(CopyType.DoNotCopy)]
         [CommandProperty(AccessLevel.GameMaster)]
         public string RazorFile
         {
@@ -300,6 +312,8 @@ namespace Server.Items
                 }
             }
         }
+        [OwnedItem]
+        [CopyableAttribute(CopyType.DoNotCopy)]
         [CommandProperty(AccessLevel.Seer)]
         public virtual Item? SheetMusic
         {

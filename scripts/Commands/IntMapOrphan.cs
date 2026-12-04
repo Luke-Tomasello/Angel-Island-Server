@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/IntMapOrphan.cs
  * CHANGELOG:
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Audit remaining legacy storage for live references before releasing or deleting it.
  *	10/21/08, Comment out console messages
  *	10/17/08, Adam
  *		Find and destroy orphaned items on the internal map specifically used the in SpawnerTempMob, SpawnerTempItem, and IsIntMapStorage storage models.
@@ -58,138 +60,53 @@ namespace Server.Commands
 
         private static void DoCommand(CommandEventArgs e)
         {
-            Dictionary<Serial, Serial> dict = new Dictionary<Serial, Serial>();
-            string logname = "IntMapOrphan.log";
-
-            if (e.ArgString.ToLower() == "list")
+            string operation = e.ArgString.ToLowerInvariant();
+            if (operation is not ("list" or "mark" or "clean"))
             {
-                LoadDict(dict);
+                e.Mobile.SendMessage("Usage: IntMapOrphan List | Mark | Clean");
+                return;
+            }
 
-                LogHelper Logger = new LogHelper(logname, e.Mobile, true);
-                int orphans = 0;
-                foreach (Serial serial in dict.Keys)
+            const string logName = "IntMapOrphan.log";
+            LogHelper logger = new(logName, e.Mobile, true);
+            int total = 0, orphans = 0, changed = 0;
+            try
+            {
+                foreach ((IEntity source, string? reason) in LegacySpawnerTemplates.InspectLegacyStorage())
                 {
-                    Item? item = World.FindItem(serial);
-                    Mobile? mob = World.FindMobile(serial);
-                    if (item != null)
-                        Logger.Log(LogType.Item, item, string.Format("Managed by Spawner {0}", dict[serial]));
-                    if (mob != null)
-                        Logger.Log(LogType.Mobile, mob, string.Format("Managed by Spawner {0}", dict[serial]));
-                    if (dict[serial] == Serial.MinusOne)
+                    total++;
+                    string action;
+                    if (reason != null)
+                        action = reason;
+                    else
+                    {
                         orphans++;
-                }
-
-                e.Mobile.SendMessage(string.Format("{0} template objects found with {1} orphans.", dict.Count, orphans));
-                e.Mobile.SendMessage(string.Format("Please see {0} for a list of template/spawner pairs. ", logname));
-
-                Logger.Finish();
-            }
-            else if (e.ArgString.ToLower() == "mark")
-            {
-                LoadDict(dict);
-                LogHelper Logger = new LogHelper(logname, e.Mobile, true);
-
-                int orphans = 0;
-                foreach (Serial serial in dict.Keys)
-                {
-                    Item? item = World.FindItem(serial);
-                    Mobile? mob = World.FindMobile(serial);
-                    if (item != null && dict[serial] == Serial.MinusOne)
-                    {
-                        item.IsIntMapStorage = false;
-                        item.SpawnerTempItem = false;
-                        Logger.Log(LogType.Item, item, "Set to decay.");
+                        switch (operation)
+                        {
+                            case "mark":
+                                LegacySpawnerTemplates.ReleaseStorage(source);
+                                action = "Released for Cron.";
+                                changed++;
+                                break;
+                            case "clean":
+                                source.Delete();
+                                action = source.Deleted ? "Deleted." : "Deletion refused.";
+                                if (source.Deleted)
+                                    changed++;
+                                break;
+                            default:
+                                action = "Orphan.";
+                                break;
+                        }
                     }
-                    if (mob != null && dict[serial] == Serial.MinusOne)
-                    {
-                        mob.IsIntMapStorage = false;
-                        mob.SpawnerTempMob = false;
-                        Logger.Log(LogType.Mobile, mob, "Set to decay.");
-                    }
-                    if (dict[serial] == Serial.MinusOne)
-                        orphans++;
-                }
-
-                e.Mobile.SendMessage(string.Format("{0} template objects found with {1} orphans.", dict.Count, orphans));
-                e.Mobile.SendMessage(string.Format("Please see {0} for a list cleared templates. ", logname));
-
-                Logger.Finish();
-            }
-            else if (e.ArgString.ToLower() == "clean")
-            {
-                LoadDict(dict);
-                LogHelper Logger = new LogHelper(logname, e.Mobile, true);
-
-                int orphans = 0;
-                foreach (Serial serial in dict.Keys)
-                {
-                    Item? item = World.FindItem(serial);
-                    Mobile? mob = World.FindMobile(serial);
-                    if (item != null && item.Deleted == false && dict[serial] == Serial.MinusOne)
-                    {
-                        Logger.Log(LogType.Item, item, "Deleted.");
-                        item.Delete();
-                    }
-                    if (mob != null && mob.Deleted == false && dict[serial] == Serial.MinusOne)
-                    {
-                        Logger.Log(LogType.Mobile, mob, "Deleted.");
-                    }
-                    if (dict[serial] == Serial.MinusOne)
-                        orphans++;
-                }
-
-                e.Mobile.SendMessage(string.Format("{0} template objects found with {1} orphans.", dict.Count, orphans));
-                e.Mobile.SendMessage(string.Format("Please see {0} for a list cleared templates. ", logname));
-
-                Logger.Finish();
-            }
-            else
-                e.Mobile.SendMessage("Usage: IntMapOrphan List | Mark(for cleanup) | clean");
-        }
-
-        private static void LoadDict(Dictionary<Serial, Serial> dict)
-        {
-            // find spawner template ITEMS and MOBILES
-            //Console.WriteLine("Starting pass I");
-            foreach (Item i in World.Items.Values)
-            {
-                if (i != null && i.Deleted == false)
-                {
-                    if (i.IsIntMapStorage || i.SpawnerTempItem)
-                        dict[i.Serial] = Serial.MinusOne;
+                    logger.Log(source is Item ? LogType.Item : LogType.Mobile, source, action);
                 }
             }
-
-            // find spawner LOOT PACKS (items)
-            //Console.WriteLine("Starting pass II");
-            foreach (Mobile m in World.Mobiles.Values)
+            finally
             {
-                if (m != null && m.Deleted == false)
-                    if (m.IsIntMapStorage || m.SpawnerTempMob)
-                        dict[m.Serial] = Serial.MinusOne;
+                logger.Finish();
             }
-
-            // associate all found items with parent spawners. Any that don't have a parent spawner is an ORPHAN
-            //Console.WriteLine("Starting pass III");
-            foreach (Item i in World.Items.Values)
-            {
-                if (i != null && i.Deleted == false && i is Spawner)
-                {
-                    Spawner? spawner = i as Spawner;
-                    // template ITEM
-                    if (spawner.TemplateItem != null && dict.ContainsKey(spawner.TemplateItem.Serial))
-                        dict[spawner.TemplateItem.Serial] = spawner.Serial;
-                    // template MOBILE
-                    if (spawner.TemplateMobile != null && dict.ContainsKey(spawner.TemplateMobile.Serial))
-                        dict[spawner.TemplateMobile.Serial] = spawner.Serial;
-                    // template LOOT
-                    if (spawner.LootPack != null && dict.ContainsKey(spawner.LootPack.Serial))
-                        dict[spawner.LootPack.Serial] = spawner.Serial;
-                    // template CARVE
-                    if (spawner.CarvePack != null && dict.ContainsKey(spawner.CarvePack.Serial))
-                        dict[spawner.CarvePack.Serial] = spawner.Serial;
-                }
-            }
+            e.Mobile.SendMessage($"IntMapOrphan: {total} legacy roots, {orphans} orphans, {changed} changed. See {logName}.");
         }
 
     }

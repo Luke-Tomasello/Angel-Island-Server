@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\ChampionSpawn\Champs\Special\PumpkinKing\Items\PumpkinPatchVine.cs
  * CHANGELOG
+ *  11/28/2026, Adam
+ *      Copy a ripe pumpkin with its vine and preserve the link within the copy.
  *  10/28/2026, Adam
  *      Initial version: The Pumpkin King's pumpkin patch (Halloween 2026, grid spawned). A pumpkin vine that grows a real,
  *      movable pumpkin on its tile. The pumpkin carries the spawner and OnSpawner (so it does not decay while it sits
@@ -38,12 +40,38 @@ namespace Server.Items
 
         private PumpkinPatchPumpkin? m_Pumpkin;
 
+        [OwnedItem]
+        public PumpkinPatchPumpkin? AttachedPumpkin => m_Pumpkin;
+
         [Constructable]
         public PumpkinPatchVine()
             : base()
         {
             // once placed (and given our spawner), grow the pumpkin
             Timer.DelayCall(TimeSpan.Zero, GrowPumpkin);
+        }
+
+        public override Item Dupe(int amount)
+        {
+            PumpkinPatchVine copy = new();
+            if (m_Pumpkin is { Deleted: false, Parent: null } pumpkin)
+                copy.m_Pumpkin = pumpkin.CopyForVine(copy);
+
+            return base.Dupe(copy, amount);
+        }
+
+        public override void OnLocationChange(Point3D oldLocation)
+        {
+            base.OnLocationChange(oldLocation);
+            if (m_Pumpkin is { Deleted: false, Parent: null } pumpkin)
+                pumpkin.Location = Location;
+        }
+
+        public override void OnMapChange()
+        {
+            base.OnMapChange();
+            if (m_Pumpkin is { Deleted: false, Parent: null } pumpkin)
+                pumpkin.Map = Map;
         }
 
         private void GrowPumpkin()
@@ -125,10 +153,26 @@ namespace Server.Items
     {
         private PumpkinPatchVine? m_Vine;
 
-        public PumpkinPatchPumpkin(PumpkinPatchVine vine)
+        public PumpkinPatchPumpkin(PumpkinPatchVine? vine)
             : base()
         {
             m_Vine = vine;
+        }
+
+        public override Item Dupe(int amount)
+        {
+            if (m_Vine is { Deleted: false })
+                throw new InvalidOperationException("Duplicate the pumpkin's vine to copy a growing pumpkin.");
+
+            return base.Dupe(new PumpkinPatchPumpkin((PumpkinPatchVine?)null), amount);
+        }
+
+        internal PumpkinPatchPumpkin CopyForVine(PumpkinPatchVine vine)
+        {
+            PumpkinPatchPumpkin copy = new(vine);
+            Utility.CopyProperties(this, copy);
+            copy.SetItemBool(ItemBoolTable.OnSpawner, false);
+            return copy;
         }
 
         public override void OnItemLifted(Mobile from, Item item)

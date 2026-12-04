@@ -21,6 +21,8 @@
 
 /* Scripts\Items\Construction\Ankhs.cs
  * CHANGELOG
+ *  11/28/2026, Adam
+ *      Treat both pieces of a shrine as one object when duplicating.
  *  5/8/23, Yoar
  *      Added ShrineType to distinguish all the shrines
  *      Karma can now be locked/unlocked by speaking the shrine's mantra
@@ -443,6 +445,9 @@ namespace Server.Items
         private InternalItem m_Item;
         private ShrineType m_Shrine;
 
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
+
         [CommandProperty(AccessLevel.GameMaster)]
         public ShrineType Shrine
         {
@@ -690,6 +695,9 @@ namespace Server.Items
     {
         private InternalItem m_Item;
         private ShrineType m_Shrine;
+
+        [OwnedItem]
+        public Item? AttachedPart => m_Item;
 
         [CommandProperty(AccessLevel.GameMaster)]
         public ShrineType Shrine

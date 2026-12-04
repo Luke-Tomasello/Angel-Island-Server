@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\EventResources\Dragonglass\Items\DragonglassForge.cs
  * CHANGELOG:
+ *  11/29/2026, Adam (Dragonglass forge duplication)
+ *      Copy the placed layout and preserve the component types used by converted captures.
  *  4/26/2024, Adam
  *      Initial version.
  */
@@ -39,9 +41,14 @@ namespace Server.Items
 
         [Constructable]
         public DragonglassForgeAddon(int type)
+            : this((int?)type)
+        {
+        }
+
+        private DragonglassForgeAddon(int? layout)
             : base()
         {
-            switch (type)
+            switch (layout)
             {
                 case 0: // south
                     {
@@ -109,6 +116,23 @@ namespace Server.Items
         public DragonglassForgeAddon(Serial serial)
             : base(serial)
         {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            if (GetType() != typeof(DragonglassForgeAddon))
+                return base.Dupe(amount);
+
+            if (Components is not { Count: > 0 })
+                return null;
+
+            // Converted captures store ordinary AddonComponents. They still belong to a working forge.
+            return DupeWithComponents(new DragonglassForgeAddon(layout: null), amount, part => part switch
+            {
+                DragonglassForgeComponent forge => new DragonglassForgeComponent(forge.ItemID),
+                _ when part.GetType() == typeof(AddonComponent) => new AddonComponent(part.ItemID),
+                _ => null
+            });
         }
 
         public override void Serialize(GenericWriter writer)

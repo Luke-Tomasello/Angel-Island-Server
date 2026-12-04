@@ -21,6 +21,8 @@
 
 /* Items/Triggers/MotionController.cs
  * CHANGELOG:
+ *  11/25/2026, Adam (FreezeDry packages)
+ *     - Resolve serialized entity references through the active reader.
  *  5/25/2024, Adam
  *      Split up TargetSpawner from the TargetItem and TargetMobile as Spawners are Items as well, and confuses staff.
  *      Now if you select TargetItem and target a spawner, it's treated like any other item 
@@ -821,7 +823,7 @@ namespace Server.Items.Triggers
                         if (version < 3)
                             m_Target = reader.ReadItem();
                         else
-                            m_Target = World.FindEntity(reader.ReadInt());
+                            m_Target = reader.ReadEntity();
 
                         int count = reader.ReadInt();
 
@@ -851,7 +853,7 @@ namespace Server.Items.Triggers
                             if (version < 3)
                                 target = m_Target;
                             else
-                                target = World.FindEntity(reader.ReadInt());
+                                target = reader.ReadEntity();
 
                             bool reverse = reader.ReadBool();
                             int tick = reader.ReadInt();

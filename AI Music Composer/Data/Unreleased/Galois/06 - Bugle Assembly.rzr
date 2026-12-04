@@ -1,0 +1,18 @@
+# Song: Bugle Assembly
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play g .29 g .09' 
+say '[play c .19 g .19 c .19 eh .19 c .19 .2 c .29 c .09' 
+say '[play eh .19 c .19 eh .19 gh .19 eh .19 .2 c .29 eh .09' 
+say '[play gh .39 eh .29 c .09 g .39 g .29 g .09' 
+say '[play c .39 c .29 c .09 -ch .39 g .29 g .09' 
+say '[play c .19 g .19 c .19 eh .19 c .19 .2 c .29 c .09' 
+say '[play eh .19 c .19 eh .19 gh .19 eh .19 .2 c .29 eh .09' 
+say '[play gh .39 eh .29 c .09 g .39 g .29 g .09' 
+say '[play c .39 c .29 c .09 -ch .39' 

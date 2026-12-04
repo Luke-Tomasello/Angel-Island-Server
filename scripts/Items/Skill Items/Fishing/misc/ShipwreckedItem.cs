@@ -19,6 +19,11 @@
  *
  ***************************************************************************/
 
+/* CHANGELOG:
+ *  11/28/2026, Adam
+ *      Duplicate recovered items with their shipwreck behavior.
+ */
+
 namespace Server.Items
 {
     public interface IShipwreckedItem
@@ -58,6 +63,8 @@ namespace Server.Items
         {
             return " recovered from a shipwreck";
         }
+
+        public override Item Dupe(int amount) => base.Dupe(new ShipwreckedItem(ItemID), amount);
 
         public ShipwreckedItem(Serial serial)
             : base(serial)

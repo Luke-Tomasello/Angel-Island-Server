@@ -1,0 +1,16 @@
+# Song: Iron Man
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +943 0.85 +943 0.85 +943 0.85 +943 0.8' 
+say '[play +943 -cl g c 0.8 +943 -ds as dsh 0.8 +943 -ds as dsh 0.38 -f c fh 0.37 +943 -f c fh 0.8' 
+say '[play +943 -gs dsh gsh 0.15 -g dh gh 0.15 -gs dsh gsh 0.15 -g dh gh 0.14 +943 -gs dsh gsh 0.15 -g dh gh 0.15' 
+say '[play -ds as dsh 0.38 +943 -ds as dsh 0.38 -f c fh 0.38 +943 -f c fh 0.8' 
+say '[play +943 -cl g c 0.8 +943 -ds as dsh 0.8 +943 -ds as dsh 0.38 -f c fh 0.37 +943 -f c fh 0.8' 
+say '[play +943 -gs dsh gsh 0.15 -g dh gh 0.15 -gs dsh gsh 0.15 -g dh gh 0.14 +943 -gs dsh gsh 0.15 -g dh gh 0.15' 
+say '[play -ds as dsh 0.38 +943 -ds as dsh 0.38 -f c fh 0.38 +943 -f c fh 0.8' 

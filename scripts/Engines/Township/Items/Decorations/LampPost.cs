@@ -21,6 +21,8 @@
 
 /* Engines/Township/Items/Decorations/LampPost.cs
  * CHANGELOG:
+ *  11/28/2026, Adam
+ *      Duplicate the lamp using the source artwork and light settings.
  * 11/23/21, Yoar
  *      Initial version.
 */
@@ -69,6 +71,13 @@ namespace Server.Township
             Duration = TimeSpan.Zero;
             Light = LightType.Circle300;
             Weight = 40.0;
+        }
+
+        public override Item Dupe(int amount)
+        {
+            TownshipLampPost copy = new(ItemID);
+            Utility.CopyProperties(this, copy);
+            return base.Dupe(copy, amount);
         }
 
         public TownshipLampPost(Serial serial)

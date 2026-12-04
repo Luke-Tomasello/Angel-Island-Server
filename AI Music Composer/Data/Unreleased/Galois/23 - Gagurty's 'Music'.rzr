@@ -1,0 +1,10 @@
+# Song: Gagurty's 'Music'
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +1064 .4 +792' 

@@ -21,6 +21,9 @@
 
 /* Scripts/Items/Addons/Doors.cs
  * CHANGELOG
+ *  11/29/26, Adam (Door duplication)
+ *      Keep the constructor-created door with its copied addon and copy the original door's settings.
+ *      Recover a Felucca door shared with an old Trammel mirror before the destination is cleared.
  *  6/2/22, Yoar
  *      Refactored slightly
  *      Removed house ref from BaseHouseDoorAddon
@@ -63,6 +66,7 @@
 
 using Server.Multis;
 using System.Collections;
+using System.Collections.Generic;
 
 namespace Server.Items
 {
@@ -71,6 +75,7 @@ namespace Server.Items
     {
         private BaseAddon m_Addon;
 
+        [Copyable(CopyType.DoNotCopy)]
         public BaseAddon Addon
         {
             get { return m_Addon; }
@@ -170,6 +175,8 @@ namespace Server.Items
     {
         private BaseHouseDoorComponent m_Door;
 
+        [OwnedItem]
+        [Copyable(CopyType.DoNotCopy)]
         public BaseHouseDoorComponent Door
         {
             get { return m_Door; }
@@ -212,6 +219,78 @@ namespace Server.Items
         public BaseHouseDoorAddon(Serial s)
             : base(s)
         {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            if (Door is not { Deleted: false } sourceDoor)
+                return null;
+
+            BaseAddon previousOwner = sourceDoor.Addon;
+            if (previousOwner != this && GetOldTrammelOwner(sourceDoor) == null)
+                return null;
+
+            if (base.Dupe(amount) is not BaseHouseDoorAddon copy)
+                return null;
+
+            try
+            {
+                if (copy.Door is not { Deleted: false } door || door == sourceDoor ||
+                    door.Addon != copy || door.GetType() != sourceDoor.GetType())
+                {
+                    if (copy.Door == sourceDoor)
+                    {
+                        copy.m_Door = null;
+                        sourceDoor.Addon = previousOwner;
+                    }
+
+                    copy.Delete();
+                    return null;
+                }
+
+                Point3D location = copy.Location;
+                Map map = copy.Map;
+                Utility.CopyProperties(sourceDoor, door);
+                door.Location = location;
+                door.Map = map;
+                return copy;
+            }
+            catch
+            {
+                copy.Delete();
+                throw;
+            }
+        }
+
+        private BaseHouseDoorAddon? GetOldTrammelOwner(BaseHouseDoorComponent door)
+        {
+            // Earlier mirrors could give the Trammel addon the original Felucca door.
+            if (Map == Map.Felucca && door.Map == Map.TestCenter && door.Parent == null && door.Location == Location &&
+                door.Addon is BaseHouseDoorAddon { Deleted: false, Parent: null } mirror &&
+                mirror.Map == Map.TestCenter && mirror.Location == Location && mirror.Door == door &&
+                mirror.GetType() == GetType())
+                return mirror;
+
+            return null;
+        }
+
+        internal void ReclaimDoorFromOldMirror()
+        {
+            if (Door is not { Deleted: false } door || GetOldTrammelOwner(door) is not BaseHouseDoorAddon mirror)
+                return;
+
+            mirror.Door = null;
+            door.Addon = this;
+            door.MoveToWorld(Location, Map);
+        }
+
+        internal override IEnumerable<(Item Item, Point3D Offset)> DecorationComponents()
+        {
+            foreach (var component in base.DecorationComponents())
+                yield return component;
+
+            if (Door is { Deleted: false } door)
+                yield return (door, door.Location - Location);
         }
 
         public override AddonFitResult CouldFit(IPoint3D p, Map map, Mobile from, ref BaseHouse house)

@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\Spawner.NamesAndCounts.cs
  * CHANGELOG:
+ *   11/28/2026, Adam:
+ *      - Duplicate spawn entries explicitly to keep the spawners independent.
  *   5/22/2026, Adam:
  *      - New Module checkin
  *  5/14/2023, Adam (Count)
@@ -92,6 +94,7 @@ namespace Server.Mobiles
                 return list.AsReadOnly();
             }
         }
+        [CopyableAttribute(CopyType.DoNotCopy)]
         public ArrayList ObjectNamesRaw
         {
             get { return m_ObjectNames; }

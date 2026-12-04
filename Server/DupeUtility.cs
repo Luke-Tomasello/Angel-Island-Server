@@ -21,6 +21,37 @@
 
 /* Server\DupeUtility.cs
    * ChangeLog:
+   *  11/29/2026, Adam (Door duplication)
+   *      Let doors supply their copies and map constructor-created attachments for deep relinking.
+   *  11/28/2026, Adam (Faithful item duplication)
+   *      Require a new copy of the source type and discard wrong-type copies.
+   *      Copy the state of attachments supplied by a constructor using the shared ownership walk.
+   *  11/24/2026, Adam
+   *      Honor inherited Dupe overrides when copying concrete items.
+   *      Shared flatten policy: FlattenComponentToStatic(component) and FlattenAddonToStatics(addon,
+   *      origin, map). The addon-component -> Static flatten now lives in one place, used by ShallowDupe's
+   *      AddonToStatic path, MirrorFelucca's world mirror, and [dupe static, instead of three near-identical copies.
+   *  11/24/2026, Adam
+   *      Shared reference-walk consolidation (relink/validate):
+   *      - Relink now discovers item-reference properties via the single authoritative
+   *        Utility.ItemReferenceProperties walk (Item/IEntity, indexers skipped, CopyableAttribute
+   *        honored), shared with MirrorFelucca so the two can no longer drift.
+   *      - Added map-aware ValidateDupe: a copy still pointing at the source item is a FAILED relink
+   *        when that target was duplicated (in the itemMap), and only a legitimate shared reference
+   *        when it was not -- the distinction the old MirrorFelucca validator missed.
+   *      - Added ValidateDeepDupes (off by default) so DeepDupeTests can self-check a duped graph
+   *        without changing normal dupe behavior.
+   *  11/23/2026, Adam
+   *      Deep dupe hardening (DeepDupe), correctness + reliability:
+   *      - Single copy policy: every shallow-copy path now CopyProperties after construction,
+   *        so stackables keep their amount (a Dupe(1) override was leaving them at 1).
+   *      - Single ownership rule: clear any contents a Dupe override / AutoFills container
+   *        generated into the shallow copy before rebuilding the source's contents, so content
+   *        is never duplicated on top of generated content (no doubled gold/loot/reagents).
+   *      - Transactional: a failure anywhere rolls back every item the dupe created (no orphaned
+   *        world items) and is logged to Logs\DupeUtility.log, instead of silently returning null.
+   *      - Relink walks the source->copy pairs directly (no World.FindItem round-trip) and logs
+   *        property failures instead of swallowing them.
    *  5/11/2026, Adam
    *      Initial creation.
    *      Centralized item duplication infrastructure.
@@ -58,10 +89,14 @@ namespace Server
             // full addon reconstruction is not desired.
             AddonToStatic = 0x01,
 
-            // Recursively duplicate container contents.
-            // Reserved for future deep-copy support.
+            // Recursively duplicate container contents (a deep dupe).
             Deep = 0x02,
         }
+
+        // Optional post-dupe self-check, OFF by default so normal dupes are byte-for-byte unchanged.
+        // Tests (DeepDupeTests) flip this on to assert, via the shared ValidateDupe, that every item
+        // reference in a deep-duped graph relinked to its copy (or was a legitimate out-of-graph share).
+        public static bool ValidateDeepDupes = false;
 
         public static Item? Dupe(Item source, DupeFlags flags = DupeFlags.AddonToStatic)
         {
@@ -71,78 +106,121 @@ namespace Server
             return ShallowDupe(source, flags);
         }
 
+        // A deep dupe is transactional: it builds the whole cloned graph, and if anything goes
+        // wrong it deletes every item it created and returns null, so a failed dupe can never leave
+        // orphaned items registered in the world.
         private static Item? DeepDupe(Item source, DupeFlags flags)
         {
             if (source == null || source.Deleted)
                 return null;
 
+            List<Item> created = new List<Item>();                              // everything made, for rollback
+            Dictionary<Serial, Item> itemMap = new Dictionary<Serial, Item>();  // source serial -> its copy
+            List<(Item Source, Item Copy)> pairs = new List<(Item, Item)>();    // walked, in creation order
+
             try
             {
-                Dictionary<Serial, Item> itemMap = new Dictionary<Serial, Item>();
+                // Phase 1: build the containment tree and record the source -> copy mapping.
+                Item? root = DeepDupeWorker(source, flags, itemMap, pairs, created);
 
-                // Phase 1:
-                // Recursively construct the containment tree while building
-                // the old -> new remap table.
-                Item? root = DeepDupeWorker(source, flags, itemMap);
+                if (root == null)
+                    throw new ApplicationException("the root shallow dupe returned null");
 
-                // Phase 2:
-                // Repair logical item-to-item relationships now that the
-                // entire duplicated object graph exists.
-                RelinkItemReferences(itemMap);
+                // Phase 2: repair logical item-to-item references now that the whole graph exists.
+                RelinkItemReferences(pairs, itemMap);
+
+                // Optional self-check (tests only; no-op in normal use).
+                if (ValidateDeepDupes)
+                    foreach ((Item src, Item copy) in pairs)
+                        if (!ValidateDupe(src, copy, itemMap, msg => Log("validate: {0}", msg)))
+                            Log("deep dupe validation flagged 0x{0:X} ({1})", src.Serial.Value, src.GetType().Name);
 
                 return root;
             }
-            catch
+            catch (Exception ex)
             {
+                Log("deep dupe of {0} (0x{1:X}) failed after {2} created item(s); rolling back. {3}",
+                    source.GetType().Name, source.Serial.Value, created.Count, ex);
+
+                Rollback(created);
                 return null;
             }
         }
 
-        private static Item? DeepDupeWorker(Item source, DupeFlags flags, Dictionary<Serial, Item> itemMap)
+        // Delete, newest first, everything a failed deep dupe created. Deleting a container also
+        // deletes its contents, so the Deleted guard keeps the double deletes harmless.
+        private static void Rollback(List<Item> created)
+        {
+            for (int i = created.Count - 1; i >= 0; i--)
+            {
+                try
+                {
+                    if (!created[i].Deleted)
+                        created[i].Delete();
+                }
+                catch (Exception ex)
+                {
+                    Log("rollback: deleting 0x{0:X} threw. {1}", created[i].Serial.Value, ex);
+                }
+            }
+        }
+
+        private static Item? DeepDupeWorker(Item source, DupeFlags flags, Dictionary<Serial, Item> itemMap, List<(Item Source, Item Copy)> pairs, List<Item> created)
         {
             if (source == null || source.Deleted)
                 return null;
 
-            // Perform normal shallow duplication first.
+            if (itemMap.TryGetValue(source.Serial, out Item? existing))
+                return existing;
+
+            // Shallow-copy this node first.
             Item? copy = ShallowDupe(source, flags);
 
             if (copy == null)
                 return null;
 
-            // Register remap entry for later logical relinking.
-            itemMap[source.Serial] = copy;
+            created.Add(copy);
+            RegisterCopy(source, copy, itemMap, pairs);
 
             // Preserve relative/internal item position.
             copy.Location = source.Location;
 
-            // Recursive containment duplication.
-            //
-            // Structural tree construction is explicit here and does NOT rely
-            // on generalized relinking.
-            if (source is Container srcContainer &&
-                copy is Container dstContainer)
+            // Recursive containment duplication. Deep dupe owns containment explicitly and
+            // reproduces the SOURCE's contents exactly.
+            if (source is Container srcContainer && copy is Container dstContainer)
             {
-                List<Item> children = new List<Item>(srcContainer.Items);
+                // A Dupe override or an AutoFills container may have generated its own contents into
+                // the shallow copy. Clear them before rebuilding the source's contents, so content is
+                // never duplicated on top of generated content (which would double gold/loot/reagents).
+                if (dstContainer.Items.Count > 0)
+                {
+                    foreach (Item generated in new List<Item>(dstContainer.Items))
+                    {
+                        try { generated.Delete(); }
+                        catch (Exception ex) { Log("clearing generated content 0x{0:X} threw. {1}", generated.Serial.Value, ex); }
+                    }
+                }
 
-                foreach (Item child in children)
+                foreach (Item child in new List<Item>(srcContainer.Items))
                 {
                     if (child == null || child.Deleted)
                         continue;
 
-                    Item? childCopy = DeepDupeWorker(child, flags, itemMap);
+                    Item? childCopy = DeepDupeWorker(child, flags, itemMap, pairs, created);
 
-                    if (childCopy == null || childCopy.Deleted)
-                        continue;
+                    // A deep dupe is all-or-nothing: a child we cannot duplicate fails the whole dupe
+                    // (and rolls back) rather than returning a clone that is quietly missing items.
+                    if (childCopy == null)
+                        throw new ApplicationException(string.Format(
+                            "could not duplicate child 0x{0:X} ({1}) of 0x{2:X}",
+                            child.Serial.Value, child.GetType().Name, source.Serial.Value));
 
-                    // Some legacy Dupe() implementations may auto-place the copy into
-                    // the source parent/container. Deep duplication owns containment
-                    // explicitly, so detach before inserting into the cloned container.
+                    // Some Dupe overrides auto-place the copy into the source's own container;
+                    // deep dupe owns containment, so detach before inserting into the clone.
                     if (childCopy.Parent is Container parent)
                         parent.RemoveItem(childCopy);
 
                     dstContainer.AddItem(childCopy);
-
-                    // Preserve original placement inside the container.
                     childCopy.Location = child.Location;
                 }
             }
@@ -150,127 +228,138 @@ namespace Server
             return copy;
         }
 
+        private static void RegisterCopy(Item source, Item copy, Dictionary<Serial, Item> itemMap,
+            List<(Item Source, Item Copy)> pairs)
+        {
+            if (itemMap.TryGetValue(source.Serial, out Item? existing))
+            {
+                if (existing != copy)
+                    throw new InvalidOperationException($"Multiple copies for owned item {source.Serial}.");
+                return;
+            }
+
+            itemMap.Add(source.Serial, copy);
+            pairs.Add((source, copy));
+
+            if (source.GetType() != copy.GetType())
+                return;
+
+            foreach (Utility.OwnedItemAttachment attachment in Utility.OwnedItemAttachments(source))
+                if (attachment.FindOn(copy) is Item { Deleted: false } part &&
+                    part != attachment.Item && part.GetType() == attachment.Item.GetType())
+                    RegisterCopy(attachment.Item, part, itemMap, pairs);
+        }
+
         private static Item? ShallowDupe(Item source, DupeFlags flags)
         {
             if (source == null || source.Deleted)
                 return null;
 
+            Item? copy = null;
             try
             {
-                // Optional addon flattening policy.
-                //
-                // Used by systems such as MirrorFelucca where addon reconstruction
-                // is intentionally collapsed into static world geometry.
-                if (source is AddonComponent ac &&
-                    flags.HasFlag(DupeFlags.AddonToStatic))
-                {
-                    Item flattened = new Static(ac.ItemID);
+                if (source is AddonComponent ac && flags.HasFlag(DupeFlags.AddonToStatic))
+                    return FlattenComponentToStatic(ac);
 
-                    Utility.CopyProperties(source, flattened);
+                bool hasOverride = HasDupeOverride(source);
+                copy = ConstructCopy(source, hasOverride);
 
-                    return flattened;
-                }
-
-                Item? copy = null;
-
-                // 1. Prefer explicit type-specific duplication.
-                // A Dupe override owns the full clone process, including property copy.
-                if (HasDupeOverride(source))
-                    return source.Dupe(1);
-
-                // 2. Known constructor patterns.
-                switch (source)
-                {
-                    case Static s:
-                        copy = new Static(s.ItemID);
-                        break;
-
-                    case LocalizedSign s:
-                        copy = new LocalizedSign(s.ItemID, s.LabelNumber);
-                        break;
-
-                    case Sign s:
-                        copy = new Sign(s.ItemID);
-                        break;
-
-                    case Item item when HasParameterlessConstructor(item.GetType()):
-                        copy = (Item)Activator.CreateInstance(item.GetType());
-                        break;
-
-                    case LockpickableDoor door:
-                        copy = (Item)Activator.CreateInstance(
-                            door.GetType(),
-                            door.ClosedID - (2 * (int)door.Facing),
-                            door.OpenedID - (2 * (int)door.Facing),
-                            door.OpenedSound,
-                            door.ClosedSound,
-                            door.Facing);
-
-                        break;
-
-                    case BaseDoor door:
-                        copy = (Item)Activator.CreateInstance(
-                            door.GetType(),
-                            door.Facing);
-
-                        break;
-
-                    default:
-                        copy = new Static(source.ItemID);
-                        break;
-                }
-
-                // 3. Failure.
                 if (copy == null)
                     return null;
 
-                // 4. Broad property copy with DoNotCopy support.
-                if (copy is BaseDoor)
-                {
-                    Utility.CopyProperties(source, copy);
-                    CopyDoorProperties(source as BaseDoor, copy as BaseDoor);
-                }
-                else
-                {
-                    Utility.CopyProperties(source, copy);
-                }
+                if (ReferenceEquals(copy, source) || copy.Deleted || copy.GetType() != source.GetType())
+                    throw new InvalidOperationException($"Expected a new live {source.GetType().FullName}, got {copy.GetType().FullName}.");
+
+                // Single copy policy: every path copies the source's properties after construction.
+                // A Dupe(int) override seeds only the amount/subtype, so without this a stackable keeps
+                // the constructed amount of 1 instead of the source's amount. This mirrors
+                // Utility.InformedDupe (Dupe then CopyProperties); CopyProperties owns any property-order
+                // quirks (e.g. a stackable's Amount setter also swapping its ItemID/Weight).
+                Utility.CopyProperties(source, copy);
+
+                if (!hasOverride)
+                    foreach (Utility.OwnedItemAttachment attachment in Utility.OwnedItemAttachments(source))
+                    {
+                        if (attachment.FindOn(copy) is not Item { Deleted: false } copiedPart ||
+                            copiedPart == attachment.Item || copiedPart.GetType() != attachment.Item.GetType())
+                            throw new InvalidOperationException($"The copy needs its own {attachment.Name} attachment.");
+
+                        Utility.CopyProperties(attachment.Item, copiedPart);
+                    }
 
                 return copy;
             }
-            catch
+            catch (Exception ex)
             {
+                if (copy != null && !ReferenceEquals(copy, source))
+                    Rollback(new List<Item> { copy });
+
+                Log("shallow dupe of {0} (0x{1:X}) threw. {2}", source.GetType().Name, source.Serial.Value, ex);
                 return null;
             }
         }
 
-        private static void CopyDoorProperties(BaseDoor source, BaseDoor dest)
+        // Flatten a single addon component to a standalone Static that mirrors its art and properties. The
+        // shared flatten policy: a component is not reconstructed, it becomes static world geometry. Callers:
+        // ShallowDupe's AddonToStatic path, MirrorFelucca's world mirror, and [dupe static.
+        public static Static FlattenComponentToStatic(AddonComponent component) => FlattenPartToStatic(component);
+
+        private static Static FlattenPartToStatic(Item item)
         {
-            dest.CustomClosedID = source.CustomClosedID;
-            dest.CustomOpenedID = source.CustomOpenedID;
-            dest.Facing = source.Facing;
-            dest.KeyValue = source.KeyValue;
-            dest.Open = source.Open;
-            dest.Locked = source.Locked;
-            dest.OpenedID = (source.OpenedID - (2 * (int)source.Facing));
-            dest.ClosedID = (source.ClosedID - (2 * (int)source.Facing));
-            dest.OpenedSound = source.OpenedSound;
-            dest.ClosedSound = source.ClosedSound;
-            dest.Offset = source.Offset;
-            dest.Link = source.Link;
+            Static copy = new Static(item.ItemID);
+            Utility.CopyProperties(item, copy);
+            return copy;
+        }
+
+        // Flatten a whole addon to deco statics: one Static per component, laid out at 'origin' using each
+        // component's Offset (the addon's own relative geometry). Returns the statics created.
+        public static List<Item> FlattenAddonToStatics(BaseAddon addon, Point3D origin, Map map)
+        {
+            List<Item> made = new();
+            if (addon != null)
+                foreach ((Item item, Point3D offset) in addon.DecorationComponents())
+                {
+                    Static copy = FlattenPartToStatic(item);
+                    copy.MoveToWorld(origin + offset, map);
+                    made.Add(copy);
+                }
+            return made;
+        }
+
+        // Use the item's override or a constructor that creates the concrete type.
+        // ShallowDupe copies the common properties after construction.
+        private static Item? ConstructCopy(Item source, bool hasOverride)
+        {
+            if (hasOverride)
+                return source.Dupe(1);
+
+            switch (source)
+            {
+                case LocalizedStatic s when s.GetType() == typeof(LocalizedStatic):
+                    return new LocalizedStatic(s.ItemID, s.LabelNumber);
+
+                case Static s when s.GetType() == typeof(Static):
+                    return new Static(s.ItemID);
+
+                case LocalizedSign s when s.GetType() == typeof(LocalizedSign):
+                    return new LocalizedSign(s.ItemID, s.LabelNumber);
+
+                case Sign s when s.GetType() == typeof(Sign):
+                    return new Sign(s.ItemID);
+
+                case Item item when item.GetType().GetConstructor(Type.EmptyTypes) != null:
+                    return (Item)Activator.CreateInstance(item.GetType());
+
+                default:
+                    throw new InvalidOperationException("The item needs a Dupe override or a supported constructor.");
+            }
         }
 
         private static bool HasDupeOverride(Item item)
         {
-            var type = item.GetType();
-
-            MethodInfo mi = type.GetMethod(
-                "Dupe",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly,
-                null,
-                new[] { typeof(int) },
-                null);
-
-            return mi != null;
+            MethodInfo? method = item.GetType().GetMethod(nameof(Item.Dupe), new[] { typeof(int) });
+            return method != null && method.DeclaringType != typeof(Item) &&
+                method.GetBaseDefinition().DeclaringType == typeof(Item);
         }
 
         private static bool HasParameterlessConstructor(Type type)
@@ -282,15 +371,15 @@ namespace Server
                 null) != null;
         }
 
-        private static int RelinkItemReferences(Dictionary<Serial, Item> itemMap)
+        // Phase 2 of a deep dupe: for every (source, copy) pair, repoint the copy's item-valued
+        // properties from a source item to its corresponding copy. A reference that points outside
+        // the duplicated graph is left alone on purpose (the clone shares that external item).
+        private static int RelinkItemReferences(List<(Item Source, Item Copy)> pairs, Dictionary<Serial, Item> itemMap)
         {
             int count = 0;
 
-            foreach (KeyValuePair<Serial, Item> kvp in itemMap)
+            foreach ((Item source, Item dest) in pairs)
             {
-                Item? source = World.FindItem(kvp.Key);
-                Item dest = kvp.Value;
-
                 if (source == null || source.Deleted || dest == null || dest.Deleted)
                     continue;
 
@@ -303,51 +392,21 @@ namespace Server
         {
             int count = 0;
 
-            if (source == null || source.Deleted || dest == null || dest.Deleted)
-                return 0;
-
-            PropertyInfo[] props = Utility.ItemRWProperties(source);
-
-            for (int i = 0; i < props.Length; i++)
+            // Discovery of which properties hold an item reference (indexers, CopyableAttribute and
+            // Item/IEntity typing) is the shared, authoritative Utility.ItemReferenceProperties walk.
+            foreach (PropertyInfo prop in Utility.ItemReferenceProperties(source))
             {
-                PropertyInfo prop = props[i];
-
                 try
                 {
-                    if (prop.GetIndexParameters().Length != 0)
-                        continue;
-
-                    CopyableAttribute ca = Utility.GetCA(source.GetType(), prop.Name);
-
-                    if (ca != null && (ca.CopyType == CopyType.DoNotCopy || ca.CopyType == CopyType.DoNotRelink))
-                        continue;
-
-                    bool itemProperty = typeof(Item).IsAssignableFrom(prop.PropertyType);
-                    bool entityProperty = typeof(IEntity).IsAssignableFrom(prop.PropertyType);
-
-                    if (!itemProperty && !entityProperty)
-                        continue;
-
                     object? sourceValue = prop.GetValue(source, null);
 
-                    if (sourceValue == null)
-                        continue;
-
-                    Item? oldTarget = sourceValue as Item;
-
-                    if (oldTarget == null && sourceValue is IEntity entity)
-                        oldTarget = entity as Item;
+                    Item? oldTarget = sourceValue as Item ?? (sourceValue as IEntity) as Item;
 
                     if (oldTarget == null || oldTarget.Deleted)
                         continue;
 
-                    if (!itemMap.TryGetValue(oldTarget.Serial, out Item? newTarget))
-                        continue;
-
-                    if (newTarget == null || newTarget.Deleted)
-                        continue;
-
-                    if (newTarget.Map != dest.Map)
+                    // Only repoint references that fall inside the duplicated graph.
+                    if (!itemMap.TryGetValue(oldTarget.Serial, out Item? newTarget) || newTarget == null || newTarget.Deleted)
                         continue;
 
                     if (!prop.PropertyType.IsAssignableFrom(newTarget.GetType()))
@@ -356,13 +415,106 @@ namespace Server
                     prop.SetValue(dest, newTarget, null);
                     count++;
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Ignore reflection/property side effects for now.
+                    Log("relink {0}.{1} on 0x{2:X} threw. {3}", source.GetType().Name, prop.Name, dest.Serial.Value, ex);
                 }
             }
 
             return count;
+        }
+
+        // Post-dupe validation (map-aware). Every item reference the SOURCE holds is checked on the COPY:
+        //  - If the referenced item was itself duplicated (present in itemMap), the copy MUST point at the
+        //    duplicate. A copy still pointing at the ORIGINAL there is a FAILED relink -- not an
+        //    intentional share. (This is the blind spot in the original MirrorFelucca.ValidateDupe, which
+        //    accepted any preserved source reference without consulting the map.)
+        //  - If the referenced item was NOT duplicated (outside this dupe's universe), the shared original
+        //    reference is the correct, expected result.
+        // Diagnostic only: it reports via 'log' and returns a verdict; it never mutates the graph.
+        public static bool ValidateDupe(Item source, Item dest, IDictionary<Serial, Item> itemMap, Action<string> log = null)
+        {
+            if (source == null || dest == null)
+            {
+                log?.Invoke(string.Format("ValidateDupe: source={0} dest={1}",
+                    source == null ? "null" : source.ToString(), dest == null ? "null" : dest.ToString()));
+                return false;
+            }
+
+            // Intentional type changes (e.g. AddonComponent -> Static) carry no comparable properties.
+            if (source.GetType() != dest.GetType())
+                return true;
+
+            bool valid = true;
+
+            foreach (PropertyInfo prop in Utility.ItemReferenceProperties(source))
+            {
+                try
+                {
+                    Item? st = prop.GetValue(source, null) as Item;
+
+                    if (st == null)
+                        continue;
+
+                    Item? dt = prop.GetValue(dest, null) as Item;
+
+                    Item? copy = null;
+                    bool inMap = itemMap != null
+                        && itemMap.TryGetValue(st.Serial, out copy)
+                        && copy != null && !copy.Deleted;
+
+                    if (inMap)
+                    {
+                        // the referenced item was duplicated; the copy must point at that duplicate
+                        if (!ReferenceEquals(dt, copy))
+                        {
+                            log?.Invoke(string.Format("ValidateDupe: {0}.{1} not relinked to copy (source ref={2}, expected={3}, got={4})",
+                                source, prop.Name, st, copy, dt == null ? "null" : dt.ToString()));
+                            valid = false;
+                        }
+                    }
+                    else
+                    {
+                        // referenced item is outside this dupe's universe: the shared original is correct
+                        if (dt == null)
+                        {
+                            log?.Invoke(string.Format("ValidateDupe: {0}.{1} dest reference is null (source ref={2})", source, prop.Name, st));
+                            valid = false;
+                        }
+                        else if (!ReferenceEquals(dt, st))
+                        {
+                            log?.Invoke(string.Format("ValidateDupe: {0}.{1} unexpectedly relinked (shared source ref={2}, got={3})", source, prop.Name, st, dt));
+                            valid = false;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log?.Invoke(string.Format("ValidateDupe: exception reading {0}.{1}: {2}", source, prop.Name, ex.Message));
+                    valid = false;
+                }
+            }
+
+            return valid;
+        }
+
+        // Dupe diagnostics: console plus Logs\DupeUtility.log. A deep dupe should be silent in
+        // normal use; a line here means a dupe failed or rolled back, and that must not be lost.
+        private static void Log(string format, params object[] args)
+        {
+            string msg = "[DupeUtility] " + string.Format(format, args);
+
+            try { Console.WriteLine(msg); } catch { }
+
+            try
+            {
+                string dir = Path.Combine(Core.ExeDirectory, "Logs");
+                Directory.CreateDirectory(dir);
+                File.AppendAllText(
+                    Path.Combine(dir, "DupeUtility.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + Environment.NewLine);
+            }
+            catch { }
         }
         #region XML
         public static bool DupeToClipboard(Item source, DupeFlags flags = DupeFlags.Deep)

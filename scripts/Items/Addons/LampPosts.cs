@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/LampPosts.cs
  * ChangeLog
+ *	12/3/26, Adam
+ *		Expose the owned light so mirror rosters track it with the lamp.
  *	8/8/23, Yoar
  *		Initial version
  */
@@ -34,6 +36,9 @@ namespace Server.Items
     public abstract class BaseAddonLight : BaseAddon
     {
         protected Item m_Light;
+
+        [OwnedItem]
+        public Item? LightItem => m_Light;
 
         [Constructable]
         public BaseAddonLight(int unlitItemID, int litItemID)

@@ -21,6 +21,8 @@
 
 /* Engines/Township/Items/Decorations/Floor.cs
  * CHANGELOG:
+ * 12/3/26, Adam
+ *      Duplicate township floors using their existing art.
  * 3/17/22, Adam
  *  Update OnBuild to use new parm list
  * 1/17/22, Yoar
@@ -69,6 +71,9 @@ namespace Server.Township
             : base(itemID)
         {
         }
+
+        protected override TownshipStatic CreateDupe() =>
+            GetType() == typeof(TownshipFloor) ? new TownshipFloor(ItemID) : base.CreateDupe();
 
         public override void OnBuild(Mobile from)
         {

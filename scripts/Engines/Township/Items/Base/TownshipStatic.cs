@@ -21,6 +21,8 @@
 
 /* Engines/Township/Items/Base/TownshipStatic.cs
  * CHANGELOG:
+ *  12/3/2026, Adam (Township duplication)
+ *      Copy township construction and durability without transferring registry ownership.
  *  9/7/2023, Adam (OnDoubleClick)
  *      Now call TownshipItemHelper.LikelyDamager() before invoking all the damage logic which also includes AFK checks.
  * 3/17/22, Adam
@@ -159,6 +161,26 @@ namespace Server.Township
         public TownshipStatic(int itemID, int count)
             : this(Utility.Random(itemID, count))
         {
+        }
+
+        public override Item Dupe(int amount)
+        {
+            TownshipStatic copy = CreateDupe();
+            copy.m_HitsMax = m_HitsMax;
+            copy.m_Hits = m_Hits;
+            copy.m_LastDamage = m_LastDamage;
+            copy.m_LastRepair = m_LastRepair;
+            return base.Dupe(copy, amount);
+        }
+
+        protected virtual TownshipStatic CreateDupe()
+        {
+            Type type = GetType();
+            if (type == typeof(TownshipStatic))
+                return new TownshipStatic(ItemID);
+
+            // Decorative subclasses with a default constructor already copy through that constructor.
+            return (TownshipStatic)Activator.CreateInstance(type)!;
         }
 
         public virtual void OnBuild(Mobile from)

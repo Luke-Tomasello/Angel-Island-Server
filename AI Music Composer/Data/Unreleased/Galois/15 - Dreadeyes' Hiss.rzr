@@ -1,0 +1,11 @@
+# Song: Dreadeyes' Hiss
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '*spits venom*' 
+say '[play +265 .4 +220' 

@@ -1,0 +1,41 @@
+# Song: Yakety Sax
+# Author: Galois
+# Price: 0
+# Instrument: LapHarp
+# Prefetch: True
+# NewTimer: True
+# Tempo: 0
+# ConcertMode: False
+# Napster: True
+say '[play +c 0.65 dh 0.01 dsh 0.01 eh 0.01 -cl +fh 0.22 fh 0.21 -f +dh 0.09 c 0.09 +f 0.09 a 0.08' 
+say '[play -cl c 0.09 -ah 0.09 dh 0.21 -f c 0.09 a 0.09 g 0.09 -ah 0.08' 
+say '[play -cl +f 0.22 g 0.09 gs 0.08 -f a 0.09 c 0.09 dh 0.09 +c 0.08' 
+say '[play -cl +fh 0.22 -f 0.22 0.10 +c 0.09 +dh 0.09 +eh 0.08' 
+say '[play -cl +fh 0.22 fh 0.21 -f +dh 0.09 c 0.09 +f 0.09 a 0.08' 
+say '[play -cl c 0.09 -ah 0.09 dh 0.21 -f c 0.09 a 0.09 g 0.09 -ah 0.08' 
+say '[play -g +c 0.22 c 0.09 +c 0.08 -g eh 0.09 +gh 0.09 +dsh 0.21' 
+say '[play -g +c 0.22 0.23 -g 0.10 +c 0.09 +dh 0.09 +eh 0.08' 
+say '[play -f +fh 0.22 fh 0.21 -f +fh 0.22 fh 0.13 dh 0.01 dsh 0.01 eh 0.01' 
+say '[play -f +fh 0.22 fh 0.21 -f +dh 0.09 c 0.09 +a 0.09 f 0.08' 
+say '[play -as +as 0.22 as 0.21 -as +as 0.22 as 0.21' 
+say '[play -as dh 0.22 fh 0.09 gh 0.09 -as gsh 0.09 fh 0.09 0.21' 
+say '[play -f +ah 0.09 gsh 0.09 ah 0.09 +gsh 0.08 -f +ah 0.09 +ch 0.09 0.21' 
+say '[play -f +ah 0.09 ch 0.09 ah 0.09 fh 0.09 -f 0.22 0.21' 
+say '[play -f +gsh 0.09 gh 0.22 dh 0.08 -cl +gh 0.22 +fh 0.22' 
+say '[play -f 0.22 0.23 0.22 +c 0.14 dh 0.01 dsh 0.01 eh 0.01' 
+say '[play -cl +fh 0.22 fh 0.21 -f +dh 0.09 c 0.09 +f 0.09 a 0.08' 
+say '[play -cl c 0.09 -ah 0.09 dh 0.21 -f c 0.09 a 0.09 g 0.09 -ah 0.08' 
+say '[play -cl +f 0.22 g 0.09 gs 0.08 -f a 0.09 c 0.09 dh 0.09 +c 0.08' 
+say '[play -cl +fh 0.22 -f 0.22 0.10 +c 0.09 +dh 0.09 +eh 0.08' 
+say '[play -cl +fh 0.22 fh 0.21 -f +dh 0.09 c 0.09 +f 0.09 a 0.08' 
+say '[play -cl c 0.09 -ah 0.09 dh 0.21 -f c 0.09 a 0.09 g 0.09 -ah 0.08' 
+say '[play -g +c 0.22 c 0.09 +c 0.08 -g eh 0.09 +gh 0.09 +dsh 0.21' 
+say '[play -g +c 0.22 0.23 -g 0.10 +c 0.09 +dh 0.09 +eh 0.08' 
+say '[play -f +fh 0.22 fh 0.21 -f +fh 0.22 fh 0.13 dh 0.01 dsh 0.01 eh 0.01' 
+say '[play -f +fh 0.22 fh 0.21 -f +dh 0.09 c 0.09 +a 0.09 f 0.08' 
+say '[play -as +as 0.22 as 0.21 -as +as 0.22 as 0.21' 
+say '[play -as dh 0.22 fh 0.09 gh 0.09 -as gsh 0.09 fh 0.09 0.21' 
+say '[play -f +ah 0.09 gsh 0.09 ah 0.09 +gsh 0.08 -f +ah 0.09 +ch 0.09 0.21' 
+say '[play -f +ah 0.09 ch 0.09 ah 0.09 fh 0.09 -f 0.22 0.21' 
+say '[play -f +gsh 0.09 gh 0.22 +dh 0.08 -cl +gh 0.22 +fh 0.22' 
+say '[play -f' 

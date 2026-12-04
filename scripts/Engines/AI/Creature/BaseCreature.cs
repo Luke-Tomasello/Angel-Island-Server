@@ -21,6 +21,13 @@
 
 /* Scripts/Engines/AI/Creature/BaseCreature.cs
  * ChangeLog
+ *  12/2/2026, Adam (Spawner definitions)
+ *      Let legacy template capture omit the former handler field.
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Generate loot and carving rewards from portable spawner packs.
+ *      Identify portable mobile template copies the same way as legacy copies.
+ *  11/23/2026, Adam (returning home)
+ *      Use the spawner's placement rules when moving a creature back home. Retry when there is no accepted point.
  *  11/15/2026, Adam (HireDismissed)
  *      CreatureBoolTable.HireDismissed: a hireling dismissed by its master, waiting to vanish when no player can see it
  *      (BaseHire.VanishWhenDismissed). Saved with the other creature bools, so it survives a restart.
@@ -2483,27 +2490,7 @@ namespace Server.Mobiles
             set { base.IsInvulnerable = value; }
         }
         [CommandProperty(AccessLevel.GameMaster)]
-        public Serial TemplateSource
-        {
-            get
-            {
-                if (this.Spawner != null && this.Spawner.TemplateMobile != null &&
-                    !this.Spawner.TemplateMobile.Deleted)
-                    return this.Spawner.TemplateMobile.Serial;
-                else
-                    return Serial.MinusOne;
-            }
-        }
-        [CommandProperty(AccessLevel.GameMaster)]
-        public bool TemplateCopy
-        {
-            get
-            {
-                return this.Spawner != null &&
-                    this.Spawner.TemplateMobile != null &&
-                    !this.Spawner.TemplateMobile.Deleted;
-            }
-        }
+        public bool TemplateCopy => Spawner is { HasMobileTemplate: true };
         public BaseAI AIObject { get { return m_AI; } }
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -4278,7 +4265,7 @@ namespace Server.Mobiles
                     {
                         //if (GetFlagData(m_flagData, FlagData.HasLastControlMaster))
                         if (GetFlag(SaveFlags.HasLastControlMaster))
-                            writer.Write(m_LastControlMaster);
+                            writer.WriteLastControlMaster(m_LastControlMaster);
 
                         goto case 42;
                     }
@@ -7535,11 +7522,11 @@ namespace Server.Mobiles
                     PackItem(loot);
                 }
 
-                if (spawner.LootPack != null && !spawner.LootPack.Deleted)
+                if (spawner.HasLootDefinition)
                 {
                     try
                     {
-                        foreach (Item loot in GenerateTemplateLoot(spawner.LootPack))
+                        foreach (Item loot in spawner.GenerateDefinitionLoot(Spawner.DefinitionSlot.Loot))
                         {
                             if (Logger == null)
                                 Logger = new LogHelper("LootPack.log", false, true);
@@ -7596,13 +7583,13 @@ namespace Server.Mobiles
         {
             LogHelper? Logger = null;
 
-            if (spawner != null && !spawner.Deleted && spawner.CarvePack != null && !spawner.CarvePack.Deleted)
+            if (spawner != null && !spawner.Deleted && spawner.HasCarveDefinition)
             {
                 try
                 {
                     bool any = false;
 
-                    foreach (Item loot in GenerateTemplateLoot(spawner.CarvePack))
+                    foreach (Item loot in spawner.GenerateDefinitionLoot(Spawner.DefinitionSlot.Carve))
                     {
                         if (Logger == null)
                             Logger = new LogHelper("CarvePack.log", false, true);
@@ -9777,9 +9764,10 @@ namespace Server.Mobiles
             bool Distance_Rule = DistanceRule();
 
             if (ClearPath_Rule || Distance_Rule)
-                if (Utility.AnyoneCanSeeMe(this) == false)
+                if (Utility.AnyoneCanSeeMe(this) == false && Spawner.Map == Map &&
+                    Spawner.TryGetSpawnPosition(this, out Point3D location))
                 {
-                    Location = Spawner.GetSpawnPosition(Map, Spawner.Location, Spawner.HomeRange, Spawner.SpawnerFlags, this);
+                    Location = location;
                     if (AIObject != null)
                     {
                         AIObject.Path = null;

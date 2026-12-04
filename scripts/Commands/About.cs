@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/About.cs
  * 	CHANGELOG:
+ *  12/3/26, Adam (Shard ruleset)
+ *      Report the base ruleset separately from the public shard name.
  *  11/16/26, Adam (-uomc)
  *      [about names the Music Conservatory (Core.PublicName), not Upheaval, whose rules it runs on.
  * 	11/16/26, Adam (version)
@@ -48,7 +50,7 @@ namespace Server.Commands
             try
             {
 
-                string serverName = Core.PublicName;      // the Music Conservatory says its own name
+                string serverName = Core.PublicName;
 
                 if (Core.ServerID == ServerID.Seasons)
                     serverName = string.Format("{0} S{1}", serverName, Core.SeasonVariant);
@@ -57,18 +59,17 @@ namespace Server.Commands
                     ? string.Format(" ({0})", Utility.GetCustomEnumNames(typeof(ReleasePhase))[(int)Core.ReleasePhase])
                     : "";
 
-                string testCenter = Core.GMNTC_CFG ? " (Test Center)" : "";
-
-                string output = string.Format("{0}{1}{2} - Version {3}",
+                string output = string.Format("{0}{1} - Version {2}",
                     serverName,
                     phase,
-                    testCenter,
                     Utility.BuildVersion());
 
                 e.Mobile.SendMessage(0x35, output);
+                if (!Core.RuleSets.LoginServerRules())
+                    e.Mobile.SendMessage(0x35, "Base ruleset is {0}.", Core.RuleSets.BaseName);
 
                 output = string.Format("{0} runs a T2A core, with OSI published enhancements through {1} ({2}).",
-                    Core.Server,
+                    Core.PublicName,
                     PublishInfo.Publish, PublishInfo.PublishDate.ToString("dd-MM-yyyy"));
 
                 e.Mobile.SendMessage(0x35, output);

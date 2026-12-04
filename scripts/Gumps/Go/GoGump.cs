@@ -21,6 +21,8 @@
 
 /* Scripts/Gumps/Go/GoGump.cs
  * Changelog:
+ *  11/25/2026, Adam
+ *      The shared Go check allows clones to travel within Trammel from the menu.
  *  10/22/2026, Adam
  *      OnResponse: a destination is checked by CommandHandlers.PlayerMayGo before moving (player-level users may not
  *      change facet, and on Trammel may only go to the new player starting area). Staff are unchanged.
@@ -378,7 +380,7 @@ namespace Server.Gumps
                                 if (n.Map == Map.Felucca && m_Tree.Map == Map.Trammel)
                                     targetMap = Map.Trammel;
 
-                                // players: no change of facet, and on Trammel only the new player starting area
+                                // Use the same player travel rules as spoken Go.
                                 if (Server.Commands.CommandHandlers.PlayerMayGo(from, n.Location, targetMap))
                                     from.MoveToWorld(n.Location, targetMap);
                             }

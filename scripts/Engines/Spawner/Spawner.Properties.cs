@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\Spawner.Properties.cs
  * CHANGELOG:
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Generate artifacts from portable packs without live template objects.
  *   5/22/2026, Adam:
  *      - New Module checkin
  *  5/29/23, Yoar
@@ -169,17 +171,12 @@ namespace Server.Mobiles
         private WayPoint m_WayPoint;
         private Direction m_MobDirection;
         private string m_NavDest;
-        private Mobile m_TemplateMobile;
-        private Item m_TemplateItem;
-        private Item m_LootPack;
-        private Item m_CarvePack;
         private string m_CarveMessage;
         private bool m_CarveOverride;
         private DiceEntry m_GoldDice;
         private int m_GraphicID = 0;        // the spawner will us this alternative GraphicID (ItemID) if supplied.
         private string m_SetProp = null;    // set these properties on the spawned object
         private string m_SetSkill = null;   // set these skills on the spawned object
-        private bool m_TemplateInternalize = true;
         private Item m_TriggerLinkPlayers;
         private Item m_TriggerLinkCreature;
         private int m_GoodiesRadius;
@@ -394,69 +391,7 @@ namespace Server.Mobiles
         }
         #endregion LootStringProps
 
-        #region LootPack
-        //hold object for templated spawner use.
-        [CopyableAttribute(CopyType.DoNotRelink)]
-        [CommandProperty(AccessLevel.GameMaster)]
-        public virtual Item LootPack
-        {
-            get { return m_LootPack; }
-            set
-            {
-                if (m_LootPack != value)
-                {
-                    if (m_LootPack != null)
-                    {
-                        m_LootPack.SpawnerTempRefCount--;
-                        if (CanDeleteTemplate(m_LootPack))
-                            m_LootPack.Delete();
-                    }
-
-                    m_LootPack = value;
-
-                    if (m_LootPack != null)
-                    {
-                        if (m_TemplateInternalize)
-                            m_LootPack.MoveToIntStorage(true);
-
-                        m_LootPack.SpawnerTempRefCount++;
-                    }
-                }
-            }
-        }
-        #endregion
-
-        #region CarvePack
-        //carve object for templated spawner use.
-        [CopyableAttribute(CopyType.DoNotRelink)]
-        [CommandProperty(AccessLevel.GameMaster)]
-        public virtual Item CarvePack
-        {
-            get { return m_CarvePack; }
-            set
-            {
-                if (m_CarvePack != value)
-                {
-                    if (m_CarvePack != null)
-                    {
-                        m_CarvePack.SpawnerTempRefCount--;
-                        if (CanDeleteTemplate(m_CarvePack))
-                            m_CarvePack.Delete();
-                    }
-
-                    m_CarvePack = value;
-
-                    if (m_CarvePack != null)
-                    {
-                        if (m_TemplateInternalize)
-                            m_CarvePack.MoveToIntStorage(true);
-
-                        m_CarvePack.SpawnerTempRefCount++;
-                    }
-                }
-            }
-        }
-
+        #region Carve
         [CommandProperty(AccessLevel.GameMaster)]
         public virtual string CarveMessage
         {
@@ -476,37 +411,7 @@ namespace Server.Mobiles
         #endregion
 
         #region Artifacts
-        private Item m_ArtifactPack;
         private int m_ArtifactCount;
-
-        [CopyableAttribute(CopyType.DoNotRelink)]
-        [CommandProperty(AccessLevel.GameMaster)]
-        public virtual Item ArtifactPack
-        {
-            get { return m_ArtifactPack; }
-            set
-            {
-                if (m_ArtifactPack != value)
-                {
-                    if (m_ArtifactPack != null)
-                    {
-                        m_ArtifactPack.SpawnerTempRefCount--;
-                        if (CanDeleteTemplate(m_ArtifactPack))
-                            m_ArtifactPack.Delete();
-                    }
-
-                    m_ArtifactPack = value;
-
-                    if (m_ArtifactPack != null)
-                    {
-                        if (m_TemplateInternalize)
-                            m_ArtifactPack.MoveToIntStorage(true);
-
-                        m_ArtifactPack.SpawnerTempRefCount++;
-                    }
-                }
-            }
-        }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public virtual int ArtifactCount
@@ -520,7 +425,7 @@ namespace Server.Mobiles
 
         private void DistributeArtifacts(Mobile killed)
         {
-            if (m_ArtifactPack == null || m_ArtifactCount <= 0)
+            if (!HasArtifactDefinition || m_ArtifactCount <= 0)
                 return;
 
             Dictionary<Mobile, int> dict = new Dictionary<Mobile, int>();
@@ -589,7 +494,7 @@ namespace Server.Mobiles
 
             foreach (Mobile winner in winners)
             {
-                Item[] artifacts = BaseCreature.GenerateTemplateLoot(m_ArtifactPack);
+                Item[] artifacts = GenerateDefinitionLoot(DefinitionSlot.Artifact);
 
                 if (artifacts.Length != 0)
                 {

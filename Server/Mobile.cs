@@ -21,6 +21,8 @@
 
 /* Server/Mobile.cs
  * ChangeLog
+ *  11/25/26, Adam (FreezeDry packages)
+ *     - Use the reader's entity map when hydrating a mobile template.
  *  10/22/26, Adam
  *      Delete(): a ridden mobile mount (BaseMount) is deleted with its rider. It waits on the internal map, reachable
  *      only through the mount item deleted with the rider, and was left orphaned there (players and creatures alike).
@@ -7152,7 +7154,7 @@ namespace Server
                         m_Hits = reader.ReadInt();
                         m_Stam = reader.ReadInt();
                         m_Mana = reader.ReadInt();
-                        m_Map = reader.ReadMap();
+                        m_Map = reader.ReadEntityMap();
                         m_Blessed = reader.ReadBool();
                         m_Fame = reader.ReadInt();
                         m_Karma = reader.ReadInt();

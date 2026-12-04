@@ -21,6 +21,10 @@
 
 /* Scripts/Engines/DRDT/StaticRegion.cs
  * CHANGELOG
+ *  12/3/2026, Adam (Mirror rosters)
+ *      Save the owning mirror receipt ID for generated static regions.
+ *  11/25/2026, Adam (FreezeDry packages)
+ *      Preserve saved registration when serializing a staged region for conversion.
  * 11/16/26, Adam (-uomc)
  *      Green Acres house placement on the Music Conservatory too (ComposerConveniences).
  *  10/18/2026, Adam (AllowHarmful message)
@@ -1786,7 +1790,7 @@ namespace Server.Regions
 
             writer.Write((uint)m_ShardConfig);
 
-            writer.Write((bool)this.Registered);
+            writer.Write(writer.PreserveLoadedRegionRegistration ? WasRegistered : Registered);
 
             writer.Write((ulong)m_Flags);
             writer.Write((byte)m_Ruleset);
@@ -1906,8 +1910,12 @@ namespace Server.Regions
 
         #region Serialization (XML)
 
+        internal string? MirrorRosterId { get; set; }
+
         public virtual void Save(XmlElement xml)
         {
+            if (MirrorRosterId != null)
+                Write(xml, "mirrorRoster", MirrorRosterId);
             Write(xml, "map", Map.Name);
             Write(xml, "priority", Priority);
 
@@ -2027,6 +2035,7 @@ namespace Server.Regions
 
         public virtual void Load(XmlElement xml)
         {
+            MirrorRosterId = xml.HasAttribute("mirrorRoster") ? xml.GetAttribute("mirrorRoster") : null;
             Map? map = null;
             if (ReadMap(xml, "map", ref map))
                 Map = map;

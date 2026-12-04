@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\RaresSpawner.cs
  * Changelog:
+ *  11/27/2026, Adam (Spawner definitions)
+ *      Remove obsolete template property overrides.
  *  7/13/2023, Adam
  *      Initial creation
  *      Spawns rares using the Loot.RareFactoryItem() system.
@@ -76,8 +78,6 @@ namespace Server.Items
 
         #region Hide
         public override TemplateMode TemplateStyle { get; set; }
-        public override bool TemplateInternalize { get; set; }
-        public override int TemplateMobileDefinition { get; set; }
         public override BoolFlags Tamable { get; set; }
         public override bool StaticCorpse { get; set; }
         public override string SetProp { get; set; }
@@ -89,15 +89,10 @@ namespace Server.Items
         public override int GoodiesTotalMax { get; set; }
         public override int GoodiesRadius { get; set; }
         public override int ArtifactCount { get; set; }
-        public override Item ArtifactPack { get; set; }
         public override DebugFlags DebugMobile { get; set; }
         public override bool TemplateEnabled { get; }
         public override bool DynamicCopy { get; set; }
-        public override Mobile TemplateMobile { get; set; }
-        public override Item TemplateItem { get; set; }
         public override int GraphicID { get; set; }
-        public override Item LootPack { get; set; }
-        public override Item CarvePack { get; set; }
         public override string CarveMessage { get; set; }
         public override UInt32 PatchID { get; set; }
         public override DiceEntry GoldDice { get; set; }

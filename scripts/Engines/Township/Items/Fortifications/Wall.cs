@@ -21,6 +21,8 @@
 
 /* Engines/Township/Items/Fortifications/Wall.cs
  * CHANGELOG:
+ * 12/3/26, Adam
+ *      Duplicate fortification walls using their existing art.
  * 3/17/22, Adam
  *  Update OnBuild to use new parm list
  * 11/23/21, Yoar
@@ -73,6 +75,9 @@ namespace Server.Township
         {
             Weight = 150;
         }
+
+        protected override TownshipStatic CreateDupe() =>
+            GetType() == typeof(FortificationWall) ? new FortificationWall(ItemID) : base.CreateDupe();
 
         public override void OnBuild(Mobile from)
         {

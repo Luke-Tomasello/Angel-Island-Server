@@ -21,6 +21,11 @@
 
 /* Engines/CoreManagement/ClientManagementConsole.cs
  * ChangeLog
+ *  11/23/26, Adam (client enforcement enum; one block)
+ *      The four ForceGMN / WarnBadGMN bools are two ClientEnforcement props now, GMNCUOPolicy and GMNRZRPolicy
+ *      (Off | Warn | Kick).
+ *      The DEBUG and Release copies of these props differed only in the write AccessLevel, so they fold into one
+ *      block with a GMNWriteAccess const (Administrator in DEBUG, Owner in Release).
  *  11/21/26, Adam (warnings in Release)
  *      WarnBadGMNCUO and WarnBadGMNRZR exist in Release builds too (they were Debug only, so production's console
  *      couldn't show or change them), marked [ResetAtStartup] like the rest.
@@ -49,99 +54,46 @@ namespace Server.Engines.Consoles
         {
         }
 
+        // In a dev build GMs may tweak these; in production they are owner-only.
 #if DEBUG
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
-        [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool ForceGMNCUO
-        {
-            get => CoreAI.ForceGMNCUO;
-            set => CoreAI.ForceGMNCUO = value;
-        }
-
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
-        [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool ForceGMNRZR
-        {
-            get => CoreAI.ForceGMNRZR;
-            set => CoreAI.ForceGMNRZR = value;
-        }
-
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
-        public static bool FakeBadGMNCUO
-        {
-            get => CoreAI.FakeBadGMNCUO;
-            set => CoreAI.FakeBadGMNCUO = value;
-        }
-
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
-        public static bool FakeBadGMNRZR
-        {
-            get => CoreAI.FakeBadGMNRZR;
-            set => CoreAI.FakeBadGMNRZR = value;
-        }
-
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
-        [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool WarnBadGMNCUO
-        {
-            get => CoreAI.WarnBadGMNCUO;
-            set => CoreAI.WarnBadGMNCUO = value;
-        }
-
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
-        [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool WarnBadGMNRZR
-        {
-            get => CoreAI.WarnBadGMNRZR;
-            set => CoreAI.WarnBadGMNRZR = value;
-        }
+        private const AccessLevel GMNWriteAccess = AccessLevel.Administrator;
 #else
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Owner)]
+        private const AccessLevel GMNWriteAccess = AccessLevel.Owner;
+#endif
+
+        // How we treat a client / Razor that isn't our customized build (Off | Warn | Kick; see CoreAI.ClientEnforcement).
+        //  OwnerTools.ShardInit resets these at every start, so [ResetAtStartup] tells staff a change here lasts only
+        //  until the next restart (the props gump shows them in yellow).
+        [CommandProperty(AccessLevel.GameMaster, GMNWriteAccess)]
         [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool ForceGMNCUO
+        public static ClientEnforcement GMNCUOPolicy
         {
-            get => CoreAI.ForceGMNCUO;
-            set => CoreAI.ForceGMNCUO = value;
+            get => CoreAI.GMNCUOPolicy;
+            set => CoreAI.GMNCUOPolicy = value;
         }
 
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Owner)]
+        [CommandProperty(AccessLevel.GameMaster, GMNWriteAccess)]
         [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool ForceGMNRZR
+        public static ClientEnforcement GMNRZRPolicy
         {
-            get => CoreAI.ForceGMNRZR;
-            set => CoreAI.ForceGMNRZR = value;
+            get => CoreAI.GMNRZRPolicy;
+            set => CoreAI.GMNRZRPolicy = value;
         }
 
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Owner)]
+        // Testing aids: pretend the next connection failed the 'Code' test. Not serialized, not reset at startup.
+        [CommandProperty(AccessLevel.GameMaster, GMNWriteAccess)]
         public static bool FakeBadGMNCUO
         {
             get => CoreAI.FakeBadGMNCUO;
             set => CoreAI.FakeBadGMNCUO = value;
         }
 
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Owner)]
+        [CommandProperty(AccessLevel.GameMaster, GMNWriteAccess)]
         public static bool FakeBadGMNRZR
         {
             get => CoreAI.FakeBadGMNRZR;
             set => CoreAI.FakeBadGMNRZR = value;
         }
-
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Owner)]
-        [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool WarnBadGMNCUO
-        {
-            get => CoreAI.WarnBadGMNCUO;
-            set => CoreAI.WarnBadGMNCUO = value;
-        }
-
-        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Owner)]
-        [ResetAtStartup("OwnerTools.ShardInit")]
-        public static bool WarnBadGMNRZR
-        {
-            get => CoreAI.WarnBadGMNRZR;
-            set => CoreAI.WarnBadGMNRZR = value;
-        }
-#endif
 
         [CommandProperty(AccessLevel.Administrator)]
         public bool IPBinderEnabled
