@@ -70,13 +70,15 @@ If the world differs from the reviewed roster, the patch reports the conflict be
 
 ## Replace the old Dagger Isle Xmas 2023 installation
 
-The package includes the archived Dagger Isle build on Trammel, its linked Green Acres controls on Felucca, and Bryant's recovered spawner definition. The restore uses new collection scores and clears historical links to player characters.
+The package includes the archived Dagger Isle build on Trammel, its linked Green Acres controls on Felucca, Bryant's recovered spawner definition, and the Misfit Toys room with the S.S. Santa Claus. The restore uses new collection scores and clears historical links to player characters.
+
+The restored Wild Hunt spawner is at Trammel (4072, 439, 3). GMs can use `[Props` on a Wild Hunt captain to inspect its `Army`, start or stop it, and use `Manual_Respawn`. Administrators can adjust army size and hit points on the Winter Event Console.
 
 PatchV280 runs after world load. It uses the verified Siege roster to recognize the old installation across shards. It checks the objects' serials, types, creation times, facets, coordinates, and storage state. Some clones have already lost the 21 reviewed pieces of ordinary crate stock. The patch recognizes those cases and checks for unreviewed ownership before removing anything.
 
-The patch requires the verified `dagger_isle_Xmas_2023.fddb` in the shard's working directory or its `FreezeDriedAddons/` folder. A partial installation, changed object, unrelated contents, or unexpected live controller link defers cleanup. Player reward items stay in the world. Save the world after a successful cleanup to persist it.
+The patch accepts the verified original and expanded `dagger_isle_Xmas_2023.fddb` packages in the shard's working directory or `data/FreezeDry/`. A partial installation, changed object, unrelated contents, or unexpected live controller link defers cleanup. Player reward items stay in the world. Save the world after a successful cleanup to persist it.
 
-When ready to run the event, put the package in the shard's working directory and use `[FDRestore dagger_isle_Xmas_2023`. Confirm both recorded facets. Use the same name with `[FDArchive` and `[FDUnArchive` to store and reopen the installation.
+From Trammel, use `[FD dagger_isle_Xmas_2023 -restore` and confirm both recorded facets. Use the same name with `[FDArchive` and `[FDUnArchive` to store and reopen the installation.
 
 ## Per-shard Trammel mirror
 
@@ -136,3 +138,7 @@ Pirate preserves the 32-part addon layout that matches the Siege and Music Conse
 The Theren recovery package preserves completed treasure maps. An unfinished map whose old decoder is unavailable can be decoded again.
 
 Cove Invasion includes both archived champion engines. Its four capture areas use February 1, 2024 at 08:00 UTC as the cutoff. The restored Cove_Orcs engine spawned its first wave and advanced to the next on Test Center. References to individual spawned guards need a separate runtime-binding repair.
+
+## Inspect controllers in the world
+
+As a Seer or higher, use `[CD` and target a controller to open its graph. Select a row and click **Goto** to teleport to its location and facet. Choose an outgoing link and click **Visit Branch** to replace your jump list with the branch's world locations. Use `[next` and `[prev` to visit them.

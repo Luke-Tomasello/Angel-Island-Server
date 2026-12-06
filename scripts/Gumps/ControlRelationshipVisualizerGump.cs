@@ -21,6 +21,8 @@
 
 /* Scripts/Gumps/ControlRelationshipVisualizerGump.cs
  * ChangeLog
+ *  12/4/2026, Adam
+ *      Jump to the selected object or load the selected branch's facet-aware locations into the jump list.
  *  12/1/2026, Adam
  *      Render the [CD walk as a colored, indented tree. The caller (ControlDebugger) builds the body HTML
  *      (one line per node: role chip, type, serial, the slot each link travels on, and the node's key
@@ -35,6 +37,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Server.Commands;
+using Server.Mobiles;
 using Server.Network;
 using Server.Targeting;
 
@@ -55,7 +58,9 @@ namespace Server.Gumps
         private const int HighlightBranch = 7;
         private const int CompareBranch = 8;
         private const int ClearHighlights = 9;
-        private const int FirstRowButton = 10;
+        private const int GotoSelected = 10;
+        private const int VisitBranch = 11;
+        private const int FirstRowButton = 12;
         private const int MarkerArt = 0x376A;
         private const int MarkerHue = 0x47E;
 
@@ -127,10 +132,9 @@ namespace Server.Gumps
 
             Panel(384, 74);
             AddHtml(16, 388, 606, 38, $"<basefont color=#FFFFFF>Selected<br>{rows[selected].Html.TrimStart(' ')}", false, true);
-            AddButton(18, 430, 4005, 4007, BlinkSelected, GumpButtonType.Reply, 0);
-            AddLabel(54, 431, 1152, "Blink Selected");
-            AddButton(204, 430, 4005, 4007, FindInGraph, GumpButtonType.Reply, 0);
-            AddLabel(240, 431, 1152, "Find in Graph");
+            AddAction(18, 430, BlinkSelected, "Blink Selected");
+            AddAction(204, 430, GotoSelected, "Goto");
+            AddAction(390, 430, FindInGraph, "Find in Graph");
 
             Panel(462, 76);
             if (SelectedLink is Link link)
@@ -140,23 +144,23 @@ namespace Server.Gumps
                 if (m_SelectedLink + 1 < m_Links.Length)
                     AddButton(592, 466, 4005, 4007, NextLink, GumpButtonType.Reply, 0);
                 AddLabel(54, 467, 1152, $"{m_SelectedLink + 1}/{m_Links.Length}  {link.Slot} to {link.Child.GetType().Name} {link.Child.Serial}");
-                AddButton(18, 490, 4005, 4007, HighlightBranch, GumpButtonType.Reply, 0);
-                AddLabel(54, 491, 1152, "Highlight Branch");
+                AddAction(18, 490, HighlightBranch, "Highlight Branch");
+                AddAction(170, 490, VisitBranch, "Visit Branch");
                 if (graph.Primary is Link primary && primary != link)
-                {
-                    AddButton(218, 490, 4005, 4007, CompareBranch, GumpButtonType.Reply, 0);
-                    AddLabel(254, 491, 1152, "Compare Branch");
-                }
+                    AddAction(322, 490, CompareBranch, "Compare Branch");
             }
             else
                 AddLabel(18, 467, 1152, "No outgoing links in this view.");
 
             if (graph.Primary != null)
-            {
-                AddButton(423, 490, 4005, 4007, ClearHighlights, GumpButtonType.Reply, 0);
-                AddLabel(459, 491, 1152, "Clear Highlights");
-            }
+                AddAction(474, 490, ClearHighlights, "Clear Highlights");
             AddHtml(18, 515, 602, 20, graph.HighlightLegend, false, false);
+        }
+
+        private void AddAction(int x, int y, int button, string label)
+        {
+            AddButton(x, y, 4005, 4007, button, GumpButtonType.Reply, 0);
+            AddLabel(x + 36, y + 1, 1152, label);
         }
 
         private void Panel(int y, int height)
@@ -183,6 +187,10 @@ namespace Server.Gumps
                     Blink(from, m_Graph.Rows[m_Selected].Item);
                     m_Graph.Show(m_Selected, m_SelectedLink);
                     break;
+                case GotoSelected:
+                    Goto(from, m_Graph.Rows[m_Selected].Item);
+                    m_Graph.Show(m_Selected, m_SelectedLink);
+                    break;
                 case FindInGraph:
                     from.SendMessage("Target a controller or item in this graph.");
                     from.Target = new FindControllerTarget(this);
@@ -201,6 +209,10 @@ namespace Server.Gumps
                     break;
                 case HighlightBranch when SelectedLink is Link link:
                     m_Graph.Highlight(link);
+                    m_Graph.Show(m_Selected, m_SelectedLink);
+                    break;
+                case VisitBranch when SelectedLink is Link branch:
+                    m_Graph.LoadBranchJumpList(branch);
                     m_Graph.Show(m_Selected, m_SelectedLink);
                     break;
                 case CompareBranch when SelectedLink is Link other && m_Graph.Primary is Link primary && primary != other:
@@ -247,6 +259,34 @@ namespace Server.Gumps
             from.Send(new LocationEffect(location, MarkerArt, 10, 16, MarkerHue, 0));
             item.LabelToHued(from, $"{item.GetType().Name} {item.Serial}", MarkerHue);
             from.SendMessage($"ControlDebugger: blinked {item.GetType().Name} {item.Serial}.");
+        }
+
+        private static bool TryGetWorldLocation(Mobile from, Item item, out Item.WorldLocation location, out Map? map)
+        {
+            location = default;
+            map = null;
+            if (!IsAvailable(from, item))
+                return false;
+
+            IEntity root = item.RootParent as IEntity ?? item;
+            map = root.Map;
+            if (!Commands.Diagnostics.IsWorldJumpLocation(root.Location, map))
+                return false;
+
+            location = new Item.WorldLocation(root.Location, map!);
+            return true;
+        }
+
+        private static void Goto(Mobile from, Item item)
+        {
+            if (!TryGetWorldLocation(from, item, out Item.WorldLocation location, out Map? map))
+            {
+                from.SendMessage("ControlDebugger: the selected item has no available world location.");
+                return;
+            }
+
+            from.MoveToWorld(location, map!);
+            from.SendMessage($"ControlDebugger: moved to {item.GetType().Name} {item.Serial} at {(Point3D)location} on {map}.");
         }
 
         private readonly record struct Link(Item Parent, string Slot, Item Child);
@@ -315,20 +355,42 @@ namespace Server.Gumps
                 m_RefreshTimer ??= Timer.DelayCall(RefreshInterval, RefreshInterval, Refresh);
             }
 
-            private HashSet<Item> Trace(Link link)
+            public void LoadBranchJumpList(Link link)
+            {
+                if (viewer is not PlayerMobile staff)
+                    return;
+
+                var locations = new System.Collections.ArrayList();
+                foreach (Item item in Trace(link))
+                    if (TryGetWorldLocation(viewer, item, out Item.WorldLocation location, out _))
+                        locations.Add(location);
+
+                if (locations.Count == 0)
+                {
+                    staff.SendMessage("ControlDebugger: this branch has no available world locations.");
+                    return;
+                }
+
+                staff.JumpList = locations;
+                staff.SendMessage($"JumpList loaded with {locations.Count} branch locations. Use [next to visit each controller in the branch.");
+            }
+
+            private IEnumerable<Item> Trace(Link link)
             {
                 HashSet<Item> reached = new();
-                Stack<Item> pending = new();
-                pending.Push(link.Child);
-                while (pending.TryPop(out Item? item))
+                Queue<Item> pending = new();
+                pending.Enqueue(link.Child);
+                while (pending.TryDequeue(out Item? item))
                 {
-                    // Returning to the fork ends this route. Its other slots belong to their own branches.
-                    if (!reached.Add(item) || item == link.Parent)
+                    if (!reached.Add(item))
                         continue;
-                    foreach (Link next in Outgoing(item))
-                        pending.Push(next.Child);
+
+                    yield return item;
+                    // Returning to the fork ends this route. Its other slots belong to their own branches.
+                    if (item != link.Parent)
+                        foreach (Link next in Outgoing(item))
+                            pending.Enqueue(next.Child);
                 }
-                return reached;
             }
 
             private void Refresh()

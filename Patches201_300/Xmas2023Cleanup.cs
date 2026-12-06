@@ -1,5 +1,7 @@
 /*
  * CHANGELOG:
+ *  12/6/26, Adam (PatchV280)
+ *      Verify the expanded Dagger Isle Christmas package alongside the original.
  *  11/28/26, Adam (PatchV280)
  *      Remove the reviewed 2023 Dagger Isle Christmas installation after verifying its portable package.
  *      Read the verified package from Data/FreezeDry (the curated library's new home), after the working directory.
@@ -22,7 +24,7 @@ internal static class Xmas2023Cleanup
 
     private sealed record Entry(int Serial, string Type, long CreatedTicks, int FacetIndex,
         int X, int Y, int Z, bool Stored, bool Optional);
-    private sealed record Roster(string PackageHash, Entry[] Items);
+    private sealed record Roster(string[] PackageHashes, Entry[] Items);
 
     internal static int? Run()
     {
@@ -77,7 +79,7 @@ internal static class Xmas2023Cleanup
             return Defer($"The verified {PackageName}.fddb is missing.");
 
         using (FileStream file = File.OpenRead(package))
-            if (Convert.ToHexString(SHA256.HashData(file)) != roster.PackageHash)
+            if (!roster.PackageHashes.Contains(Convert.ToHexString(SHA256.HashData(file))))
                 return Defer($"{package} differs from the verified replacement package.");
 
         foreach (Spawner spawner in members.OfType<Spawner>())

@@ -21,6 +21,8 @@
 
 /* Server\Serialization.cs
  * Changelog
+ *  12/3/2026, Adam (Legacy save loading)
+ *      Expose remaining bytes in a world item record or standalone serialized stream.
  *  12/2/2026, Adam (Spawner definitions)
  *      Expose the former-handler field to legacy template capture.
  *  11/27/2026, Adam (Spawner definitions)
@@ -929,6 +931,9 @@ namespace Server
     public class BinaryFileReader : GenericReader
     {
         private BinaryReader m_File;
+
+        internal long? RecordEnd { get; set; }
+        internal long RemainingBytes => (RecordEnd ?? m_File.BaseStream.Length) - Position;
 
         public BinaryFileReader(BinaryReader br) { m_File = br; }
 

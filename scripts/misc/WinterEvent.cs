@@ -21,6 +21,8 @@
 
 /* scripts\Misc\WinterEventSystem.cs
  * CHANGELOG:
+ *  12/6/26, Adam (Wild Hunt)
+ *      Restore the army and hit point controls. Read the original and retired XML formats.
  *  10/7/26, Claude
  *      Remove the Wild Hunt coupling (Wild Hunt was retired): the WildHuntArmyScalar and
  *      WildHuntHitsScalar settings, their console properties, and their XML persistence.
@@ -60,6 +62,8 @@ namespace Server.Misc
         public static int HeatTick = 25;
         public static Rectangle2D TownBounds = new Rectangle2D(4010, 522, 79, 73);
         public static int AlcoholHeat = 5;
+        public static int WildHuntArmyScalar = 100;
+        public static int WildHuntHitsScalar = 100;
 
         public static void Configure()
         {
@@ -472,11 +476,13 @@ namespace Server.Misc
 
                 writer.WriteStartDocument(true);
                 writer.WriteStartElement("WinterEventSystem");
-                writer.WriteAttributeString("version", "4");
+                writer.WriteAttributeString("version", "5");
 
                 try
                 {
-                    // version 4: removed the version 3 Wild Hunt elements
+                    // Version 5 restores the Wild Hunt settings that version 4 omitted.
+                    writer.WriteElementString("WildHuntArmyScalar", WildHuntArmyScalar.ToString());
+                    writer.WriteElementString("WildHuntHitsScalar", WildHuntHitsScalar.ToString());
 
                     // version 2
 
@@ -529,16 +535,16 @@ namespace Server.Misc
 
                 switch (version)
                 {
-                    case 4:
-                        {
-                            goto case 2;
-                        }
+                    case 5:
                     case 3:
                         {
-                            // obsolete Wild Hunt settings (removed in version 4): read and discard
-                            reader.ReadElementString("WildHuntArmyScalar");
-                            reader.ReadElementString("WildHuntHitsScalar");
+                            WildHuntArmyScalar = Math.Max(0, Int32.Parse(reader.ReadElementString("WildHuntArmyScalar")));
+                            WildHuntHitsScalar = Math.Max(1, Int32.Parse(reader.ReadElementString("WildHuntHitsScalar")));
 
+                            goto case 2;
+                        }
+                    case 4:
+                        {
                             goto case 2;
                         }
                     case 2:
@@ -805,6 +811,29 @@ namespace Server.Misc
         {
             get { return WinterEventSystem.TownBounds; }
             set { WinterEventSystem.TownBounds = value; }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
+        public int WildHuntArmyScalar
+        {
+            get { return WinterEventSystem.WildHuntArmyScalar; }
+            set { WinterEventSystem.WildHuntArmyScalar = Math.Max(0, value); }
+        }
+
+        [CommandProperty(AccessLevel.GameMaster, AccessLevel.Administrator)]
+        public int WildHuntHitsScalar
+        {
+            get { return WinterEventSystem.WildHuntHitsScalar; }
+            set
+            {
+                int scalar = Math.Max(1, value);
+                if (scalar == WinterEventSystem.WildHuntHitsScalar)
+                    return;
+
+                Mobiles.WildHunt.WildHunt.UnscaleHits();
+                WinterEventSystem.WildHuntHitsScalar = scalar;
+                Mobiles.WildHunt.WildHunt.ScaleHits();
+            }
         }
 
         [Constructable]

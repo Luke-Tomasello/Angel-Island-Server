@@ -21,6 +21,8 @@
 
 /* Server/World.cs
  * CHANGELOG
+ *  12/3/26, Adam (Legacy save loading)
+ *      Set the item record boundary so legacy readers can distinguish optional trailing fields.
  *  11/21/26, Adam (threaded region index)
  *      SaveRegions hands the threaded writer a writable copy of the region index: AsyncWriter.MemStream wraps it in a
  *      BinaryWriter, which throws on a read-only stream. (SaveType is never Threaded today; the path was broken, unused.)
@@ -805,6 +807,7 @@ namespace Server
                             try
                             {
                                 m_LoadingType = entry.TypeName;
+                                reader.RecordEnd = entry.Position + entry.Length;
                                 item.Deserialize(reader);
 
                                 if (reader.Position != (entry.Position + entry.Length))

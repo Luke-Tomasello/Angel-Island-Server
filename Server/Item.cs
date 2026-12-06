@@ -21,6 +21,19 @@
 
 /* Server\Item.cs
  * ChangeLog:
+ *  12/4/2026, Adam (Legacy item saves)
+ *     - Expose packed legacy format detection to derived item readers.
+ *  12/4/2026, Adam (Legacy item saves)
+ *     - Restore embedded FreezeDry contents from packed version 12 item records.
+ *  12/4/2026, Adam (Legacy item saves)
+ *     - Recognize packed version 12 flags with conflicting weight flags.
+ *  12/4/2026, Adam (Legacy item saves)
+ *     - Decode packed version 12 item flags and parent serials when bit 31 is set.
+ *  12/4/2026, Adam (Legacy item saves)
+ *     - Recognize packed version 10 flags that appear to specify both zero and double weight.
+ *  12/4/2026, Adam (Legacy item saves)
+ *     - Decode Pack32 flags and parent serials in historical version 10 item records.
+ *     - Recognize packed version 10 flag words with the high bit set.
  *  12/3/2026, Adam (Corpse graphics)
  *     - Suppress the non-stackable amount warning for the corpse graphic's body ID.
  *  11/30/2026, Adam (Item update queue)
@@ -56,6 +69,7 @@ using Server.Network;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -2925,7 +2939,86 @@ namespace Server
             m_BoolTable = (saved & ~ItemBoolTable.InQueue) | (m_BoolTable & ItemBoolTable.InQueue);
         }
 
+        private void RestoreLegacyFreezeDriedContents(BinaryFileReader reader)
+        {
+            // The old writer stored three packed totals. World.Load recomputes them.
+            reader.ReadInt();
+            reader.ReadInt();
+            reader.ReadInt();
+
+            using BinaryReader indexInput = new BinaryReader(new MemoryStream(ReadLegacyFreezeDryBlock(reader)));
+            byte[] data = ReadLegacyFreezeDryBlock(reader);
+            BinaryFileReader index = new BinaryFileReader(indexInput);
+            int count = index.ReadInt();
+            if (count == -1 && index.RemainingBytes == 0 && data.Length == 0)
+                return;
+
+            const int minimumEntrySize = 18;
+            if (count < 0 || count > index.RemainingBytes / minimumEntrySize)
+                throw new InvalidDataException("Invalid legacy FreezeDry item count.");
+
+            List<(Item Item, int Offset, int Length)> contents = new(count);
+            for (int i = 0; i < count; i++)
+            {
+                string typeName = index.ReadString();
+                Serial serial = index.ReadInt();
+                long offset = index.ReadLong();
+                int length = index.ReadInt();
+                if (!serial.IsItem || World.FindItem(serial) != null || offset < 0 ||
+                    length <= 0 || offset > data.Length - length)
+                    throw new InvalidDataException($"Invalid legacy FreezeDry item {serial}.");
+
+                Type type = ScriptCompiler.FindTypeByFullName(typeName);
+                var constructor = type?.GetConstructor(new[] { typeof(Serial) });
+                if (constructor == null || !typeof(Item).IsAssignableFrom(type))
+                    throw new InvalidDataException($"Cannot restore legacy FreezeDry item type {typeName}.");
+
+                Item item = (Item)constructor.Invoke(new object[] { serial });
+                World.AddItem(item);
+                contents.Add((item, (int)offset, length));
+            }
+
+            if (index.RemainingBytes != 0)
+                throw new InvalidDataException("Unexpected data at the end of a legacy FreezeDry index.");
+
+            // Allocate all serials first so ordinary item readers can resolve saved links.
+            foreach (var entry in contents)
+            {
+                using BinaryReader input = new BinaryReader(new MemoryStream(data, entry.Offset, entry.Length));
+                BinaryFileReader childReader = new BinaryFileReader(input) { RecordEnd = entry.Length };
+                entry.Item.Deserialize(childReader);
+                if (entry.Item.Deleted || childReader.RemainingBytes != 0)
+                    throw new InvalidDataException($"Incomplete legacy FreezeDry item {entry.Item.Serial}.");
+
+                if (entry.Item.Parent == this)
+                    (m_Items ??= new List<Item>()).Add(entry.Item);
+            }
+        }
+
+        private static byte[] ReadLegacyFreezeDryBlock(BinaryFileReader reader)
+        {
+            int length = reader.ReadInt();
+            if (length < 0 || length > reader.RemainingBytes)
+                throw new InvalidDataException("Invalid legacy FreezeDry block length.");
+
+            byte[] block = new byte[length];
+            for (int i = 0; i < block.Length; i++)
+                block[i] = reader.ReadByte();
+
+            return block;
+        }
+
+        private static uint UnpackLegacyItemInt(uint value)
+        {
+            return ((value >> 13) | (value << 19)) ^ 0xDEADBEEFu;
+        }
+
         public virtual void Deserialize(GenericReader reader)
+        {
+            Deserialize(reader, out _);
+        }
+
+        protected void Deserialize(GenericReader reader, out bool packedLegacyInts)
         {
             #region DO FIRST
             int version = reader.ReadInt();
@@ -2938,6 +3031,22 @@ namespace Server
                 flags = (SaveFlag)reader.ReadUInt();
             else
                 flags = (SaveFlag)reader.ReadULong();
+
+            // The historical writer used Pack32 for flags and parent serials.
+            // Versions 10 and 12 leave bit 31 unused and write at most one weight flag.
+            packedLegacyInts = false;
+            bool hasUnusedFlag = GetSaveFlag(flags, SaveFlag.QuestCode);
+            bool hasConflictingWeightFlags = GetSaveFlag(flags, SaveFlag.WeightNot1or0) &&
+                (GetSaveFlag(flags, SaveFlag.IntWeight) || GetSaveFlag(flags, SaveFlag.WeightIs0));
+            if ((version == 10 || version == 12) && (hasUnusedFlag || hasConflictingWeightFlags))
+            {
+                uint unpackedFlags = UnpackLegacyItemInt((uint)flags);
+                if (unpackedFlags < (uint)SaveFlag.Spawner)
+                {
+                    flags = (SaveFlag)unpackedFlags;
+                    packedLegacyInts = true;
+                }
+            }
 
             if (version > 15 && GetSaveFlag(flags, SaveFlag.BoolTable))
             {
@@ -3331,7 +3440,11 @@ namespace Server
 
                         if (GetSaveFlag(flags, SaveFlag.Parent))
                         {
-                            Serial parent = reader.ReadInt();
+                            int parentValue = reader.ReadInt();
+                            if (packedLegacyInts)
+                                parentValue = unchecked((int)UnpackLegacyItemInt((uint)parentValue));
+
+                            Serial parent = parentValue;
 
                             m_Parent = reader.ResolveEntity(parent);
 
@@ -3375,30 +3488,17 @@ namespace Server
 
                             if (GetSaveFlag(flags, SaveFlag.ImplFlags))
                             {
-                                ApplySavedBoolTable((ItemBoolTable)reader.ReadEncodedInt());
+                                ItemBoolTable saved = (ItemBoolTable)reader.ReadEncodedInt();
+                                if (version == 12 && packedLegacyInts && GetSaveFlag(flags, SaveFlag.Origin))
+                                    saved &= ~ItemBoolTable.Enchanted; // Bit 7 was FreezeDried in this format.
+                                ApplySavedBoolTable(saved);
                             }
                         }
 
-                        // don't confuse ImplFlag.FreezeDried with SaveFlag.FreezeDried
-                        // we check different flags because of a version quirk - ask Taran
-                        /*if (GetBool(BoolTable.UNUSED2))
-                        {
-                            TotalWeight = reader.ReadInt();
-                            TotalItems = reader.ReadInt();
-                            TotalGold = reader.ReadInt();
-                        }
-
-                        if (GetSaveFlag(flags, SaveFlag.UNUSED2))
-                        {
-                            int count = reader.ReadInt();
-                            m_SerializedContentsIdx = new byte[count];
-                            for (int i = 0; i < count; i++)
-                                m_SerializedContentsIdx[i] = reader.ReadByte();
-                            count = reader.ReadInt();
-                            m_SerializedContentsBin = new byte[count];
-                            for (int i = 0; i < count; i++)
-                                m_SerializedContentsBin[i] = reader.ReadByte();
-                        }*/
+                        // Packed version 12 used bit 26 for an embedded FreezeDry payload.
+                        if (version == 12 && packedLegacyInts && GetSaveFlag(flags, SaveFlag.Origin) &&
+                            reader is BinaryFileReader boundedReader)
+                            RestoreLegacyFreezeDriedContents(boundedReader);
 
                         if (GetSaveFlag(flags, SaveFlag.BlessedFor))
                             m_BlessedFor = reader.ReadMobile();

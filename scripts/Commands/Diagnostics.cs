@@ -21,6 +21,9 @@
 
 /* Scripts\Commands\Diagnostics.cs
  * ChangeLog
+ *  12/4/26, Adam (JumpList)
+ *      Resolve live objects and facet-aware points through one navigation path and skip stale entries.
+ *      Fix cursor bounds, reverse navigation, and stable sorting of mixed jump lists.
  *  11/16/26, Adam (version)
  *      The core version is Utility.BuildVersion(), 6.1.1360 (Major.Minor, then the SVN revision); no [Build n].
  *  3/31/2024, Adam (Push/Pop commands)
@@ -373,274 +376,166 @@ namespace Server.Commands
             catch (Exception ex) { EventSink.InvokeLogException(new LogExceptionEventArgs(ex)); }
         }
         #endregion Push/Pop
+        [Usage("Next [offset]")]
+        [Description("Jump to the next location in the jump list.")]
         public static void Jump_Next(CommandEventArgs e)
         {
-            try
+            if (e.Mobile is not PlayerMobile staff)
+                return;
+
+            int offset = 0;
+            if (e.Length > 0 && (e.Length != 1 || !int.TryParse(e.GetString(0), out offset)))
             {
-                // sanity
-                if (e == null || e.Mobile == null || e.Mobile is PlayerMobile == false)
-                    return;
-
-                int step = 0;
-                if (!string.IsNullOrEmpty(e.ArgString))
-                    int.TryParse(e.ArgString, out step);
-
-                PlayerMobile? pm = e.Mobile as PlayerMobile;
-
-                if (pm.JumpIndex + step < 0)
-                    pm.JumpIndex = 0;
-                else
-                    pm.JumpIndex += step;
-
-                string region = "-null-";
-                pm.LightLevel = 100;
-
-                if (pm.JumpList != null && pm.JumpList.Count > 0)
-                {
-                    if (pm.JumpIndex < pm.JumpList.Count)
-                    {
-                        if (pm.JumpList[pm.JumpIndex] is Item)
-                        {
-                            if ((pm.JumpList[pm.JumpIndex] as Item).Map == Map.Internal)
-                            {
-                                e.Mobile.SendMessage("Item {0} is on the {1} map", (pm.JumpList[pm.JumpIndex] as Item), (pm.JumpList[pm.JumpIndex] as Item).Map);
-                                pm.Location = (pm.JumpList[pm.JumpIndex] as Item).Location;
-                                pm.JumpIndex++;
-                            }
-                            else
-                            {
-                                if ((pm.JumpList[pm.JumpIndex] as Item).RootParent != null)
-                                {
-                                    if ((pm.JumpList[pm.JumpIndex] as Item).RootParent is Item)
-                                    {
-                                        Item? ix = (pm.JumpList[pm.JumpIndex] as Item).RootParent as Item;
-                                        e.Mobile.Location = ix.Location;
-                                        e.Mobile.Map = ix.Map;
-                                    }
-                                    else
-                                    {
-                                        Mobile? mx = (pm.JumpList[pm.JumpIndex] as Item).RootParent as Mobile;
-                                        e.Mobile.Location = mx.Location;
-                                        e.Mobile.Map = mx.Map;
-                                    }
-                                }
-                                else
-                                {
-                                    Item? ix = (Item?)pm.JumpList[pm.JumpIndex];
-                                    e.Mobile.Location = ix.Location;
-                                    e.Mobile.Map = ix.Map;
-                                }
-                                if (e.Mobile.Region != null && !string.IsNullOrEmpty(e.Mobile.Region.Name))
-                                    region = e.Mobile.Region.Name;
-                                if (pm.JumpList[pm.JumpIndex] is Item item && item.RootParent == null)
-                                    e.Mobile.SendMessage(string.Format("there. ({0}/{1}) ({2}/{3}) : {4}", pm.JumpIndex, pm.JumpList.Count, region, pm.Map, item));
-                                else
-                                    e.Mobile.SendMessage(string.Format("there. ({0}/{1}) ({2}/{3}) : {4}", pm.JumpIndex, pm.JumpList.Count, region, pm.Map, ObjectAtLocation(e.Mobile, e.Mobile.Map, e.Mobile.Location)));
-                                pm.JumpIndex++;
-                            }
-                        }
-                        else if (pm.JumpList[pm.JumpIndex] is Mobile)
-                        {
-                            if ((pm.JumpList[pm.JumpIndex] as Mobile).Map == Map.Internal)
-                            {
-                                e.Mobile.SendMessage("Mobile {0} is on the {1} map", (pm.JumpList[pm.JumpIndex] as Mobile), (pm.JumpList[pm.JumpIndex] as Mobile).Map);
-                                e.Mobile.Location = (pm.JumpList[pm.JumpIndex] as Mobile).Location;
-                                pm.JumpIndex++;
-                            }
-                            else
-                            {
-                                Mobile? ix = (Mobile?)pm.JumpList[pm.JumpIndex];
-                                e.Mobile.Location = ix.Location;
-                                e.Mobile.Map = ix.Map;
-                                if (e.Mobile.Region != null && !string.IsNullOrEmpty(e.Mobile.Region.Name))
-                                    region = e.Mobile.Region.Name;
-                                e.Mobile.SendMessage(string.Format("there. ({0}/{1}) ({2}/{3}) : {4}", pm.JumpIndex, pm.JumpList.Count, region, pm.Map, ObjectAtLocation(e.Mobile, e.Mobile.Map, e.Mobile.Location)));
-                                pm.JumpIndex++;
-                            }
-                        }
-                        else if (pm.JumpList[pm.JumpIndex] is Item.WorldLocation)
-                        {
-                            Point3D ix = new Point3D();
-                            ix.X = ((WorldLocation)pm.JumpList[pm.JumpIndex]).X;
-                            ix.Y = ((WorldLocation)pm.JumpList[pm.JumpIndex]).Y;
-                            ix.Z = ((WorldLocation)pm.JumpList[pm.JumpIndex]).Z;
-
-                            e.Mobile.Location = ix;
-                            Map temp = Map.Maps[((WorldLocation)pm.JumpList[pm.JumpIndex]).M];
-                            e.Mobile.Map = temp == Map.Internal ? e.Mobile.Map : temp;
-
-                            if (e.Mobile.Region != null && !string.IsNullOrEmpty(e.Mobile.Region.Name)) region = e.Mobile.Region.Name;
-                            e.Mobile.SendMessage(string.Format("there. ({0}/{1}) ({2}/{3}) : {4}", pm.JumpIndex, pm.JumpList.Count, region, pm.Map, ObjectAtLocation(e.Mobile, e.Mobile.Map, e.Mobile.Location)));
-                            pm.JumpIndex++;
-                        }
-                        else if (pm.JumpList[pm.JumpIndex] is Point2D || pm.JumpList[pm.JumpIndex] is Point3D)
-                        {
-                            Point3D ix = new Point3D();
-                            if (pm.JumpList[pm.JumpIndex] is Point2D)
-                            {
-                                ix.X = ((Point2D)pm.JumpList[pm.JumpIndex]).X;
-                                ix.Y = ((Point2D)pm.JumpList[pm.JumpIndex]).Y;
-                                ix.Z = pm.Map.GetAverageZ(ix.X, ix.Y);
-                            }
-                            else
-                            {
-                                ix.X = ((Point3D)pm.JumpList[pm.JumpIndex]).X;
-                                ix.Y = ((Point3D)pm.JumpList[pm.JumpIndex]).Y;
-                                ix.Z = ((Point3D)pm.JumpList[pm.JumpIndex]).Z;
-                            }
-
-                            e.Mobile.Location = ix;
-                            if (e.Mobile.Region != null && !string.IsNullOrEmpty(e.Mobile.Region.Name))
-                                region = e.Mobile.Region.Name;
-                            e.Mobile.SendMessage(string.Format("there. ({0}/{1}) ({2}/{3}) : {4}", pm.JumpIndex, pm.JumpList.Count, region, pm.Map, ObjectAtLocation(e.Mobile, e.Mobile.Map, e.Mobile.Location)));
-                            pm.JumpIndex++;
-                        }
-                        else pm.JumpIndex++;
-                    }
-                    else
-                    {
-                        e.Mobile.SendMessage("You are at the end of your jump list, returning to top.");
-                        pm.JumpIndex = 0;
-                    }
-                }
-                else
-                {
-                    e.Mobile.SendMessage("Your jump list is empty.");
-                    Utility.Beep(e.Mobile, 0x03E);
-                }
+                staff.SendMessage("Usage: [next [offset]");
+                return;
             }
-            catch (Exception ex)
-            {
-                e.Mobile.SendMessage("Jump List Exception.");
-                LogHelper.LogException(ex);
-            }
-        }
-        private static object? ObjectAtLocation(Mobile m, Map map, Point3D px)
-        {
-            if (map != null)
-                foreach (object o in map.GetItemsInRange(px, 0))
-                    if (o is Mobile mob && mob == m)
-                        continue;
-                    else if (o is Item item && item.Deleted == false)
-                    {
-                        if (item.Location.X == px.X && item.Location.Y == px.Y)
-                            return item;
 
-                    }
-                    else if (o is Mobile mob2 && mob2.Deleted == false)
-                    {
-                        if (mob2.Location.X == px.X && mob2.Location.Y == px.Y)
-                            return mob2;
-                    }
-            return null;
+            int next = Math.Clamp(staff.JumpIndex, 0, staff.JumpList.Count);
+            int start = (int)Math.Clamp((long)next + offset, 0, staff.JumpList.Count);
+            Jump(staff, start, direction: 1);
         }
+
         [Usage("Prev")]
         [Description("Jump to the previous location in the jump list.")]
         public static void Jump_Previous(CommandEventArgs e)
         {
-            try
-            {
-                // sanity
-                if (e == null || e.Mobile == null || e.Mobile is PlayerMobile == false)
-                    return;
-
-                PlayerMobile? pm = e.Mobile as PlayerMobile;
-
-                if (pm.JumpList != null && pm.JumpList.Count > 0)
-                {
-                    if (pm.JumpIndex > 0)
-                    {
-                        pm.JumpIndex -= 2;
-                        if (pm.JumpIndex < 0)
-                            pm.JumpIndex = 0;
-                        Jump_Next(e);
-                    }
-                    else
-                    {
-                        e.Mobile.SendMessage("You are at the beginning of your jump list, returning to top.");
-                        pm.JumpIndex = 0;
-                    }
-                }
-                else
-                {
-                    e.Mobile.SendMessage("Your jump list is empty.");
-                }
-            }
-            catch (Exception ex)
-            {
-                e.Mobile.SendMessage("Jump List Exception.");
-                LogHelper.LogException(ex);
-            }
+            if (e.Mobile is PlayerMobile staff)
+                Jump(staff, Math.Clamp(staff.JumpIndex, 0, staff.JumpList.Count) - 2, direction: -1);
         }
 
-        [Usage("Sort -serial(default)| -creation -ascending(default) -descending")]
+        private static void Jump(PlayerMobile staff, int start, int direction)
+        {
+            ArrayList list = staff.JumpList;
+            if (list.Count == 0)
+            {
+                staff.SendMessage("Your jump list is empty.");
+                if (direction > 0)
+                    Utility.Beep(staff, 0x03E);
+                return;
+            }
+
+            for (int index = start; index >= 0 && index < list.Count; index += direction)
+            {
+                object? entry = list[index];
+                if (!TryResolveJump(staff, entry, out Point3D location, out Map? map, out bool stored))
+                    continue;
+
+                staff.MoveToWorld(location, map!);
+                staff.LightLevel = 100;
+                staff.JumpIndex = index + 1;
+                string region = staff.Region?.Name;
+                string destination = string.IsNullOrEmpty(region) ? $"{location} on {map}" : $"{location} in {region} on {map}";
+                IEntity? entity = entry as IEntity ?? ObjectAtLocation(staff, map!, location);
+                string details = entity == null ? string.Empty : $" - {entity}";
+                string storage = stored ? " (coordinates from the Internal map)" : string.Empty;
+                staff.SendMessage($"Jump {index + 1}/{list.Count}: {destination}{details}{storage}.");
+                return;
+            }
+
+            if (direction > 0)
+            {
+                staff.JumpIndex = 0;
+                staff.SendMessage("You are at the end of your jump list. [next will start at the top.");
+            }
+            else
+                staff.SendMessage("You are at the beginning of your jump list.");
+        }
+
+        internal static bool IsWorldJumpLocation(Point3D location, Map? map) =>
+            map != null && map != Map.Internal && (uint)location.X < (uint)map.Width && (uint)location.Y < (uint)map.Height;
+
+        private static bool TryResolveJump(Mobile staff, object? entry, out Point3D location, out Map? map, out bool stored)
+        {
+            location = default;
+            map = staff.Map;
+            stored = false;
+            switch (entry)
+            {
+                case Item { Deleted: false } item:
+                    IEntity root = item.RootParent as IEntity ?? item;
+                    location = root.Location;
+                    map = root.Map;
+                    break;
+                case Mobile { Deleted: false } mobile:
+                    location = mobile.Location;
+                    map = mobile.Map;
+                    break;
+                case WorldLocation world:
+                    location = world;
+                    map = world.M < Map.Maps.Length ? Map.Maps[world.M] : null;
+                    break;
+                case Point3D point:
+                    location = point;
+                    break;
+                case Point2D point:
+                    location = new Point3D(point.X, point.Y, 0);
+                    if (!IsWorldJumpLocation(location, map))
+                        return false;
+                    location.Z = map!.GetAverageZ(point.X, point.Y);
+                    break;
+                default:
+                    return false;
+            }
+
+            // Staff can inspect the corresponding world tile of an object stored on Internal.
+            stored = map == Map.Internal && entry is Item or Mobile or WorldLocation;
+            if (stored)
+                map = staff.Map;
+            return IsWorldJumpLocation(location, map);
+        }
+
+        private static Item? ObjectAtLocation(Mobile staff, Map map, Point3D location)
+        {
+            var items = map.GetItemsInRange(location, 0);
+            try
+            {
+                return items.FirstOrDefault(item => !item.Deleted && staff.CanSee(item));
+            }
+            finally { items.Free(); }
+        }
+
+        [Usage("Sort [-serial|-created] [-ascending|-descending]")]
         [Description("Sort the jump list.")]
         public static void Jump_Sort(CommandEventArgs e)
         {
-            try
+            if (e.Mobile is not PlayerMobile staff)
+                return;
+
+            bool created = false;
+            bool descending = false;
+            foreach (string arg in e.Arguments)
             {
-                // sanity
-                if (e == null || e.Mobile == null || e.Mobile is PlayerMobile == false)
-                    return;
-
-                bool created = e.ArgString.Contains("created", StringComparison.OrdinalIgnoreCase);
-                bool descending = e.ArgString.Contains("descending", StringComparison.OrdinalIgnoreCase);
-
-                if (e.ArgString.Contains("help", StringComparison.OrdinalIgnoreCase))
+                switch (arg.TrimStart('-').ToLowerInvariant())
                 {
-                    e.Mobile.SendMessage("Usage: [sort <-serial|-created> <-ascending|-descending>");
-                    e.Mobile.SendMessage("Default: -serial -ascending");
-                    return;
-                }
-
-                PlayerMobile? pm = e.Mobile as PlayerMobile;
-
-                if (pm.JumpList != null && pm.JumpList.Count > 0)
-                {
-                    // move all IEntities to their own list for ordering
-                    List<IEntity> entities = new List<IEntity>();
-                    for (int i = pm.JumpList.Count - 1; i >= 0; i--)
-                    {
-                        if (pm.JumpList[i] is IEntity)
-                        {
-                            entities.Add(pm.JumpList[i] as IEntity);
-                            pm.JumpList.RemoveAt(i);
-                        }
-                    }
-
-                    // now sort the list we know how to sort.
-                    // Ascending means smallest to largest, 0 to 9, and / or A to Z and Descending means largest to smallest, 9 to 0, and / or Z to A.
-                    List<IEntity> sorted_entities;
-                    if (created)
-                    {
-                        if (descending)
-                            sorted_entities = entities.OrderByDescending(e => e.Created).ToList();
-                        else
-                            sorted_entities = entities.OrderBy(e => e.Created).ToList();
-                    }
-                    else
-                    {   // serial
-                        if (descending)
-                            sorted_entities = entities.OrderByDescending(e => e.Serial).ToList();
-                        else
-                            sorted_entities = entities.OrderBy(e => e.Serial).ToList();
-                    }
-
-                    pm.JumpList.InsertRange(0, sorted_entities);
-                    pm.JumpIndex = 0;   // restart at the top
-
-                    e.Mobile.SendMessage($"Your jump list has been sorted and contains {pm.JumpList.Count} entries.");
-                }
-                else
-                {
-                    e.Mobile.SendMessage("Your jump list is empty.");
+                    case "serial": created = false; break;
+                    case "created":
+                    case "creation": created = true; break;
+                    case "ascending": descending = false; break;
+                    case "descending": descending = true; break;
+                    default:
+                        staff.SendMessage("Usage: [sort [-serial|-created] [-ascending|-descending]");
+                        return;
                 }
             }
-            catch (Exception ex)
+
+            if (staff.JumpList.Count == 0)
             {
-                e.Mobile.SendMessage("Jump List Exception.");
-                LogHelper.LogException(ex);
+                staff.SendMessage("Your jump list is empty.");
+                return;
             }
+
+            IEnumerable<IEntity> entities = staff.JumpList.OfType<IEntity>();
+            IEnumerable<IEntity> sortedEntities;
+            if (created)
+                sortedEntities = descending ? entities.OrderByDescending(entity => entity.Created) : entities.OrderBy(entity => entity.Created);
+            else
+                sortedEntities = descending ? entities.OrderByDescending(entity => entity.Serial) : entities.OrderBy(entity => entity.Serial);
+
+            // Coordinate entries have no serial or creation date. Keep their relative order.
+            ArrayList sorted = new(sortedEntities.ToArray());
+            sorted.AddRange(staff.JumpList.Cast<object>().Where(entry => entry is not IEntity).ToArray());
+            staff.JumpList = sorted;
+            staff.SendMessage($"Your jump list has been sorted and contains {sorted.Count} entries.");
         }
         // StealthStaff_OnCommand
         [Usage("ClientMon")]

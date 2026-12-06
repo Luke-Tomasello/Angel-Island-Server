@@ -21,6 +21,10 @@
 
 /* Items/Special/Enchanted/EnchantedScroll.cs
  * CHANGELOG:
+ *	12/6/2026, Adam
+ *		Use the current armor durability property when restoring legacy scrolls.
+ *	12/4/2026, Adam
+ *		Restore the item and magic properties from legacy enchanted scrolls.
  *	9/24/2023, Adam
  *		Initial check-in
  */
@@ -30,6 +34,7 @@ using Server.Network;
 using Server.Targeting;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace Server.Items
@@ -212,7 +217,14 @@ namespace Server.Items
 
         public override void Deserialize(GenericReader reader)
         {
-            base.Deserialize(reader);
+            base.Deserialize(reader, out bool packedLegacyInts);
+
+            if (packedLegacyInts && reader is BinaryFileReader boundedReader &&
+                boundedReader.RemainingBytes > sizeof(int) * 2)
+            {
+                DeserializeLegacyScroll(boundedReader);
+                return;
+            }
 
             int version = reader.ReadInt();
 
@@ -224,6 +236,75 @@ namespace Server.Items
                         break;
                     }
             }
+        }
+
+        private void DeserializeLegacyScroll(BinaryFileReader reader)
+        {
+            // GMN Core 3.0 wrote an EnchantedItem payload before the scroll version.
+            short version = reader.ReadShort();
+            if (version != 0 && version != 1)
+                throw new InvalidDataException($"Unsupported legacy enchanted item version {version}.");
+
+            bool identified = reader.ReadBool();
+            string? typeName = reader.ReadString();
+            short firstProperty = reader.ReadShort();
+            short secondProperty = reader.ReadShort();
+            short thirdProperty = reader.ReadShort();
+            short fourthProperty = reader.ReadShort();
+            if (version == 0)
+                reader.ReadString(); // Identification label
+            reader.ReadString(); // Approximate label
+            reader.ReadShort(); // Major skill
+            if (reader.ReadInt() != 0 || reader.RemainingBytes != 0)
+                throw new InvalidDataException("Invalid legacy enchanted scroll payload.");
+
+            Type? type = ScriptCompiler.FindTypeByName(typeName);
+            var constructor = type?.GetConstructor(Type.EmptyTypes);
+            if (type == null || type.IsAbstract || constructor == null ||
+                !ValidTypes.Any(validType => validType.IsAssignableFrom(type)))
+                throw new InvalidDataException($"Cannot restore legacy enchanted item type {typeName}.");
+
+            void RestoreItem()
+            {
+                EventSink.WorldLoad -= RestoreItem;
+                if (Deleted)
+                    return;
+
+                Item item = (Item)constructor.Invoke(null);
+                switch (item)
+                {
+                    case BaseArmor armor:
+                        armor.ProtectionLevel = (ArmorProtectionLevel)firstProperty;
+                        armor.DurabilityLevel = (ArmorDurabilityLevel)secondProperty;
+                        armor.Identified = identified;
+                        break;
+                    case BaseWeapon weapon:
+                        weapon.DamageLevel = (WeaponDamageLevel)firstProperty;
+                        weapon.DurabilityLevel = (WeaponDurabilityLevel)secondProperty;
+                        weapon.AccuracyLevel = (WeaponAccuracyLevel)thirdProperty;
+                        weapon.Slayer = (SlayerName)fourthProperty;
+                        weapon.Identified = identified;
+                        break;
+                    case BaseClothing clothing:
+                        clothing.MagicEffect = BaseClothing.LegacyMagicEffect(firstProperty);
+                        clothing.MagicCharges = secondProperty;
+                        clothing.Identified = identified;
+                        break;
+                    case BaseJewel jewel:
+                        jewel.MagicEffect = BaseJewel.LegacyMagicEffect(firstProperty);
+                        jewel.MagicCharges = secondProperty;
+                        jewel.Identified = identified;
+                        break;
+                }
+
+                Item = item;
+            }
+
+            // Allocate the new serial after all embedded FreezeDry serials have been registered.
+            if (World.Loading)
+                EventSink.WorldLoad += RestoreItem;
+            else
+                RestoreItem();
         }
 
         [Usage("Enchant <Item>")]

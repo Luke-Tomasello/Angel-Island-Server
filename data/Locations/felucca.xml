@@ -163,6 +163,73 @@
 			<child name="New Player Area" x="5731" y="956" z="0"   map="Trammel" />
 			<child name="Orc Caves" x="1016" y="1433" z="0"   map="Felucca" />
 			<child name="Temple Island" x="2493" y="3577" z="5"   map="Felucca" />
+			<parent name="Quests and Events">
+				<parent name="Cove Invasion">
+					<child name="Main Gates" x="2275" y="1210" z="0"   map="Felucca" />
+					<child name="Druid's Ruins" x="2580" y="1120" z="0"   map="Felucca" />
+					<child name="Orc Fort" x="2168" y="1318" z="0"   map="Felucca" />
+					<child name="Orc Fort II" x="2285" y="1121" z="0"   map="Felucca" />
+					<child name="Sanctuary" x="2274" y="932" z="15"   map="Felucca" />
+					<child name="Wrecked Ship" x="2135" y="1192" z="-5"   map="Felucca" />
+				</parent>
+				<parent name="Game Of Thrones">
+					<child name="Main Gate" x="4147" y="599" z="0"   map="Trammel" />
+					<child name="Master Reset" x="4144" y="612" z="0"   map="Trammel" /> 
+					<child name="Craster's Keep" x="4099" y="320" z="1"   map="Trammel" />
+					<child name="Debby" x="4175" y="398" z="1"   map="Trammel" />
+					<child name="Mary" x="3945" y="328" z="0"   map="Trammel" />
+					<child name="Marleen" x="4062" y="613" z="0"   map="Trammel" />
+					
+					<child name="Bessie Tavern Keeper" x="4261" y="611" z="0"   map="Trammel" />
+					<child name="giant camp/explosives I" x="4051" y="528" z="0"   map="Trammel" />
+					<child name="giant camp/explosives II" x="3912" y="217" z="0"   map="Trammel" />
+
+
+					<child name="a three eyed raven" x="4171" y="629" z="0"   map="Trammel" />
+					<child name="Spider cave (map)" x="3920" y="206" z="-8"   map="Trammel" />
+					
+					
+					<child name="Benjen Stark" x="4185" y="596" z=""   map="Trammel" />
+					<child name="Wights of Whitetree" x="4113" y="571" z="0"   map="Trammel" /> 
+					
+					<child name="Fremont the minter" x="4228" y="579" z="36"   map="Trammel" />
+					<child name="Sheep" x="4206" y="686" z="0"   map="Trammel" />
+					<child name="Graveyard- Maestor Aemon" x="4242" y="696" z="0"   map="Trammel" />
+
+				</parent>
+				<parent name="Mini Events">
+					<child name="LOTR Begin" x="1890" y="1189" z="0"   map="Felucca" />
+					<child name="Cave Entrance" x="1828" y="1029" z="0"   map="Felucca" />
+				</parent>
+				<parent name="Mushroom Quest">
+					<child name="Entrance 1" x="2591" y="70" z="4" map="Felucca"  />
+					<child name="Cave Tracks 2" x="5268" y="1087" z="6" map="Felucca" />
+					<child name="Shroom Room 3" x="1449" y="1497" z="4" map="Ilshenar" />
+					<child name="Spider Nest 4" x="1539" y="1544" z="-23" map="Ilshenar" />
+				</parent>
+				<child name="Pirate Hideout" x="3528" y="2664" z="-5"  map="Felucca" />
+				<parent name="The Catacombs">
+					<child name="Entrance 1" x="2171" y="764" z="0"   map="Felucca" />
+					<child name="Level 2" x="5168" y="1097" z="15"   map="Felucca" />
+					<child name="Level 3" x="5180" y="1185" z="0"   map="Felucca" />
+				</parent>
+				<parent name="Serpent's Hold">
+					<child name="Magic Barrier" x="2957" y="3488" z="15"   map="Trammel" />
+					<child name="Pre-quest: Words of Power" x="2877" y="3471" z="15"   map="Trammel" />
+					<child name="Pre-quest: Snake Lair" x="2849" y="3500" z="0"   map="Trammel" /> 
+					<child name="Pre-quest: Piglet Clyde" x="2904" y="3526" z="10"   map="Trammel" />
+					<child name="Pre-quest: Prisoner" x="3013" y="3531" z="15"   map="Trammel" />
+					<child name="Mini Champ 1" x="3040" y="3448" z="15"   map="Trammel" />
+					<child name="Mini Champ 2" x="3032" y="3382" z="15"   map="Trammel" />
+					<child name="Mini Champ 3" x="2887" y="3415" z="35"   map="Trammel" />
+					<child name="Full Champ" x="2951" y="3351" z="15"   map="Trammel" />
+				</parent>
+				<parent name="Wrong">
+					<child name="Felucca" x="5703" y="639" z="5"   map="Felucca" />
+					<child name="Trammel" x="5703" y="639" z="5"   map="Trammel" />
+				</parent>
+				<child name="Christmas" x="4044" y="564" z="5"   map="Trammel" />
+			</parent>
 			<parent name="Moongates" access="Player">
 				<child name="Britain Moongate" x="1336" y="1997" z="5" map="Felucca" />
 				<child name="Moonglow Moongate" x="4467" y="1283" z="5" map="Felucca" />
@@ -276,7 +343,7 @@
 				<child name="Stables" x="810" y="1085" z="0"   map="Felucca" />
 				<child name="AI Entrance" x="819" y="1081" z="5"   map="Felucca" />
 			</parent>
-			<parent name="Serpents Hold" access="Player">
+			<parent name="Serpent's Hold" access="Player">
 				<child name="North" x="3023" y="3417" z="15"   map="Felucca" />
 				<child name="South" x="2906" y="3505" z="10"   map="Felucca" />
 				<child name="Guard Post" x="3011" y="3526" z="15"   map="Felucca" />

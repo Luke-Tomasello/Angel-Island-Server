@@ -44,6 +44,8 @@
 
 /* Patches201_300/PatchLibrary.cs
  * ChangeLog
+ *  12/6/26, Adam (Wild Hunt)
+ *      Keep restored Wild Hunt types in old world saves when PatchV246 runs.
  *  12/3/26, Adam (PatchV285)
  *      Add PatchV285: Test Center teleporter platform cleanup. The old FeluccaToTrammel flattened the
  *      TeleporterAndSignAddon's components into loose Static items; the newer mirror keeps the real addon, leaving
@@ -2789,23 +2791,26 @@ namespace Patches201_300
                 int patched = 0;
                 #region Begin Implementation
 
-                // PreWorldLoad: remove the persisted objects of the retired Wild Hunt system from the cold world save.
-                ScrubReport report = WorldScrubber.Scrub(
-                    new string[]
-                    {
-                        "Server.Mobiles.WildHunt.Astrid",
-                        "Server.Mobiles.WildHunt.Bjorn",
-                        "Server.Mobiles.WildHunt.Brynhild",
-                        "Server.Mobiles.WildHunt.Odin",
-                        "Server.Mobiles.WildHunt.WildHuntWarrior",
-                        "Server.Mobiles.WildHunt.WildHuntMage",
-                        "Server.Mobiles.WildHunt.WildHuntHorse",
-                        "Server.Mobiles.WildHunt.WildHuntCharger",
-                        "Server.Mobiles.WildHunt.Sleipnir",
-                        "Server.Mobiles.WildHunt.OdinRaven",
+                // Old saves can now load the restored Wild Hunt classes. Scrub only types still missing.
+                string[] retired = new string[]
+                {
+                    "Server.Mobiles.WildHunt.Astrid",
+                    "Server.Mobiles.WildHunt.Bjorn",
+                    "Server.Mobiles.WildHunt.Brynhild",
+                    "Server.Mobiles.WildHunt.Odin",
+                    "Server.Mobiles.WildHunt.WildHuntWarrior",
+                    "Server.Mobiles.WildHunt.WildHuntMage",
+                    "Server.Mobiles.WildHunt.WildHuntHorse",
+                    "Server.Mobiles.WildHunt.WildHuntCharger",
+                    "Server.Mobiles.WildHunt.Sleipnir",
+                    "Server.Mobiles.WildHunt.OdinRaven",
+                    "Server.Mobiles.WildHunt.FallenSoldier"
+                }.Where(name => ScriptCompiler.FindTypeByFullName(name) == null).ToArray();
 
-                        "Server.Mobiles.WildHunt.FallenSoldier"
-                    });
+                if (retired.Length == 0)
+                    return 0;
+
+                ScrubReport report = WorldScrubber.Scrub(retired);
 
                 foreach (ScrubTypeResult type in report.Types)
                     patched += type.ItemRecordsRemoved + type.MobileRecordsRemoved;

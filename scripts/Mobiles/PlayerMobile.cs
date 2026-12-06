@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/PlayerMobile.cs
  * ChangeLog:
+ *  12/4/2026, Adam (JumpList)
+ *      Reset the cursor when a list is replaced and persist valid entries, including facet-aware locations.
  *  11/17/2026, Adam (title change)
  *      Every change to the NPC guild points (NpcGuildPoints, ComposerPoints, ShopkeeperPoints, joining or leaving
  *      the guild) tells the clothing the player wears when the composer title changes level
@@ -972,8 +974,16 @@ namespace Server.Mobiles
         #region JUMP_NEXT
         // object list of things to jump to.
         // see the [next command
-        private ArrayList m_JumpList;
-        public ArrayList JumpList { get { return m_JumpList; } set { m_JumpList = value; } }
+        private ArrayList? m_JumpList;
+        public ArrayList JumpList
+        {
+            get => m_JumpList ??= new ArrayList();
+            set
+            {
+                m_JumpList = value;
+                m_JumpIndex = 0;
+            }
+        }
         private int m_JumpIndex;
         public int JumpIndex { get { return m_JumpIndex; } set { m_JumpIndex = value; } }
         #endregion JUMP_NEXT
@@ -6675,14 +6685,14 @@ namespace Server.Mobiles
                 return (SaveFlag)reader.ReadInt();
         }
 
-        private SaveFlag WriteSaveBits(GenericWriter writer)
+        private SaveFlag WriteSaveBits(GenericWriter writer, bool hasJumpList)
         {   // calculate save flags
             SaveFlag flags = SaveFlag.None;
             SetSaveFlag(ref flags, SaveFlag.NPCGuild, NpcGuild != NpcGuild.None);
             SetSaveFlag(ref flags, SaveFlag.ZCodeMiniGame, ZCodeMiniGameID != 0);
             SetSaveFlag(ref flags, SaveFlag.EthicPoints, EthicKillsLogList.Count > 0 && EthicPlayer == null);   // don't save if an EthicPlayer
             SetSaveFlag(ref flags, SaveFlag.EventScore, EventScore > 0);
-            SetSaveFlag(ref flags, SaveFlag.JumpList, VerifyJumpList());
+            SetSaveFlag(ref flags, SaveFlag.JumpList, hasJumpList);
             SetSaveFlag(ref flags, SaveFlag.SiegeBlessedItem, SiegeBlessedItem != null);
             SetSaveFlag(ref flags, SaveFlag.RoTData, m_SkillGainEpoch != DateTime.MinValue);
             SetSaveFlag(ref flags, SaveFlag.MinimumSentence, m_MinimumSentence != DateTime.MinValue);
@@ -6701,9 +6711,8 @@ namespace Server.Mobiles
             base.Serialize(writer);
             int version = 52;
             writer.Write(version); // write the version    
-            SaveFlag
-                saveFlags = WriteSaveBits(
-                    writer); // calculate and write the bits that describe what we will write now / read later
+            List<object>? jumpList = GetJumpListForSave(out int jumpIndex);
+            SaveFlag saveFlags = WriteSaveBits(writer, jumpList != null);
 
             ///////////////////////////////////////////////////
             // put all normal serialization below this line
@@ -6787,43 +6796,36 @@ namespace Server.Mobiles
                 writer.Write(m_DailyRoTSysGainLimitTime);
             }
 
-            // v41
-            if (GetSaveFlag(saveFlags, SaveFlag.JumpList) == true)
+            // v41: per-entry type tags, including the coordinate's facet.
+            if (jumpList != null)
             {
-                writer.Write(m_JumpIndex);
-                writer.Write(m_JumpList.Count);
-                foreach (object o in m_JumpList)
+                writer.Write(jumpIndex);
+                writer.Write(jumpList.Count);
+                foreach (object entry in jumpList)
                 {
-                    if (o is Item i)
+                    switch (entry)
                     {
-                        writer.Write(1);
-                        writer.Write(i);
-                    }
-                    else if (o is Mobile m)
-                    {
-                        writer.Write(2);
-                        writer.Write(m);
-                    }
-                    else if (o is Point2D p2d)
-                    {
-                        writer.Write(3);
-                        writer.Write(p2d);
-                    }
-                    else if (o is Point3D p3d)
-                    {
-                        writer.Write(4);
-                        writer.Write(p3d);
-                    }
-                    else if (o is WorldLocation wl)
-                    {
-                        writer.Write(5);
-                        writer.Write(wl);
-                        writer.Write(wl.M);
-                    }
-                    else
-                    {
-                        Utility.Monitor.WriteLine("Error: Unknown type in jumplist for {0}", ConsoleColor.Red, this);
-                        writer.Write(0);    // unknown type
+                        case Item item:
+                            writer.Write(1);
+                            writer.Write(item);
+                            break;
+                        case Mobile mobile:
+                            writer.Write(2);
+                            writer.Write(mobile);
+                            break;
+                        case Point2D point:
+                            writer.Write(3);
+                            writer.Write(point);
+                            break;
+                        case Point3D point:
+                            writer.Write(4);
+                            writer.Write(point);
+                            break;
+                        case WorldLocation location:
+                            writer.Write(5);
+                            writer.Write(location);
+                            writer.Write(location.M);
+                            break;
                     }
                 }
             }
@@ -7220,12 +7222,9 @@ namespace Server.Mobiles
                                     case 4: m_JumpList.Add(reader.ReadPoint3D()); break;
                                     // WorldLocation (point 3d + map)
                                     case 5: m_JumpList.Add(new WorldLocation(reader.ReadPoint3D(), reader.ReadByte())); break;
-                                    default:
-                                        {
-                                            Utility.Monitor.WriteLine("Error: Unknown type in jumplist for {0}", ConsoleColor.Red, this);
-                                            reader.ReadInt();
-                                            break;
-                                        }
+                                    // The old writer emitted only the tag for an unknown entry.
+                                    case 0: m_JumpList.Add(null); break;
+                                    default: throw new InvalidDataException($"Unknown jump list entry type {type} for {this}.");
                                 }
                             }
                         }
@@ -7643,29 +7642,26 @@ namespace Server.Mobiles
             m_PassiveTaming = new PassiveGainState();
             m_PassiveTaming.ReadFrom(reader);
         }
-        private bool VerifyJumpList()
+        private List<object>? GetJumpListForSave(out int nextIndex)
         {
-            if (m_JumpList == null || m_JumpList.Count == 0)
-                return false;
-            else
-            {
-                foreach (object o in m_JumpList)
-                {
-                    if (o is Item)
-                        continue;       // known type
-                    else if (o is Mobile)
-                        continue;       // known type
-                    else if (o is Point2D)
-                        continue;       // known type
-                    else if (o is Point3D)
-                        continue;       // known type
-                    else
-                        return false;   // unknown type
-                }
+            nextIndex = 0;
+            if (m_JumpList is not { Count: > 0 } list)
+                return null;
 
-                return true;            // all objects are known types
+            List<object> entries = new(list.Count);
+            for (int index = 0; index < list.Count; index++)
+            {
+                object? entry = list[index];
+                if (entry is Item { Deleted: false } or Mobile { Deleted: false } or Point2D or Point3D or WorldLocation)
+                {
+                    entries.Add(entry);
+                    if (index < m_JumpIndex)
+                        nextIndex++;
+                }
             }
+            return entries.Count == 0 ? null : entries;
         }
+
         public void ResetKillTime()
         {
             MurderCountUtility.ResetKillTimers(this);

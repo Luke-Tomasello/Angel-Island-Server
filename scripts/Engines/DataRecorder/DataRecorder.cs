@@ -12,6 +12,8 @@
 
 /* Scripts\Engines\DataRecorder\DataRecorder.cs
  * CHANGELOG:
+ *  12/4/2026, Adam (Legacy save loading)
+ *      Read the sterling total only in legacy recorder files that write it.
  * 11/16/26, Adam (-uomc)
  *      No gold-sink statistics on the Music Conservatory either (free money; ComposerConveniences).
  *  4/5/2026, Adam
@@ -421,7 +423,7 @@ namespace Server.Engines.DataRecorder
                             Mobile? m = reader.ReadMobile();
                             int escapes = reader.ReadInt();
                             int rares = reader.ReadInt();
-                            int sterling = reader.ReadInt();
+                            int sterling = version >= 9 ? reader.ReadInt() : 0;
                             if (m != null)
                             {
                                 if (escapes > 0) Add(m, RecorderDomain.PQEscapes, escapes);

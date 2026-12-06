@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\Types\SpawnerType.cs
  * CHANGELOG:
+ *   12/6/2026, Adam:
+ *      - Resolve short Wild Hunt names from historical spawn lists.
  *   5/22/2026, Adam:
  *      - New Module checkin
  */
@@ -51,6 +53,7 @@ namespace Server.Mobiles
     //   - Server.Items.<token>
     //   - Server.Multis.<token>
     //   - Server.Engines.CrownSterlingSystem.<token>
+    //   - Server.Mobiles.WildHunt.<token>
     //
     // This keeps spawner behavior stable as new systems and namespaces are added.
     public class SpawnerType
@@ -89,7 +92,7 @@ namespace Server.Mobiles
             if (t != null)
                 return t;
 
-            return null;
+            return Type.GetType("Server.Mobiles.WildHunt." + name, throwOnError: false, ignoreCase: true);
         }
 
     }
