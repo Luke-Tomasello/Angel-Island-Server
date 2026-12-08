@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Containers/Strongbox.cs
  * CHANGELOG:
+ *  12/3/2026, Adam (Legacy save loading)
+ *      Load vendor recovery boxes saved before a deletion deadline was written.
  *  10/18/2026, Adam
  *      The strong box and vendor recovery box labels use Container.ItemCountText (capacity slots appended when they
  *      differ from the item count).
@@ -598,21 +600,14 @@ namespace Server.Items
             base.Deserialize(reader);
 
             int version = reader.ReadInt();
-            switch (version)
-            {
-                case 1:
-                    {
-                        m_deleteTime = reader.ReadDateTime();
-                        goto case 0;
-                    }
-                case 0:
-                    if (version == 0)
-                        m_deleteTime = reader.ReadDateTime();
-                    break;
-            }
+            // The earliest version 0 boxes did not store a deadline.
+            if (version == 0 && reader is BinaryFileReader { RemainingBytes: 0 })
+                m_deleteTime = DateTime.MaxValue;
+            else if (version == 0 || version == 1)
+                m_deleteTime = reader.ReadDateTime();
 
-
-            Timer.DelayCall(TimeSpan.FromMinutes(1), new TimerStateCallback(CheckDeleteTick), new object?[] { null });
+            if (m_deleteTime != DateTime.MaxValue)
+                Timer.DelayCall(TimeSpan.FromMinutes(1), new TimerStateCallback(CheckDeleteTick), new object?[] { null });
         }
 
         public override bool Decays { get { return true; } }

@@ -22,6 +22,8 @@
 /*
  * Scripts/Mobiles/Animals/Mounts/BaseMount.cs
  * ChangeLog:
+ *  12/4/26, Adam (Legacy mount templates)
+ *      Preserve the mount graphic when serializing before the validation queue runs.
  *  1/24/24, Yoar
  *      Mounts now dynamically instantiate MountItem as they need them.
  *  10/14/2023, Adam
@@ -184,7 +186,7 @@ namespace Server.Mobiles
                 case 2:
                 case 1:
                     {
-                        writer.Write((int)m_ItemID);
+                        writer.Write(ResolveItemID());
                         goto case 0;
                     }
                 case 0:
@@ -227,16 +229,17 @@ namespace Server.Mobiles
                 ValidationQueue<BaseMount>.Enqueue(this);
         }
 
+        // Unridden legacy mounts can own an Internal item that is recreated when the copy is first ridden.
+        internal MountItem? UnriddenMountItem =>
+            m_Rider == null && m_InternalItem is MountItem { Deleted: false, Parent: null } item &&
+            item.Map == Map.Internal && item.Mount == this ? item : null;
+
         public void Validate()
         {
-            if (m_ItemID == 0)
-            {
-                if (m_InternalItem != null)
-                    m_ItemID = m_InternalItem.ItemID;
-                else
-                    m_ItemID = LookupItemID(BodyValue);
-            }
+            m_ItemID = ResolveItemID();
         }
+
+        private int ResolveItemID() => m_ItemID != 0 ? m_ItemID : m_InternalItem?.ItemID ?? LookupItemID(BodyValue);
 
         public static int LookupItemID(int bodyValue)
         {

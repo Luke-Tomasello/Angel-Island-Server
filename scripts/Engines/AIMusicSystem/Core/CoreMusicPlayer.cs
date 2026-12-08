@@ -19,6 +19,11 @@
 
 /* Scripts\Engines\Music\CoreMusicPlayer.cs
  * Changelog
+ *  12/7/26, Adam (local-sound regions)
+ *      MusicAudience.Resolve: a source -- a music box OR a performer -- standing in a LocalSound region
+ *      (via AimsHost.IsLocalSound) plays to its listener alone, so composition books and rolled sheet music
+ *      go private there too, not just boxes. Region wins over a public box; the listener is the performer.
+ *      SendWords gains a Mobile overload for a performer source.
  *  11/22/26, Adam (listening in)
  *      MusicAudience: who hears a source that plays to its listener alone (the listener, and whoever the host says
  *      overhears them: AimsHost.Overhears), for its notes (PlaySound) and its words (RazorInstrument, MusicBox).
@@ -103,6 +108,58 @@ namespace Server.Misc
                     ns.Send(new AsciiMessage(source.Serial, source.ItemID, MessageType.Regular, hue, 3, source.Name ?? "", text));
             clients.Free();
         }
+
+        /// <summary>As SendWords, but the source is the performer (a composition book or sheet in a LocalSound region).</summary>
+        public static void SendWords(Mobile source, IMusicAudience audience, int hue, string text)
+        {
+            Mobile? listener = audience.Listener;
+            if (listener?.NetState != null)
+                listener.NetState.Send(new AsciiMessage(source.Serial, source.Body.BodyID, MessageType.Regular, hue, 3, source.Name ?? "", text));
+
+            if (listener == null || source.Map == null)
+                return;
+
+            IPooledEnumerable clients = audience.Range > 0 ? source.Map.GetClientsInRange(source.Location, audience.Range) : source.Map.GetClientsInRange(source.Location);
+            foreach (NetState ns in clients)
+                if (ns.Mobile != null && ns.Mobile != listener && AimsHost.Current.Overhears(ns.Mobile, listener))
+                    ns.Send(new AsciiMessage(source.Serial, source.Body.BodyID, MessageType.Regular, hue, 3, source.Name ?? "", text));
+            clients.Free();
+        }
+
+        /// <summary>
+        /// The effective audience for a music source. A box keeps its own audience; but any source -- a box OR a
+        /// performer -- standing in a LocalSound region (via AimsHost.IsLocalSound) plays to its listener alone, the
+        /// performer, so composition books and rolled sheet music go private there too. Region wins over a public box.
+        /// Returns null when everyone in range should hear (the normal case).
+        /// </summary>
+        public static IMusicAudience? Resolve(IEntity? source, Mobile? performer)
+        {
+            IMusicAudience? self = source as IMusicAudience;
+
+            if (source != null && source.Map != null)
+            {
+                Point3D loc = source is Item it ? it.GetWorldLocation() : source.Location;
+                if (AimsHost.Current.IsLocalSound(loc, source.Map))
+                {
+                    Mobile? listener = self?.Listener ?? performer ?? source as Mobile;
+                    if (listener != null)
+                        return new RegionLocalAudience(listener, self?.Range ?? 0);
+                }
+            }
+
+            return self;
+        }
+    }
+
+    /// <summary>A synthesized audience for playback inside a LocalSound region: heard only by the performer (and staff listening in).</summary>
+    public sealed class RegionLocalAudience : IMusicAudience
+    {
+        private readonly Mobile m_Listener;
+        private readonly int m_Range;
+        public RegionLocalAudience(Mobile listener, int range) { m_Listener = listener; m_Range = range; }
+        public bool ListenerOnly { get { return true; } }
+        public Mobile? Listener { get { return m_Listener; } }
+        public int Range { get { return m_Range; } }
     }
 
     public enum NoteValue
@@ -329,11 +386,10 @@ namespace Server.Misc
                 Packet? p = null;
                 long start = System.Diagnostics.Stopwatch.GetTimestamp(), sendTicks = 0;   // MusicEngineMetrics
 
-                // a source that carries less far than usual (a music box's Range): only that far
-                int range = (source as IMusicAudience)?.Range ?? 0;
+                // the effective audience: a box's own listener-only/range, or (in a LocalSound region) the performer alone
+                IMusicAudience? audience = MusicAudience.Resolve(source, mobile);
+                int range = audience?.Range ?? 0;
                 IPooledEnumerable eable = range > 0 ? source.Map.GetClientsInRange(source.Location, range) : source.Map.GetClientsInRange(source.Location);
-
-                IMusicAudience? audience = source as IMusicAudience;
                 foreach (NetState state in eable)
                 {
                     // a source that plays to its listener alone (a practice-room music box): no one else hears it (but staff listening in)

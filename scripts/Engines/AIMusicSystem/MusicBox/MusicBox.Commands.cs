@@ -20,6 +20,8 @@
 
 /* Scripts\Engines\AIMusicSystem\MusicBox\MusicBox.Commands.cs
  * Changelog
+ *  12/7/26, Adam (switching tracks)
+ *      Use the performance's cancellation when switching tracks, the same path as Stop.
  *  11/19/26, Adam (full plays)
  *      PlayTrack plays every song in full, Napster tracks too, where the host allows (AimsHost.FullPlays).
  *  11/16/26, Adam (About and Tags)
@@ -215,16 +217,12 @@ namespace Server.Items
         #endregion Command table
 
         #region Player commands
-        // before this box starts another song: if it is playing, stop it (StopPlaying ends the song; ForceStop clears what
-        //  the engine still has queued for the player). preservePlaylist: keep the play queue's position (next, previous,
-        //  repeat); false starts it over (play).
+        // End the outgoing performance before this box starts another song. Next, previous and repeat keep the
+        // playlist position. An explicit Play starts the queue over.
         private void StopForNewSong(bool preservePlaylist = true)
         {
             if (IsThisDevicePlaying())
-            {
                 StopPlaying(preservePlaylist);
-                SystemMusicPlayer.ForceStop(m_playContext.Mobile);
-            }
         }
 
         private void HandlePlay(SpeechEventArgs e, string[] tokens)

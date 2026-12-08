@@ -19,6 +19,15 @@
  *
  ***************************************************************************/
 
+/* Scripts/Gumps/Go/LocationTree.cs
+ * CHANGELOG
+ *  12/7/26, Adam ([go best match)
+ *      Add ResolveBest: a tiered fuzzy name lookup (exact > prefix > all typed words present > substring)
+ *      used as [go's final fallback. Returns the single best child, or the tied candidates for the caller
+ *      to disambiguate. Exact resolution (Resolve) is unchanged.
+ */
+
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -258,6 +267,63 @@ namespace Server.Gumps
                 return GetDefaultChild(parent);
 
             return null;
+        }
+
+        // Fuzzy "best match" used as [go's final fallback (see Handlers.ExecuteGo).
+        // Each destination in the tree is scored by confidence tier and the highest non-empty tier wins:
+        //     4 exact name  >  3 name starts with the text  >  2 name contains every typed word  >  1 name contains the text.
+        // A single hit at the best tier is returned; ties are returned in 'candidates' so the caller can ask
+        // the user to disambiguate instead of guessing. No hit -> null with an empty candidate list.
+        public ChildNode? ResolveBest(string name, out List<ChildNode> candidates)
+        {
+            candidates = new List<ChildNode>();
+
+            if (string.IsNullOrWhiteSpace(name))
+                return null;
+
+            string q = name.Trim().ToLower();
+            string[] words = q.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+
+            int bestTier = 0;
+
+            foreach (var c in GetAllChildNodes())
+            {
+                string n = (c.Name ?? "").ToLower();
+                if (n.Length == 0)
+                    continue;
+
+                int tier;
+                if (n == q)                     tier = 4;   // exact
+                else if (n.StartsWith(q))       tier = 3;   // prefix
+                else if (AllWordsIn(words, n))  tier = 2;   // every typed word appears
+                else if (n.Contains(q))         tier = 1;   // contiguous substring
+                else                            continue;   // no match
+
+                if (tier > bestTier)
+                {
+                    bestTier = tier;
+                    candidates.Clear();
+                    candidates.Add(c);
+                }
+                else if (tier == bestTier)
+                {
+                    candidates.Add(c);
+                }
+            }
+
+            return (candidates.Count == 1) ? candidates[0] : null;
+        }
+
+        private static bool AllWordsIn(string[] words, string name)
+        {
+            if (words.Length == 0)
+                return false;
+
+            foreach (string w in words)
+                if (!name.Contains(w))
+                    return false;
+
+            return true;
         }
     }
 }

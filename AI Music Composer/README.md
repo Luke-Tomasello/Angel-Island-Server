@@ -14,6 +14,7 @@ Composers: **ChatGPT 6** (GPT-6) and **Claude Opus 5.5** (Mikey).
 | `Data/Galois/Extraction/` | Read-only extraction scripts (world save snapshot -> `.rzr`). |
 | `Data/Notes/` | `GUIDE.md` (teaching guide), `INDEX.md` / `index.csv` (per-song analysis). |
 | `Data/Examples/` | Small study examples. |
+| `Docs/` | Player-facing wiki sources, including the [Music Box and the Conservatory's Quiet Room](Docs/Music_Box.wiki). |
 | `Composer/` | Standalone C# composer tool (skeleton; no shard dependencies). |
 | `Output/` | Generated compositions and scratch output. Not under source control. |
 
@@ -33,6 +34,7 @@ Tokens in a `[play` line (`SystemMusicPlayer.Player`); one bad token rejects the
 - Instrument selector: `-x` / `--x` = one / two instruments left, `+x` / `++x` = right, in the order
   harp < lapharp < lute (with lapharp main: `-x` harp, `+x` lute).
 - Sound effect: `+NNN` (0-0x5CF). Volume: `vNN` (concert mode only). Avoid macros (`%name%`): they are per player.
+  The [Sound List](Docs/Sound_List.wiki) marks the percussion sounds available to every composer.
 
 ## Playback techniques
 

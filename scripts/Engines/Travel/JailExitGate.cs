@@ -21,6 +21,8 @@
 
 /* scripts\Engines\Travel\JailExitGate.cs
  * CHANGELOG
+ *  12/3/26, Adam (Legacy jail gate)
+ *      Read old Moongate-based JailExitGate records and carry surviving sentences into JailSystem.
  *  10/18/26, Adam (confinement Stage 5)
  *      ValidateUse asks the release vetoes (ConfinementVetoes) before the jail check-out: a refused release keeps the
  *      jail record (reported only when ValidateUse reports).
@@ -133,17 +135,138 @@ namespace Server.Items
 
         public override bool ValidateUse(Mobile from, bool message)
         {
-            if (!base.ValidateUse(from, message))
-                return false;
+            return base.ValidateUse(from, message) && JailSystem.ValidateExit(from, MapDest ?? Map, message);
+        }
 
+        // ===================================================================
+        // Serialization - Version 4+ (no more inmate data stored here)
+        // ===================================================================
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)4);        // Current version
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            int version = reader.ReadInt();
+
+            // Discard old inmate data from versions 0-3
+            if (version <= 3)
+            {
+                int count = reader.ReadInt();
+
+                for (int i = 0; i < count; i++)
+                {
+                    reader.ReadMobile();
+
+                    if (version == 2)
+                        reader.ReadTimeSpan();
+                    else
+                        reader.ReadDateTime();
+                }
+            }
+            // Version 4+: Nothing else to read
+        }
+    }
+
+    // Old worlds saved this gate as a Moongate. Keep that serialization layout and its original serial.
+    public sealed class JailExitGate : Moongate
+    {
+        public JailExitGate(Serial serial) : base(serial)
+        {
+        }
+
+        public override bool ValidateUse(Mobile from, bool message)
+        {
+            return base.ValidateUse(from, message) && JailSystem.ValidateExit(from, MapDest ?? Map, message);
+        }
+
+        public override void UseGate(Mobile from)
+        {
+            Point3D origin = from.Location;
+            Map map = from.Map;
+            base.UseGate(from);
+            if (from is PlayerMobile player && (origin != from.Location || map != from.Map))
+                ConfinementBookkeeping.LiftChatBan(player);
+        }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write(4); // JailSystem now stores sentences.
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            int version = reader.ReadInt();
+            if (version == 4)
+                return;
+            if (version < 0 || version > 4)
+                throw new InvalidDataException($"Unknown JailExitGate version {version}.");
+
+            int count = reader.ReadInt();
+            for (int index = 0; index < count; index++)
+            {
+                Mobile? inmate = reader.ReadMobile();
+                DateTime release;
+                if (version == 2)
+                    release = DateTime.UtcNow + reader.ReadTimeSpan();
+                else
+                {
+                    DateTime local = reader.ReadDateTime();
+                    if (version == 0)
+                        local = local.AddDays(1);
+                    release = ShardClock.ToUtc(local);
+                }
+
+                JailSystem.ImportLegacySentence(inmate, release);
+            }
+        }
+    }
+
+    public static class JailSystem
+    {
+        private static readonly Dictionary<Mobile, DateTime> m_Inmates = new Dictionary<Mobile, DateTime>();
+
+        private const string FilePath = "Saves/Inmates.bin";
+
+        public static void Configure()
+        {
+            EventSink.WorldSave += OnWorldSave;
+            EventSink.WorldLoad += OnWorldLoad;
+        }
+
+        private static void OnWorldSave(WorldSaveEventArgs e)
+        {
+            Save();
+        }
+
+        private static void OnWorldLoad()
+        {
+            Load();
+        }
+
+        #region Public API
+        internal static void ImportLegacySentence(Mobile? inmate, DateTime release)
+        {
+            if (inmate is PlayerMobile && release > DateTime.UtcNow &&
+                (!m_Inmates.TryGetValue(inmate, out DateTime current) || release > current))
+                m_Inmates[inmate] = release;
+        }
+
+        internal static bool ValidateExit(Mobile from, Map destination, bool message)
+        {
             if (from is not PlayerMobile)
                 return true;
 
             // release vetoes (ConfinementVetoes), before the check-out below
-            if (ConfinementVetoes.RefuseAutomated(from, MapDest ?? Map, "the jail exit gate", report: message))
+            if (ConfinementVetoes.RefuseAutomated(from, destination, "the jail exit gate", report: message))
                 return false;
 
-            if (!JailSystem.TryGetReleaseTime(from, out DateTime releaseTime))
+            if (!TryGetReleaseTime(from, out DateTime releaseTime))
             {
                 // Not in jail
                 JailOperations.ClearAccountJailed(from);
@@ -184,63 +307,6 @@ namespace Server.Items
 
             return sb.Length > 0 ? sb.ToString() : "less than a minute";
         }
-
-        // ===================================================================
-        // Serialization - Version 4+ (no more inmate data stored here)
-        // ===================================================================
-        public override void Serialize(GenericWriter writer)
-        {
-            base.Serialize(writer);
-            writer.Write((int)4);        // Current version
-        }
-
-        public override void Deserialize(GenericReader reader)
-        {
-            base.Deserialize(reader);
-            int version = reader.ReadInt();
-
-            // Discard old inmate data from versions 0-3
-            if (version <= 3)
-            {
-                int count = reader.ReadInt();
-
-                for (int i = 0; i < count; i++)
-                {
-                    reader.ReadMobile();
-
-                    if (version == 2)
-                        reader.ReadTimeSpan();
-                    else
-                        reader.ReadDateTime();
-                }
-            }
-            // Version 4+: Nothing else to read
-        }
-    }
-
-    public static class JailSystem
-    {
-        private static readonly Dictionary<Mobile, DateTime> m_Inmates = new Dictionary<Mobile, DateTime>();
-
-        private const string FilePath = "Saves/Inmates.bin";
-
-        public static void Configure()
-        {
-            EventSink.WorldSave += OnWorldSave;
-            EventSink.WorldLoad += OnWorldLoad;
-        }
-
-        private static void OnWorldSave(WorldSaveEventArgs e)
-        {
-            Save();
-        }
-
-        private static void OnWorldLoad()
-        {
-            Load();
-        }
-
-        #region Public API
 
         public static void AddInmate(Mobile inmate, int hours)
         {

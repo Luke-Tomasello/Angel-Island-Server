@@ -21,6 +21,14 @@
 
 /* Engines/AngelIsland/CoreAIPatcher.cs
  * ChangeLog
+ *  12/8/26, Adam (PatchV292)
+ *      Append PatchV292 to name the conservatory music boxes.
+ *  12/7/26, Adam (PatchV289)
+ *      Append PatchV289 for the conservatory sign, music boxes, furnishings and Quiet Room.
+ *      Append PatchV290 for the additional boxes, sign and Music Conservatory coverage.
+ *      Append PatchV291 to expand the Quiet Room bounds.
+ *  12/4/26, Adam (PatchV288)
+ *      Append PatchV288 for the pre-world-load ReservedSerialConsole cleanup.
  *  12/3/26, Adam (PatchV285)
  *      Append PatchV285: Test Center teleporter platform cleanup (delete the FeluccaToTrammel flattened-static
  *      duplicates, keep the TeleporterAndSignAddon, set its sign by facet).
@@ -374,6 +382,11 @@ namespace Server
             PatchV285,   // Test Center teleporter platforms: delete the FeluccaToTrammel flattened-static duplicates, keep the addon, set the addon sign by facet (not Login Server)
             PatchV286,   // repair invisible guard bone containers after world load
             PatchV287,   // advertise the standalone Test Center in the server list
+            PatchV288,   // PreWorldLoad: scrub the retired ReservedSerialConsole
+            PatchV289,   // update Le Conservatoire du Galois after world load
+            PatchV290,   // extend the Quiet Room and apply the layout on Music Conservatory
+            PatchV291,   // expand the Quiet Room bounds
+            PatchV292,   // name the conservatory music boxes
             __last
         }
         // patch table

@@ -19,6 +19,10 @@
 
 /* Scripts\Engines\Music\SystemMusicPlayer.cs
  * Changelog
+ *  12/8/26, Adam (12/7/26 to 12/8/26)
+ *      Stop the outgoing note timer immediately. A queued tick belongs to its own run and cannot play a later song.
+ *      Clear the playback state and Anchored schedule while keeping the player's music settings.
+ *      Include Galois's drum hits and rhythmic accents in the free percussion sounds.
  *  11/21/26, Adam
  *      Removed the sampled listening and composing messages from the console.
  *  11/6/26, Adam (2026 modernization, 10/24/26 to 11/6/26)
@@ -173,6 +177,8 @@ namespace Server.Commands
         #region Session Data, Not Serialized
         public Queue<object> PlayList = new Queue<object>();
         public bool Playing = false;
+        internal MusicEngineMetrics.Run? NoteRun;               // identity of the active note run
+        internal Timer? NoteTimer;                              // the recurring Classic timer or the next Dynamic tick
         public bool Released = false;                           // a music device's own session has ended (see SystemMusicPlayer.IsCurrent)
         public long AnchorNext = 0;                             // Anchored: when the next note is due (Stopwatch ticks; 0: no schedule yet)
         #endregion Session Data, Not Serialized
@@ -442,18 +448,35 @@ namespace Server.Commands
         }
         public static bool ForceStop(Mobile m)
         {
-            if (MusicConfig.ContainsKey(m))
-            {   // this forces an immediate shutdown of the context and blows away the various queues
-                //  which may still be loaded with notes. 
-                //MusicConfig.Remove(m);
-                //MusicConfig.Add(m, new MusicContext(true));
-                MusicConfig[m].Source = null;
-                MusicConfig[m].Tick = null;
-                MusicConfig[m].PlayList.Clear();
-                MusicConfig[m].Playing = false;
-                return true;
+            if (m == null || !MusicConfig.TryGetValue(m, out MusicContext? context))
+                return false;
+
+            StopPlayback(context);
+            return true;
+        }
+
+        internal static void StopPlayback(MusicContext context)
+        {
+            EndNoteRun(context, interrupted: true);
+            context.PlayList.Clear();
+            context.AnchorNext = 0;
+            context.Tick = null;
+            context.Source = null;
+        }
+
+        private static void EndNoteRun(MusicContext context, bool interrupted)
+        {
+            MusicEngineMetrics.Run? run = context.NoteRun;
+            context.NoteRun = null;
+            context.Playing = false;
+            context.NoteTimer?.Stop();
+            context.NoteTimer = null;
+
+            if (run != null)
+            {
+                MusicEngineMetrics.TimerEnded(context);
+                MusicEngineMetrics.RunEnded(run, interrupted);
             }
-            return false;
         }
         /// <summary>
         /// Removes a mobile's music context and releases its virtual instruments (MusicContext.Finish). Every removal
@@ -466,7 +489,8 @@ namespace Server.Commands
                 return false;
 
             MusicConfig.Remove(m);
-            context?.Finish();
+            StopPlayback(context);
+            context.Finish();
             return true;
         }
         private static void InitializeContext(Mobile m)
@@ -497,6 +521,21 @@ namespace Server.Commands
                 return MusicConfig.TryGetValue(owner, out MusicContext? current) && ReferenceEquals(current, session);
             return !session.Released;
         }
+
+        // Timer.Stop cannot undo a tick already queued for Timer.Slice. The note run's identity
+        // also protects a context reused for the next song.
+        private static bool CheckNoteRun(MusicContext? context, Mobile? player, MusicEngineMetrics.Run? run)
+        {
+            if (context == null || !ReferenceEquals(context.NoteRun, run))
+                return false;
+
+            if (IsCurrent(context, player))
+                return true;
+
+            EndNoteRun(context, interrupted: true);
+            return false;
+        }
+
         public static bool IsUserBlocked(Mobile from)
         {
             return from != null && SystemMusicPlayer.MusicConfig.ContainsKey(from) && SystemMusicPlayer.MusicConfig[from].Playing;
@@ -621,8 +660,11 @@ namespace Server.Commands
                 if (command == "reset")
                 {
                     if (m == null)
-                        // a device session cannot be replaced: it is over (its performance ends, as a replaced context's does)
+                    {
+                        // A device session cannot be replaced. End its note run when the session is released.
                         ctx.Released = true;
+                        StopPlayback(ctx);
+                    }
                     else if (MusicConfig.ContainsKey(m))
                     {
                         // save macros
@@ -978,14 +1020,16 @@ namespace Server.Commands
 
             return true;
         }
-        // percussion: sound effects any composer may use, whatever their music karma (chosen by ear for MidiToAims drums).
+        // Sound effects available to every composer, including Galois's drum hits and rhythmic accents.
         //  MidiToAims.Core keeps a copy (Percussion.Sounds): change them together ([m2a refuses when they differ).
         //  Chosen by ear (Adam, 11/2/26): clicks, knocks, thuds, swishes, the anvil and wind chimes; with (11/3/26) 305
         //  feet15a and 943 hit21, two of Galois's most used drum sounds (his hi-hat and his second downbeat).
         public static readonly HashSet<int> PercussionSounds = new HashSet<int>()
         {
-            42, 51, 66, 73, 81, 295, 296, 304, 305, 309, 310, 328, 563, 569, 737, 835, 836,
-            931, 937, 942, 943, 944, 946, 1285, 1334, 1336, 1337, 1338,
+            42, 51, 66, 73, 81, 287, 288, 292, 295, 296, 304, 305, 306, 307,
+            309, 310, 314, 315, 316, 318, 319, 322, 325, 328, 563, 569, 737, 820,
+            835, 836, 931, 933, 934, 935, 937, 938, 939, 942, 943, 944, 946, 948,
+            1069, 1285, 1334, 1336, 1337, 1338, 1414, 1474,
         };
         public static bool IsPercussion(string sound)
         {
@@ -1600,45 +1644,33 @@ namespace Server.Commands
         // ctx: the session to play (pm's context, or a music device's own session: pm == null)
         public static void ProcessPlayQueue(MusicContext ctx, Mobile? pm)
         {
-            int tempo = ctx.Tempo;
-            bool newTimer = ctx.NewTimer;
-            bool prefetch = ctx.Prefetch;
-            bool musicChatter = ctx.MusicChatter;
+            if (ctx.Playing)
+                return;
 
-            if (!ctx.Playing) // If this is a new tune, create a new timer and start it.
+            if (ctx.MusicChatter)
+                pm?.Emote("*plays a tune*");
+
+            ctx.Playing = true;
+            bool anchored = ctx.TimerMode == TimerMode.Anchored;
+            MusicEngineMetrics.Run run = MusicEngineMetrics.RunStarted(anchored);
+            ctx.NoteRun = run;
+
+            if (ctx.NewTimer)
             {
-                if (musicChatter)
-                    pm?.Emote("*plays a tune*"); // Player emotes to indicate they are playing
-                ctx.Playing = true;
-                if (newTimer == true)
-                {
-                    //Utility.ConsoleOut("new timer model", ConsoleColor.Cyan);
-                    TimerStateCallback callback = new TimerStateCallback(DynamicTimer);
-                    // the sixth element is the note's due time, the seventh the run (MusicEngineMetrics: lateness, drift)
-                    bool anchored = ctx.TimerMode == TimerMode.Anchored;
-                    TimeSpan first = anchored ? AnchorStart(ctx, tempo) : TimeSpan.FromMilliseconds(tempo);
-                    MusicEngineMetrics.Run run = MusicEngineMetrics.RunStarted(anchored);
-                    MusicEngineMetrics.RunScored(run, first.TotalMilliseconds);
-                    Timer.DelayCall(first, callback,
-                        new object?[] { pm, callback, tempo, prefetch, ctx, MusicEngineMetrics.Due(first), run });
-                    MusicEngineMetrics.TimerStarted(ctx);
-                }
-                else
-                {
-                    //Utility.ConsoleOut("old timer model", ConsoleColor.Cyan);
-                    //if (instrument is RazorInstrument)
-                    //Utility.ConsoleOut("at time start, instrument is {0}", ConsoleColor.Cyan, (instrument as RazorInstrument).GetInstrumentType().ToString());
-                    ClassicTimer pt = new ClassicTimer(ctx, pm);
-                    pt.Run = MusicEngineMetrics.RunStarted();
-                    pt.Start();
-                    pt.Measured = true;
-                    MusicEngineMetrics.TimerStarted(ctx);
-                }
+                TimerStateCallback callback = DynamicTimer;
+                TimeSpan first = anchored ? AnchorStart(ctx, ctx.Tempo) : TimeSpan.FromMilliseconds(ctx.Tempo);
+                MusicEngineMetrics.RunScored(run, first.TotalMilliseconds);
+                ctx.NoteTimer = Timer.DelayCall(first, callback,
+                    new object?[] { pm, callback, ctx.Tempo, ctx.Prefetch, ctx, MusicEngineMetrics.Due(first), run });
             }
             else
             {
-                //Utility.ConsoleOut("Queueing while playing. Backlog: {0}", ConsoleColor.Cyan, ctx.PlayList.Count);
+                ClassicTimer timer = new ClassicTimer(ctx, pm) { Run = run };
+                ctx.NoteTimer = timer;
+                timer.Start();
             }
+
+            MusicEngineMetrics.TimerStarted(ctx);
         }
         private static int NoteCount(string[] notes)
         {
@@ -1666,7 +1698,6 @@ namespace Server.Commands
             private Mobile? m_Mobile;                           // the session's mobile (null for a music device's own session)
             private MusicContext? m_Session;                    // the context this performance started with (session identity)
             public DateTime m_PauseTime;
-            internal bool Measured;                             // started by ProcessPlayQueue (MusicEngineMetrics counts it)
             private long m_LastTick;                            // Stopwatch time of the previous tick (MusicEngineMetrics: lateness)
             internal MusicEngineMetrics.Run? Run;               // this timer's run (MusicEngineMetrics: drift)
             private bool m_Played;                              // a tick has played (each later tick that plays scores 100 ms)
@@ -1684,21 +1715,19 @@ namespace Server.Commands
                 m_PauseTime = DateTime.UtcNow;
             }
 
-            // the timer is done with its session (MusicEngineMetrics); interrupted: the session was released or replaced
-            private void Ended(bool interrupted)
-            {
-                if (Measured)
-                    MusicEngineMetrics.TimerEnded(m_Session);
-                Measured = false;
-                MusicEngineMetrics.RunEnded(Run, interrupted);
-            }
             protected override void OnTick()
             {
+                if (!CheckNoteRun(m_Session, m_Mobile, Run))
+                {
+                    Stop();
+                    return;
+                }
+
                 using MusicEngineMetrics.Scope scope = MusicEngineMetrics.Enter(MusicEngineMetrics.Kind.Engine);
                 if (!MusicEngineMetrics.Nested)
                 {   // how late this tick is against the 100 ms interval
                     long now = MusicEngineMetrics.Now;
-                    MusicEngineMetrics.ClassicTick(m_LastTick == 0 ? 0 : MusicEngineMetrics.LateMs(m_LastTick) - 100, Measured && m_LastTick != 0);
+                    MusicEngineMetrics.ClassicTick(m_LastTick == 0 ? 0 : MusicEngineMetrics.LateMs(m_LastTick) - 100, Run != null && m_LastTick != 0);
                     m_LastTick = now;
                 }
 
@@ -1706,19 +1735,14 @@ namespace Server.Commands
                 //  instrument offsets, that is, instruments relative to the VirtualInstrument. I.e., -cl +cl
                 InstrumentType instrument = InstrumentType.Harp;
 
-                // the context was released (ReleaseContext, or a device session's end) or replaced ([play reset) while we
-                //  were playing: this performance is over. Stop without touching the replacement context.
-                if (!IsCurrent(m_Session, m_Mobile))
+                MusicContext live = m_Session!;
+
+                live.Tick?.Invoke(m_Mobile, live.Source);
+                if (!ReferenceEquals(live.NoteRun, Run))
                 {
-                    Ended(interrupted: true);
                     Stop();
                     return;
                 }
-                MusicContext live = m_Session!;
-
-                // let the caller know we are still running
-                if (live.Tick != null)
-                    live.Tick(m_Mobile, live.Source);
 
                 // wait on pause
                 if (DateTime.UtcNow < m_PauseTime)
@@ -1734,8 +1758,7 @@ namespace Server.Commands
 
                 if (live.PlayList.Count == 0) // If the tune is done, stop the timer.
                 {
-                    live.Playing = false;
-                    Ended(interrupted: false);
+                    EndNoteRun(live, interrupted: false);
                     Stop();
                     return;
                 }
@@ -1830,6 +1853,9 @@ namespace Server.Commands
             // MusicEngineMetrics: the note's due time (absent when a test drives this directly)
             bool measured = aState.Length > 5 && aState[5] is long;
             MusicEngineMetrics.Run? run = aState.Length > 6 ? aState[6] as MusicEngineMetrics.Run : null;
+            if (!CheckNoteRun(session, player, run))
+                return;
+
             using MusicEngineMetrics.Scope scope = MusicEngineMetrics.Enter(MusicEngineMetrics.Kind.Engine);
             if (!MusicEngineMetrics.Nested)
                 MusicEngineMetrics.DynamicTick(measured ? MusicEngineMetrics.LateMs((long)aState[5]) : 0, measured);
@@ -1838,21 +1864,12 @@ namespace Server.Commands
             //  instrument offsets, that is, instruments relative to the VirtualInstrument. I.e., -cl +cl
             InstrumentType instrument = InstrumentType.Harp;
 
-            // incase we defraged the database while a timer was running (released), or
-            //  the context was replaced ([play reset) while we were playing: this performance is over.
-            //  Stop without touching the replacement context.
-            if (!IsCurrent(session, player))
-            {
-                if (measured)
-                    MusicEngineMetrics.TimerEnded(session);
-                MusicEngineMetrics.RunEnded(run, interrupted: true);
-                return;
-            }
             MusicContext live = session!;
 
-            // let the caller know we are still running
-            if (live.Tick != null)
-                live.Tick(player, live.Source);
+            // The status check can cancel the performance from inside this tick.
+            live.Tick?.Invoke(player, live.Source);
+            if (!ReferenceEquals(live.NoteRun, run))
+                return;
 
             // Anchored: this note's scheduled time (the next one is due a delay after it, whenever this one actually ran)
             bool anchored = live.TimerMode == TimerMode.Anchored;
@@ -1860,10 +1877,7 @@ namespace Server.Commands
 
             if (live.PlayList.Count == 0) // If the tune is done, stop the timer.
             {   // (Anchored: the session keeps its schedule, AnchorNext; the next block may continue it)
-                live.Playing = false;
-                if (measured)
-                    MusicEngineMetrics.TimerEnded(session);
-                MusicEngineMetrics.RunEnded(run, interrupted: false);
+                EndNoteRun(live, interrupted: false);
                 return;
             }
             else
@@ -1925,7 +1939,8 @@ namespace Server.Commands
                         // play the note
                         CoreMusicPlayer.PlayNote(live, player, (string)obj, instrument);
                         MusicEngineMetrics.Note();
-                        //Utility.ConsoleOut("note {0}", ConsoleColor.Green, (string)obj);
+                        if (!ReferenceEquals(live.NoteRun, run))
+                            return;
 
                         bool fauxPrefetch = false;
                         // faux prefetch negative pauses
@@ -1984,8 +1999,10 @@ namespace Server.Commands
                 live.AnchorNext = next;
                 wait = TimeSpan.FromMilliseconds(Math.Max(0, TicksToMs(next - MusicEngineMetrics.Now)));
             }
-            Timer.DelayCall(wait, callback,
-                new object?[] { player, callback, (int)tempo.TotalMilliseconds, prefetch, session!, measured ? MusicEngineMetrics.Due(wait) : null, run });
+            Timer nextTick = Timer.DelayCall(wait, callback,
+                new object?[] { player, callback, (int)tempo.TotalMilliseconds, prefetch, live, measured ? MusicEngineMetrics.Due(wait) : null, run });
+            if (run != null)
+                live.NoteTimer = nextTick;
         }
 
         [Usage("[StopMusic")]
@@ -2005,8 +2022,7 @@ namespace Server.Commands
                 pm.SendMessage("You are not playing anything. To stop hearing other players' music, use [FilterMusic.");
             else
             {
-                ctx.PlayList.Clear();
-                ctx.Playing = false;
+                StopPlayback(ctx);
                 pm.SendMessage("Music stopped.");
             }
         }

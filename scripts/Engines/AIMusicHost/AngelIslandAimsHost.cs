@@ -20,6 +20,8 @@
 
 /* Scripts\Engines\AIMusicHost\AngelIslandAimsHost.cs
  * Changelog
+ *  12/7/26, Adam (local-sound regions)
+ *      IsLocalSound: music within a DRDT region flagged LocalSound plays to the performer alone (StaticRegion.LocalSound).
  *  11/22/26, Adam (listening in)
  *      Overhears: an Administrator who used [listen on a player hears the Listener music boxes serving them (Listen.cs).
  *  11/20/26, Adam (cron playback break)
@@ -182,6 +184,11 @@ namespace Server
         public override bool Overhears(Mobile m, Mobile? listener)
         {
             return Server.Commands.Listen.Overhears(m, listener);
+        }
+
+        public override bool IsLocalSound(Point3D p, Map map)
+        {
+            return Region.Find(p, map) is Server.Regions.StaticRegion sr && sr.LocalSound;
         }
 
         public override bool GetFilterMusic(Mobile m)

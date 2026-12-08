@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Ethics\EthicBless.cs
  * Changelog:
+ *  12/3/26, Adam (Legacy save loading)
+ *      Recognize the legacy EthicBlessPersistance type name in world saves.
  *  1/10/23, Yoar
  *      Initial commit
  */
@@ -223,7 +225,7 @@ namespace Server.Ethics
             }
         }
     }
-    [Aliases("Server.Ethics.EthicsBlessPersistance")]
+    [TypeAlias("Server.Ethics.EthicBlessPersistance", "Server.Ethics.EthicsBlessPersistance")]
     public class EthicBlessPersistence : Item, IPersistence
     {
         private static EthicBlessPersistence m_Instance;

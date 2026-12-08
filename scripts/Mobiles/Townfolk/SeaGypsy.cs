@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Townfolk/SeaGypsy.cs
  * ChangeLog
+ *	12/4/26, Adam
+ *		Restore the saved dock for a legacy named destination.
  *	8/26/10, Adam
  *		first time checkin of the seagoing escort
  */
@@ -267,7 +269,7 @@ namespace Server.Mobiles
                 case 0:
                     {
                         if (version < 1)
-                            reader.ReadPoint3D(); // destination copy
+                            RestoreLegacyDestination(reader.ReadPoint3D());
 
                         break;
                     }

@@ -44,6 +44,8 @@
 
 /* Patches001_100/PatchLibrary.cs
  * ChangeLog
+ *  12/4/26, Adam (PatchV92)
+ *      Handle missing custom regions or region names during the cemetery light update.
  *  11/27/26, Adam (Spawner definitions)
  *      Apply historical vendor and exhibit fixes to portable mobile templates.
  *  11/21/26, Adam
@@ -7541,7 +7543,7 @@ namespace Patches001_100
                         CustomRegionControl crc = CustomRegionControl.Instances[i];
                         CustomRegion cr = crc.CustomRegion;
                         // note: Our spelling of Cemetery is incorrect
-                        if (cr.Name.Equals("Moonglow Cemetary"))
+                        if (string.Equals(cr?.Name, "Moonglow Cemetary", StringComparison.Ordinal))
                         {
                             cr.LightLevel = -1;
                             patched++;

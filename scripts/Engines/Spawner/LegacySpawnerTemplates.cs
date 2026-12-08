@@ -1,4 +1,6 @@
 /* CHANGELOG:
+ *  12/4/26, Adam (Legacy mount templates)
+ *      Audit the unridden backing item with its original mount.
  *  12/2/26, Adam (Spawner definitions)
  *      Recover stored templates with abandoned pet orders and retain sources that record a creature owner.
  *      Keep stored templates that still refer to a former handler.
@@ -44,6 +46,8 @@ internal static class LegacySpawnerTemplates
             Bindings = bindings;
             Definition = definition;
             Members = Utility.OwnedObjectGraph(source);
+            if (source is BaseMount { UnriddenMountItem: MountItem mountItem } && !Members.Contains(mountItem))
+                Members.Add(mountItem);
             Keys = Members.Select(member => member.Serial).ToHashSet();
         }
 

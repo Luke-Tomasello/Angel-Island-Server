@@ -21,6 +21,8 @@
 
 /* Multis/Boats/Hold.cs
  * ChangeLog:
+ *	12/4/26, Adam
+ *		Load legacy BaseContainer holds in place and recover their key from the boat.
  *	5/29/10, adam
  *		Make holds lockable by replaccing the base class BaseContainer with LockableContainer
  *		To accomplish this, see OneTimeBoatUpgrade() below and the comments in main.c for startup switch -BoatHoldUpgrade
@@ -42,6 +44,7 @@ namespace Server.Items
     public class Hold : LockableContainer //BaseContainer
     {
         private BaseBoat? m_Boat;
+        private bool m_LegacyHold;
         public BaseBoat? Boat { get { return m_Boat; } set { m_Boat = value; } }
 
         public override int MaxWeight
@@ -168,82 +171,35 @@ namespace Server.Items
             writer.Write(m_Boat);
         }
 
-        [Obsolete]
-        private bool OneTimeBoatUpgrade(GenericReader reader)
-        {
-            // only do this one time, or for any world reverts prior to 5/29/10
-            //	to repatch boat holds start the server with the -BoatHoldUpgrade switch
-            //if (Core.BoatHoldUpgrade == true)
-            //{
-            //    OldHold h = new OldHold(new SmallBoat());   // dummy hold
-            //    h.Deserialize(reader);                      // read the stuffs off disk
-            //                                                // patch it!
-            //    Utility.CopyProperties(h, this);
-            //    this.Boat = h.Boat;
-            //    uint keyValue = 0;
-            //    if (this.Boat != null && h.Boat.PPlank != null)
-            //        keyValue = h.Boat.PPlank.KeyValue;
-            //    else if (this.Boat != null && h.Boat.SPlank != null)
-            //        keyValue = h.Boat.SPlank.KeyValue;
-            //    this.KeyValue = keyValue;
-
-            //    // move items from old hold to new hold
-            //    if (h.Items != null && h.Items.Count > 0)
-            //    {
-            //        ArrayList list = new ArrayList();
-            //        for (int ix = 0; ix < h.Items.Count; ix++)
-            //        {
-            //            list.Add(h.Items[ix]);
-            //        }
-
-            //        for (int jx = 0; jx < list.Count; jx++)
-            //        {
-            //            h.RemoveItem(list[jx] as Item);
-            //            this.AddItem(list[jx] as Item);
-            //        }
-            //    }
-
-
-            //    // kill old boat hold
-            //    h.Movable = true;
-            //    h.Boat = null;
-            //    h.Delete();
-            //    h = null;
-            //    return true;
-            //}
-
-            return false;
-        }
-
         public override void Deserialize(GenericReader reader)
         {
-            // only do this one time, or for any world reverts prior to 5/29/10
-            //	to repatch boat holds start the server with the -BoatHoldUpgrade switch
-            if (OneTimeBoatUpgrade(reader) == false)
+            // The old BaseContainer layout ends with the Hold version and boat serial.
+            m_LegacyHold = !DeserializeLockableContainer(reader, sizeof(int) + sizeof(int));
+
+            int version = reader.ReadInt();
+            if (version != 0)
+                throw new ApplicationException($"Unsupported Hold version {version}.");
+
+            m_Boat = reader.ReadItem() as BaseBoat;
+
+            if (m_Boat == null || Parent != null)
+                Delete();
+
+            Movable = false;
+        }
+
+        public override void WorldLoaded()
+        {
+            base.WorldLoaded();
+
+            if (m_LegacyHold && m_Boat != null)
             {
-                base.Deserialize(reader);
+                MaxLockLevel = 100;
+                KeyValue = m_Boat.PPlank?.KeyValue ?? 0;
+                if (KeyValue == 0)
+                    KeyValue = m_Boat.SPlank?.KeyValue ?? 0;
 
-                int version = reader.ReadInt();
-
-                switch (version)
-                {
-                    case 0:
-                        {
-                            m_Boat = reader.ReadItem() as BaseBoat;
-
-                            if (m_Boat == null || Parent != null)
-                                Delete();
-
-                            Movable = false;
-
-                            break;
-                        }
-
-                    default:
-                        Console.WriteLine("You must launch the server one-time with the -BoatHoldUpgrade switch to upgrade boats greated prior to 5/29/10.");
-                        throw (new ApplicationException("You must launch the server one-time with the -BoatHoldUpgrade switch"));
-                        //break;
-                }
+                m_LegacyHold = false;
             }
         }
     }

@@ -26,6 +26,9 @@ https://game-master.net/images/wiki/musicbox/musicbox2.png
 
 Yellow titles are yours to play: free songs, songs you have bought, and songs you composed. Red titles are premium songs, which cost gold.
 
+===Listening at the Conservatory===
+At '''Le Conservatoire du Galois''' in Britain, look for the '''Quiet Room''' sign to find the practice area. From left to right, the four public music boxes are '''muse1''', '''muse2''', '''muse3''', and '''muse4'''. Each plays just for the player using it. Music played from a composition book or rolled-up sheet inside the room also goes to the performer. The concert room box, '''alexa''', can be heard within four tiles.
+
 ===Browsing the Library===
 With many songs, a list scrolls by quickly. To browse them all in a window instead, say ''library'' (or ''browse''), or choose '''Look At''' from the music box's context menu:
 
@@ -39,7 +42,7 @@ The window shows every song, 11 to a page, with tabs:
 * '''New''': the latest releases, the same ones ''new'' lists.
 The authors are listed on the left: choose one to see only their songs. Each song shows what it is to you: '''Owned''', '''Free''', '''Napster''', its price, or '''Pending'''.
 
-Press the arrow beside a song to play it: in full if it is yours or free, otherwise a short sample. Press '''Buy''' beside a premium song to buy it (you are asked to confirm the price), and '''Stop''' to stop the music. Anyone near a music box may browse its library, but playing and buying need access to the house, just like speaking to the box.
+Press the arrow beside a song to play it in full if it is yours or free, or to hear a short sample. Selecting another song replaces the current one. Press '''Stop''' to stop playback, then select another song whenever you're ready. Press '''Buy''' beside a premium song to buy it (you are asked to confirm the price). Anyone near a music box may browse its library. Playing and buying need access to the house, just like speaking to the box.
 
 To hear a premium song before buying it, ask the music box to play it:
 

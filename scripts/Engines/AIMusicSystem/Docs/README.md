@@ -147,11 +147,11 @@ script block that arrives within 100 ms of where the previous one ran out contin
 anchored the same way (the script's own schedule), so the notes realign with the script at every block. Classic and
 Dynamic are unchanged. `[MusicMetrics report` shows anchored run drift and re-anchors separately.
 
-Session identity: the context object itself identifies a performance. The device (`RazorInstrument`) and the engine
-timers (`ClassicTimer`, `DynamicTimer`) remember the context they started with and compare it by reference
-(`ReferenceEquals`; `MusicContext` is a record). If it has been replaced (`[play reset` during playback) or released,
-the performance ends through the device's normal `AllDone` notification, once, and the replacement context is
-never touched.
+The device (`RazorInstrument`) and the engine timers remember the context they started with. If it is replaced or
+released during playback, the performance ends once through its normal completion callback. Each note run also owns
+its scheduled timer. Stop and track changes cancel that timer and clear its queue and Anchored schedule immediately.
+A tick already queued by the outgoing run expires without touching the next track's notes. Players can start another
+track right away with their music settings intact.
 
 History: before Phase 3 Stage 1 (2026-10-24), `CMusicConfigCleanup` removed contexts without `Finish()`, so every
 temporary-mobile performance left three items behind. The Upheaval save of 2026-10-23 held 33,033 `RazorInstrument`

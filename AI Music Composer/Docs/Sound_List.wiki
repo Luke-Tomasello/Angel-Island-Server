@@ -7,7 +7,7 @@ This page lists every sound effect a musician can play with [play. Sound effects
  +480 plays the client's ''cure'' sound between two notes.
 
 === Requirements ===
-* The 28 percussion sounds (marked ★ below) are free for everyone. Every other sound needs at least 1,000 Music Karma, both to play it with [play and to transcribe it into sheet music (see [[Music Composition#Music Karma|Music Karma]]). Type [play musickarma to see yours.
+* The 50 percussion sounds (marked ★ below) are free for everyone. Every other sound needs at least 1,000 Music Karma, both to play it with [play and to transcribe it into sheet music (see [[Music Composition#Music Karma|Music Karma]]). Type [play musickarma to see yours.
 * Anyone can listen to sheet music that uses sound effects, whatever their karma.
 * Sound numbers are decimal and run from 0 to 1487. Numbers outside that range are not played.
 * Sound effects follow the same timing, volume (vN) and ConcertMode rules as notes. See [[Music Composition]].
@@ -21,7 +21,7 @@ This page lists every sound effect a musician can play with [play. Sound effects
 * The instrument notes themselves are in this list too (the ''harp'', ''lap_harp'' and ''lute'' names), but [play's note names are the easier way to play them.
 
 == Percussion ==
-These sounds are free for everyone, with no Music Karma needed. They are the clicks, knocks, thuds, swishes, the anvil and the wind chimes, chosen by ear as drums; [[MidiToAIMS]] uses them for a MIDI's drum track.
+This list includes the drum hits and rhythmic accents Galois uses in his arrangements. [[MidiToAIMS]] uses sounds from this list for a MIDI's drum track.
 
 {| class="wikitable sortable"
 ! Sound !! Name !! Length (s)
@@ -36,6 +36,12 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +81 || switch01 || 0.06
 |-
+| +287 || bigfoot1 || 1.21
+|-
+| +288 || bigfoot2 || 1.31
+|-
+| +292 || feet03b || 0.43
+|-
 | +295 || feet08a || 0.17
 |-
 | +296 || feet08b || 0.16
@@ -44,9 +50,27 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +305 || feet15a || 0.43
 |-
+| +306 || feet15b || 0.39
+|-
+| +307 || feet15c || 0.45
+|-
 | +309 || hit01 || 0.36
 |-
 | +310 || hit02 || 0.27
+|-
+| +314 || hit06 || 0.36
+|-
+| +315 || hit07 || 0.32
+|-
+| +316 || hit08 || 0.30
+|-
+| +318 || hit10 || 0.53
+|-
+| +319 || hit11 || 0.29
+|-
+| +322 || hit14 || 0.34
+|-
+| +325 || hit17 || 0.34
 |-
 | +328 || hit20 || 0.25
 |-
@@ -56,13 +80,25 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +737 || dropgem1 || 0.30
 |-
+| +820 || f_spit || 0.19
+|-
 | +835 || feet_wood_a || 0.15
 |-
 | +836 || feet_wood_b || 0.16
 |-
 | +931 || hit10 || 0.26
 |-
+| +933 || hit12 || 0.42
+|-
+| +934 || hit13 || 0.53
+|-
+| +935 || hit14 || 0.46
+|-
 | +937 || hit16 || 0.21
+|-
+| +938 || hit17 || 0.32
+|-
+| +939 || hit18 || 0.28
 |-
 | +942 || hit20 || 0.24
 |-
@@ -71,6 +107,10 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 | +944 || hit22 || 0.22
 |-
 | +946 || hit4 || 0.22
+|-
+| +948 || hit6 || 0.36
+|-
+| +1069 || m_hey || 0.51
 |-
 | +1285 || windchimes_01 || 3.05
 |-
@@ -81,6 +121,10 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 | +1337 || weaponmiss_02 || 0.23
 |-
 | +1338 || weaponmiss_03 || 0.20
+|-
+| +1414 || satyr_sfxhit || 0.27
+|-
+| +1474 || arcaneempowerment_en || 2.00
 |}
 
 == Sounds ==
@@ -672,9 +716,9 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +286 || 0x11E || exp06 || 1.18
 |-
-| +287 || 0x11F || bigfoot1 || 1.21
+| +287 || 0x11F || bigfoot1 ★ || 1.21
 |-
-| +288 || 0x120 || bigfoot2 || 1.31
+| +288 || 0x120 || bigfoot2 ★ || 1.31
 |-
 | +289 || 0x121 || feet01a || 0.52
 |-
@@ -682,7 +726,7 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +291 || 0x123 || feet03a || 0.44
 |-
-| +292 || 0x124 || feet03b || 0.43
+| +292 || 0x124 || feet03b ★ || 0.43
 |-
 | +293 || 0x125 || feet05a || 0.59
 |-
@@ -715,9 +759,9 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +305 || 0x131 || feet15a ★ || 0.43
 |-
-| +306 || 0x132 || feet15b || 0.39
+| +306 || 0x132 || feet15b ★ || 0.39
 |-
-| +307 || 0x133 || feet15c || 0.45
+| +307 || 0x133 || feet15c ★ || 0.45
 |-
 | +308 || 0x134 || feet15d || 0.57
 |-
@@ -731,29 +775,29 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +313 || 0x139 || hit05 || 0.41
 |-
-| +314 || 0x13A || hit06 || 0.36
+| +314 || 0x13A || hit06 ★ || 0.36
 |-
-| +315 || 0x13B || hit07 || 0.32
+| +315 || 0x13B || hit07 ★ || 0.32
 |-
-| +316 || 0x13C || hit08 || 0.30
+| +316 || 0x13C || hit08 ★ || 0.30
 |-
 | +317 || 0x13D || hit09 || 0.42
 |-
-| +318 || 0x13E || hit10 || 0.53
+| +318 || 0x13E || hit10 ★ || 0.53
 |-
-| +319 || 0x13F || hit11 || 0.29
+| +319 || 0x13F || hit11 ★ || 0.29
 |-
 | +320 || 0x140 || hit12 || 0.34
 |-
 | +321 || 0x141 || hit13 || 0.42
 |-
-| +322 || 0x142 || hit14 || 0.34
+| +322 || 0x142 || hit14 ★ || 0.34
 |-
 | +323 || 0x143 || hit15 || 0.51
 |-
 | +324 || 0x144 || hit16 || 0.60
 |-
-| +325 || 0x145 || hit17 || 0.34
+| +325 || 0x145 || hit17 ★ || 0.34
 |-
 | +326 || 0x146 || hit18 || 0.53
 |-
@@ -1768,7 +1812,7 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +819 || 0x333 || f_snore || 3.67
 |-
-| +820 || 0x334 || f_spit || 0.19
+| +820 || 0x334 || f_spit ★ || 0.19
 |-
 | +821 || 0x335 || f_whistle || 0.43
 |-
@@ -1999,19 +2043,19 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +932 || 0x3A4 || hit11 || 0.43
 |-
-| +933 || 0x3A5 || hit12 || 0.42
+| +933 || 0x3A5 || hit12 ★ || 0.42
 |-
-| +934 || 0x3A6 || hit13 || 0.53
+| +934 || 0x3A6 || hit13 ★ || 0.53
 |-
-| +935 || 0x3A7 || hit14 || 0.46
+| +935 || 0x3A7 || hit14 ★ || 0.46
 |-
 | +936 || 0x3A8 || hit15 || 0.50
 |-
 | +937 || 0x3A9 || hit16 ★ || 0.21
 |-
-| +938 || 0x3AA || hit17 || 0.32
+| +938 || 0x3AA || hit17 ★ || 0.32
 |-
-| +939 || 0x3AB || hit18 || 0.28
+| +939 || 0x3AB || hit18 ★ || 0.28
 |-
 | +940 || 0x3AC || hit19 || 0.32
 |-
@@ -2029,7 +2073,7 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +947 || 0x3B3 || hit5 || 0.35
 |-
-| +948 || 0x3B4 || hit6 || 0.36
+| +948 || 0x3B4 || hit6 ★ || 0.36
 |-
 | +949 || 0x3B5 || hit7 || 0.33
 |-
@@ -2276,7 +2320,7 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +1068 || 0x42C || m_growl || 1.23
 |-
-| +1069 || 0x42D || m_hey || 0.51
+| +1069 || 0x42D || m_hey ★ || 0.51
 |-
 | +1070 || 0x42E || m_hiccup || 0.27
 |-
@@ -2986,7 +3030,7 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +1413 || 0x585 || satyr_sfxdie || 1.18
 |-
-| +1414 || 0x586 || satyr_sfxhit || 0.27
+| +1414 || 0x586 || satyr_sfxhit ★ || 0.27
 |-
 | +1415 || 0x587 || satyr_sfxidle || 1.63
 |-
@@ -3106,7 +3150,7 @@ These sounds are free for everyone, with no Music Karma needed. They are the cli
 |-
 | +1473 || 0x5C1 || arcaneempowerment.wa || 1.98
 |-
-| +1474 || 0x5C2 || arcaneempowerment_en || 2.00
+| +1474 || 0x5C2 || arcaneempowerment_en ★ || 2.00
 |-
 | +1475 || 0x5C3 || attuneweapon || 3.02
 |-

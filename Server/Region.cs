@@ -21,6 +21,14 @@
 
 /* Server/Region.cs
  * CHANGELOG:
+ *  12/7/2026, Adam (Find fast path)
+ *      Region.Find no longer routes through FindAll (which builds a List, a LINQ de-dupe, a sort comparer and
+ *      an ArrayList on every call). The sector's RegionRects are already kept priority-sorted on insert
+ *      (Sector.Add -> RegionRect/Region.CompareTo by Priority), so Find scans them and returns the first
+ *      containing region -- the same highest-priority result, with zero allocation per call. FindAll is
+ *      unchanged for callers that need the full region stack.
+ *  12/4/2026, Adam (Legacy region restore)
+ *      Skip null region names during named lookups so Patch V4 can restore legacy regions.
  *  10/18/2026, Adam (AllowHarmful message)
  *      AllowHarmful(from, target, message): Mobile.CanBeHarmful passes its message choice to the region, so a silent check
  *      (CanBeHarmful(target, false), e.g. the combat timer) gets no region feedback. The default defers to the two-argument
@@ -1387,7 +1395,7 @@ namespace Server
         {
             if (map != null && map != Map.Internal)
                 foreach (Region rx in Regions)
-                    if (rx != null && rx.Map == map && rx.Name.ToLower() == name.ToLower())
+                    if (rx != null && rx.Map == map && rx.Name != null && rx.Name.ToLower() == name.ToLower())
                         return rx;
 
             return null;
@@ -1408,23 +1416,10 @@ namespace Server
 
         public static Region Find(Point3D p, Map map, Region? ignore = null)
         {
-            // get a priority sorted list of regions
-            ArrayList list = FindAll(p, map);
-
-            // now remove the 'ignored' one
-            if (list.Count > 0 && ignore is not null)
-            {
-                for (int ix = 0; ix < list.Count; ix++)
-                {
-                    Region? rx = list[ix] as Region;
-                    if (ignore.UId == rx.UId)
-                    {
-                        list.RemoveAt(ix);
-                        break;
-                    }
-                }
-            }
-            /*
+            // Fast path (zero allocation): the sector's RegionRects are kept priority-sorted, highest first,
+            // as they are added (Sector.Add -> RegionRect.CompareTo -> Region.CompareTo by Priority). So the
+            // first containing region we meet is the highest-priority one -- the same answer the old
+            // FindAll+re-sort produced, without the List/LINQ/sort/ArrayList garbage on every call.
             if (map == null)
                 return Map.Internal.DefaultRegion;
 
@@ -1433,19 +1428,17 @@ namespace Server
 
             for (int i = 0; i < list.Count; ++i)
             {
-                if (list[i].Region is Region)
-                {
-                    // allow the caller to specify a region to ignore
-                    if (ignore != null && list[i].Region == ignore)
-                        continue;
+                Region region = list[i].Region;
 
-                    Region region = list[i].Region;
-                    if (region.Contains(p))
-                        return region;
-                }
+                // allow the caller to specify a region to ignore
+                if (ignore != null && region == ignore)
+                    continue;
+
+                if (region.Contains(p))
+                    return region;
             }
-            */
-            return list.Count > 0 ? list[0] as Region : map.DefaultRegion;
+
+            return map.DefaultRegion;
         }
         public static bool IsGuardedRegion(Point3D loc, Map map)
         {

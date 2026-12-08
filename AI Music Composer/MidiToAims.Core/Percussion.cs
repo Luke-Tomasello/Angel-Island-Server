@@ -33,6 +33,12 @@
  *
  ***************************************************************************/
 
+/* AI Music Composer\MidiToAims.Core\Percussion.cs
+ * ChangeLog
+ *  12/8/26, Adam (Galois percussion)
+ *      Match the shard's expanded list of free percussion sounds.
+ */
+
 namespace MidiToAims
 {
     public static class Percussion
@@ -44,29 +50,51 @@ namespace MidiToAims
             66,     // hamer01
             73,     // lever01
             81,     // switch01
+            287,    // bigfoot1
+            288,    // bigfoot2
+            292,    // feet03b
             295,    // feet08a
             296,    // feet08b
             304,    // feet14b
             305,    // feet15a (Galois's hi-hat)
+            306,    // feet15b
+            307,    // feet15c
             309,    // hit01
             310,    // hit02
+            314,    // hit06
+            315,    // hit07
+            316,    // hit08
+            318,    // hit10
+            319,    // hit11
+            322,    // hit14
+            325,    // hit17
             328,    // hit20
             563,    // blunt01
             569,    // swish02
             737,    // dropgem1
+            820,    // f_spit
             835,    // feet_wood_a
             836,    // feet_wood_b
             931,    // hit10
+            933,    // hit12
+            934,    // hit13
+            935,    // hit14
             937,    // hit16
+            938,    // hit17
+            939,    // hit18
             942,    // hit20 (b)
             943,    // hit21 (Galois's second downbeat)
             944,    // hit22
             946,    // hit4
+            948,    // hit6
+            1069,   // m_hey
             1285,   // windchimes_01
             1334,   // weaponhit_04
             1336,   // weaponmiss_01
             1337,   // weaponmiss_02
             1338,   // weaponmiss_03
+            1414,   // satyr_sfxhit
+            1474,   // arcaneempowerment_en
         };
 
         public static bool IsPercussion(int id) => Array.IndexOf(Sounds, id) >= 0;

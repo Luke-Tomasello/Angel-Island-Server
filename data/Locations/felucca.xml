@@ -159,6 +159,7 @@
 			<child name="Fire Temple" x="4595" y="3574" z="75"   map="Felucca" />
 			<child name="Great Waterfall" x="1322" y="544" z="30"   map="Felucca" />
 			<child name="Hedgemaze" x="1148" y="2229" z="20"   map="Felucca" />
+			<child name="Le Conservatoire du Galois" x="1455" y="1564" z="30"   map="Felucca" />
 			<child name="Marble Island Arena" x="1896" y="2080" z="36"   map="Felucca" />
 			<child name="New Player Area" x="5731" y="956" z="0"   map="Trammel" />
 			<child name="Orc Caves" x="1016" y="1433" z="0"   map="Felucca" />

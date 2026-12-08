@@ -21,6 +21,11 @@
 
 /* Server/Mobile.cs
  * ChangeLog
+ *  12/4/26, Adam (Legacy mobile saves)
+ *     - Recognize Pack32 integers in version 35 mobile records.
+ *     - Read the packed four-entry FlyIDs count in version 31 mobile records.
+ *     - Read the packed empty FlyIDs count in version 31 mobile records.
+ *     - Decode the remaining Pack32 fields in those mobile records.
  *  11/25/26, Adam (FreezeDry packages)
  *     - Use the reader's entity map when hydrating a mobile template.
  *  10/22/26, Adam
@@ -6783,6 +6788,23 @@ namespace Server
 
             DateTime CriminalTimerEnd = DateTime.UtcNow;           // version 34
 
+            bool packedLegacyInts = false;
+
+            int ReadMobileInt()
+            {
+                int value = reader.ReadInt();
+                if (!packedLegacyInts)
+                    return value;
+
+                return UnpackLegacyInt(value);
+            }
+
+            static int UnpackLegacyInt(int value)
+            {
+                uint packed = unchecked((uint)value);
+                return unchecked((int)(((packed >> 13) | (packed << 19)) ^ 0xDEADBEEFu));
+            }
+
             switch (version)
             {
                 case 46:
@@ -6916,6 +6938,12 @@ namespace Server
                 case 30:
                     {
                         int size = reader.ReadInt();
+                        // Pack32 markers for the observed zero- and four-entry fly ID arrays.
+                        packedLegacyInts = (version == 31 || version == 35) &&
+                            (size == unchecked((int)0xB7DDFBD5) || size == unchecked((int)0xB7DD7BD5));
+                        if (packedLegacyInts)
+                            size = UnpackLegacyInt(size);
+
                         FlyIDs = new int[size];
 
                         for (int i = 0; i < size; i++)
@@ -6938,7 +6966,7 @@ namespace Server
                     }
                 case 27:
                     {
-                        m_BoolTable = (MobileBoolTable)reader.ReadInt();
+                        m_BoolTable = (MobileBoolTable)ReadMobileInt();
 
                         goto case 26;
                     }
@@ -6989,14 +7017,14 @@ namespace Server
                     }
                 case 17:
                     {
-                        m_Thirst = reader.ReadInt();
-                        m_BAC = reader.ReadInt();
+                        m_Thirst = ReadMobileInt();
+                        m_BAC = ReadMobileInt();
 
                         goto case 16;
                     }
                 case 16:
                     {
-                        m_ShortTermMurders = reader.ReadInt();
+                        m_ShortTermMurders = ReadMobileInt();
 
                         if (version <= 24)
                         {
@@ -7011,13 +7039,13 @@ namespace Server
                         if (version < 22)
                             reader.ReadInt(); // followers
 
-                        m_FollowersMax = reader.ReadInt();
+                        m_FollowersMax = ReadMobileInt();
 
                         goto case 14;
                     }
                 case 14:
                     {
-                        m_MagicDamageAbsorb = reader.ReadInt();
+                        m_MagicDamageAbsorb = ReadMobileInt();
 
                         goto case 13;
                     }
@@ -7059,13 +7087,13 @@ namespace Server
                     }
                 case 7:
                     {
-                        m_VirtualArmor = reader.ReadInt();
+                        m_VirtualArmor = ReadMobileInt();
 
                         goto case 6;
                     }
                 case 6:
                     {
-                        m_BaseSoundID = reader.ReadInt();
+                        m_BaseSoundID = ReadMobileInt();
 
                         goto case 5;
                     }
@@ -7093,19 +7121,19 @@ namespace Server
                     }
                 case 3:
                     {
-                        m_StatCap = reader.ReadInt();
+                        m_StatCap = ReadMobileInt();
 
                         goto case 2;
                     }
                 case 2:
                     {
-                        m_NameHue = reader.ReadInt();
+                        m_NameHue = ReadMobileInt();
 
                         goto case 1;
                     }
                 case 1:
                     {
-                        m_Hunger = reader.ReadInt();
+                        m_Hunger = ReadMobileInt();
 
                         goto case 0;
                     }
@@ -7130,34 +7158,34 @@ namespace Server
                         }
 
                         m_Location = reader.ReadPoint3D();
-                        m_Body = new Body(reader.ReadInt());
+                        m_Body = new Body(ReadMobileInt());
                         m_Name = reader.ReadString();
                         m_GuildTitle = reader.ReadString();
                         // replaced with GetMobileBool(MobileBoolTable.Criminal)
                         if (version < 46)
                             /*m_Criminal =*/
                             SetMobileBool(MobileBoolTable.Criminal, reader.ReadBool());
-                        m_LongTermMurders = reader.ReadInt();
-                        m_SpeechHue = reader.ReadInt();
-                        m_EmoteHue = reader.ReadInt();
-                        m_WhisperHue = reader.ReadInt();
-                        m_YellHue = reader.ReadInt();
+                        m_LongTermMurders = ReadMobileInt();
+                        m_SpeechHue = ReadMobileInt();
+                        m_EmoteHue = ReadMobileInt();
+                        m_WhisperHue = ReadMobileInt();
+                        m_YellHue = ReadMobileInt();
                         m_Language = reader.ReadString();
                         m_Female = reader.ReadBool();
                         m_Warmode = reader.ReadBool();
                         m_Hidden = reader.ReadBool();
                         m_Direction = (Direction)reader.ReadByte();
-                        m_Hue = reader.ReadInt();
-                        m_Str = reader.ReadInt();
-                        m_Dex = reader.ReadInt();
-                        m_Int = reader.ReadInt();
-                        m_Hits = reader.ReadInt();
-                        m_Stam = reader.ReadInt();
-                        m_Mana = reader.ReadInt();
+                        m_Hue = ReadMobileInt();
+                        m_Str = ReadMobileInt();
+                        m_Dex = ReadMobileInt();
+                        m_Int = ReadMobileInt();
+                        m_Hits = ReadMobileInt();
+                        m_Stam = ReadMobileInt();
+                        m_Mana = ReadMobileInt();
                         m_Map = reader.ReadEntityMap();
                         m_Blessed = reader.ReadBool();
-                        m_Fame = reader.ReadInt();
-                        m_Karma = reader.ReadInt();
+                        m_Fame = ReadMobileInt();
+                        m_Karma = ReadMobileInt();
                         m_AccessLevel = (AccessLevel)reader.ReadByte();
 
                         // When System was defined as 300 ((byte)300 == 44)
@@ -7203,7 +7231,7 @@ namespace Server
 
                         m_Skills = new Skills(this, reader);
 
-                        int itemCount = reader.ReadInt();
+                        int itemCount = ReadMobileInt();
 
                         m_Items = new List<Item>(itemCount);
 
@@ -7241,7 +7269,7 @@ namespace Server
 
                         if (reader.ReadBool())
                         {
-                            m_StuckMenuUses = new DateTime[reader.ReadInt()];
+                            m_StuckMenuUses = new DateTime[ReadMobileInt()];
 
                             for (int i = 0; i < m_StuckMenuUses.Length; ++i)
                             {

@@ -20,6 +20,9 @@
 
 /* Scripts\Engines\AIMusicSystem\Host\AimsHost.cs
  * Changelog
+ *  12/7/26, Adam (local-sound regions)
+ *      IsLocalSound (default false): is all music within this point's region heard by the performer alone? The
+ *      music engine asks before each source plays (MusicAudience.Resolve); a shard answers from its region system.
  *  11/22/26, Adam (listening in)
  *      Overhears (default false): does someone hear a source that plays to its listener alone (staff listening in)?
  *  11/20/26, Adam (11/19/26 to 11/20/26)
@@ -279,6 +282,15 @@ namespace Server
         /// for each note and each client in range: answer quickly. Default: no one but the listener hears it.
         /// </summary>
         public virtual bool Overhears(Mobile m, Mobile? listener)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Is all music at this point heard by the performer alone -- a "local sound" region? Asked before a source
+        /// plays (MusicAudience.Resolve). Default: no (everyone in range hears). A shard answers from its regions.
+        /// </summary>
+        public virtual bool IsLocalSound(Point3D p, Map map)
         {
             return false;
         }

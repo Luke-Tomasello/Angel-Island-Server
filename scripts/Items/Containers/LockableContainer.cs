@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Containers/LockableContainer.cs
  * CHANGELOG:
+ *  12/4/26, Adam
+ *  Skip lock fields when a legacy hold has only its BaseContainer payload.
  *  12/17/25, Adam
  *  Refactored container lock/trap behavior to explicitly distinguish trap provenance and era rules.
  *   
@@ -248,7 +250,13 @@ namespace Server.Items
 
         public override void Deserialize(GenericReader reader)
         {
-            base.Deserialize(reader);
+            DeserializeLockableContainer(reader, null);
+        }
+
+        protected bool DeserializeLockableContainer(GenericReader reader, int? legacyPayloadLength)
+        {
+            if (!DeserializeTrapableContainer(reader, legacyPayloadLength))
+                return false;
 
             int version = reader.ReadInt();
 
@@ -329,6 +337,7 @@ namespace Server.Items
                     }
             }
 
+            return true;
         }
 
         public class AutoResetTimer : Timer

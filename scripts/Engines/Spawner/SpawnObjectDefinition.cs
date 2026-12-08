@@ -1,4 +1,6 @@
 /* Changelog
+ *  12/4/2026, Adam (Legacy mount templates)
+ *      Omit the original backing item from an unridden mount definition.
  *  12/2/2026, Adam (Spawner definitions)
  *      Omit a template creature's outside waypoint. New spawns use the spawner's route.
  *      Clear a stored legacy template's abandoned pet order on the portable copy.
@@ -117,9 +119,11 @@ internal sealed class SpawnObjectDefinition
         return new SpawnObjectDefinition(JsonSerializer.Serialize(new DefinitionData(Version, records)), records);
     }
 
-    // Spawns copy equipment layers, while a MountItem represents a separate live mount.
+    // Spawns keep equipment and recreate rider graphics when the mount is ridden.
     private static bool IsMountAttachment(IEntity owner, IEntity entity) =>
-        owner is BaseCreature && entity is MountItem { Layer: Layer.Mount } item && item.Parent == owner;
+        owner is BaseCreature && entity is MountItem item &&
+        (item.Layer == Layer.Mount && item.Parent == owner ||
+         owner is BaseMount mount && mount.UnriddenMountItem == item);
 
     private static ComposerIdentity? GetComposerIdentity(IEntity entity)
     {

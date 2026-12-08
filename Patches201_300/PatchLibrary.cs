@@ -44,8 +44,16 @@
 
 /* Patches201_300/PatchLibrary.cs
  * ChangeLog
+ *  12/8/26, Adam (PatchV292)
+ *      Name the four Quiet Room music boxes muse1 through muse4 and the concert room box alexa.
+ *  12/7/26, Adam (PatchV289)
+ *      Set up Le Conservatoire du Galois and its Quiet Room on Felucca and Trammel.
+ *      PatchV290 adds two listener boxes and a Quiet Room sign and brings the layout to the Music Conservatory.
+ *      PatchV291 expands the Quiet Room on Felucca and Trammel to cover all four listener boxes.
  *  12/6/26, Adam (Wild Hunt)
  *      Keep restored Wild Hunt types in old world saves when PatchV246 runs.
+ *  12/4/26, Adam (PatchV288)
+ *      Scrub both historical ReservedSerialConsole type names before world load.
  *  12/3/26, Adam (PatchV285)
  *      Add PatchV285: Test Center teleporter platform cleanup. The old FeluccaToTrammel flattened the
  *      TeleporterAndSignAddon's components into loose Static items; the newer mirror keeps the real addon, leaving
@@ -333,6 +341,11 @@ namespace Patches201_300
             PatchV285,   // Test Center teleporter platforms: delete the FeluccaToTrammel flattened-static duplicates, keep the addon, set the addon sign by facet (not Login Server)
             PatchV286,   // repair invisible guard bone containers after world load
             PatchV287,   // advertise the standalone Test Center in the server list
+            PatchV288,   // PreWorldLoad: scrub the retired ReservedSerialConsole
+            PatchV289,   // update Le Conservatoire du Galois after world load
+            PatchV290,   // extend the Quiet Room and apply the layout on Music Conservatory
+            PatchV291,   // expand the Quiet Room bounds
+            PatchV292,   // name the conservatory music boxes
         };
 
         public static int GetLastPatch()
@@ -4575,6 +4588,261 @@ namespace Patches201_300
             return 1;
         }
         #endregion PatchV287
+
+        #region PatchV288
+        private static int? PatchV288(int patchid)
+        {
+            ScrubReport report = WorldScrubber.Scrub(new[] { "Server.Ethics.ReservedSerialConsole", "Server.Items.ReservedSerialConsole" });
+            return report.Types.Sum(type => type.ItemRecordsRemoved + type.MobileRecordsRemoved);
+        }
+        #endregion PatchV288
+
+        #region PatchV289
+        private static int? PatchV289(int patchid)
+        {
+            if (Core.ServerID is ServerID.LoginServer or ServerID.MusicConservatory)
+                return null;
+
+            if (!World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV289 requires a loaded world.");
+
+            return ApplyConservatoryLayout(patchid);
+        }
+        #endregion PatchV289
+
+        #region PatchV290
+        private static int? PatchV290(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            if (!World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV290 requires a loaded world.");
+
+            // MC skipped PatchV289. Apply its original layout before adding the new fixtures.
+            int changed = Core.ServerID == ServerID.MusicConservatory ? ApplyConservatoryLayout(patchid) : 0;
+            const int signItemID = 3023;
+            const string signName = "Quiet Room";
+            Point3D signLocation = new Point3D(1458, 1554, 30);
+
+            foreach (Map map in new[] { Map.Felucca, Map.TestCenter })
+            {
+                changed += ConfigureConservatoryBox(map, new Point3D(1460, 1550, 30), MusicBox.BoxAudience.Listener, range: 0);
+                changed += ConfigureConservatoryBox(map, new Point3D(1450, 1552, 30), MusicBox.BoxAudience.Listener, range: 0);
+
+                Item? sign = ConservatoryItemsAt(map, signLocation).FirstOrDefault(item => item.ItemID == signItemID);
+                if (sign == null)
+                {
+                    new Sign(signItemID) { Name = signName, Movable = false }.MoveToWorld(signLocation, map);
+                    changed++;
+                }
+                else if (sign.Name != signName || sign.Movable)
+                {
+                    sign.Name = signName;
+                    sign.Movable = false;
+                    changed++;
+                }
+            }
+
+            return changed;
+        }
+        #endregion PatchV290
+
+        #region PatchV291
+        private static int? PatchV291(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            if (!World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV291 requires a loaded world.");
+
+            Rectangle3D area = new Rectangle3D(new Point3D(1448, 1547, -128), new Point3D(1463, 1553, 128));
+            return RegisterQuietRoom(Map.Felucca, area) + RegisterQuietRoom(Map.TestCenter, area);
+        }
+        #endregion PatchV291
+
+        #region PatchV292
+        private static int? PatchV292(int patchid)
+        {
+            if (Core.ServerID == ServerID.LoginServer)
+                return null;
+
+            if (!World.Loaded || World.Loading || World.Saving)
+                throw new InvalidOperationException("PatchV292 requires a loaded world.");
+
+            // The Quiet Room boxes run from left to right, followed by the concert room box.
+            (Point3D Location, string Name)[] fixtures =
+            {
+                (new Point3D(1450, 1552, 30), "muse1"),
+                (new Point3D(1456, 1550, 30), "muse2"),
+                (new Point3D(1458, 1550, 30), "muse3"),
+                (new Point3D(1460, 1550, 30), "muse4"),
+                (new Point3D(1469, 1550, 32), "alexa"),
+            };
+
+            int renamed = 0;
+            foreach (Map map in new[] { Map.Felucca, Map.TestCenter })
+            {
+                foreach ((Point3D location, string name) in fixtures)
+                {
+                    MusicBox? box = ConservatoryItemsAt(map, location).OfType<MusicBox>().FirstOrDefault();
+                    if (box == null)
+                    {
+                        EchoOut($"PatchV{patchid}: music box for {name} was not found at {location} on {map}.", ConsoleColor.Yellow);
+                        continue;
+                    }
+
+                    if (box.Name == name)
+                        continue;
+
+                    box.Name = name;
+                    renamed++;
+                }
+            }
+
+            return renamed;
+        }
+        #endregion PatchV292
+
+        #region Conservatory layout
+        private static int ApplyConservatoryLayout(int patchid)
+        {
+            const string conservatoryName = "Le Conservatoire du Galois";
+            Point3D signLocation = new Point3D(1454, 1561, 30);
+            Rectangle3D area = new Rectangle3D(new Point3D(1453, 1548, -128), new Point3D(1462, 1552, 128));
+            int changed = 0;
+
+            foreach (Map map in new[] { Map.Felucca, Map.TestCenter })
+            {
+                Item[] signs = ConservatoryItemsAt(map, signLocation).Where(item => item.ItemID == 0xBBC).ToArray();
+                if (signs.Length == 0)
+                    EchoOut($"PatchV{patchid}: conservatory sign 0xBBC was not found at {signLocation} on {map}.", ConsoleColor.Yellow);
+
+                foreach (Item sign in signs)
+                {
+                    if (sign.Name == conservatoryName)
+                        continue;
+
+                    sign.Name = conservatoryName;
+                    changed++;
+                }
+
+                changed += ConfigureConservatoryBox(map, new Point3D(1456, 1550, 30), MusicBox.BoxAudience.Listener, range: 0);
+                changed += ConfigureConservatoryBox(map, new Point3D(1458, 1550, 30), MusicBox.BoxAudience.Listener, range: 0);
+
+                // Make the wooden chair immovable before deleting the bamboo chair beneath it.
+                changed += PlaceChair(map, new Point3D(1469, 1548, 32));
+                changed += RemoveDecoration(map, new Point3D(1469, 1549, 32), 3761);
+                changed += RemoveDecoration(map, new Point3D(1469, 1548, 30), 2907);
+                changed += ConfigureConservatoryBox(map, new Point3D(1469, 1550, 32), MusicBox.BoxAudience.Room, range: 4);
+
+                changed += RegisterQuietRoom(map, area);
+            }
+
+            return changed;
+
+            int RemoveDecoration(Map map, Point3D location, int itemID)
+            {
+                int removed = 0;
+                foreach (Item item in ConservatoryItemsAt(map, location))
+                {
+                    if (item.ItemID != itemID)
+                        continue;
+
+                    item.Delete();
+                    if (!item.Deleted)
+                        throw new InvalidOperationException($"PatchV{patchid} could not delete {item.Serial} at {location} on {map}.");
+
+                    removed++;
+                }
+
+                return removed;
+            }
+
+            static int PlaceChair(Map map, Point3D location)
+            {
+                const int defaultFacing = 0xB57;
+                WoodenChair? chair = ConservatoryItemsAt(map, location).OfType<WoodenChair>().FirstOrDefault();
+                if (chair == null)
+                {
+                    new WoodenChair { Movable = false }.MoveToWorld(location, map);
+                    return 1;
+                }
+
+                if (chair.ItemID == defaultFacing && !chair.Movable)
+                    return 0;
+
+                chair.ItemID = defaultFacing;
+                chair.Movable = false;
+                return 1;
+            }
+        }
+
+        private static int RegisterQuietRoom(Map map, Rectangle3D area)
+        {
+            const string regionName = "Quiet Room";
+            Point3D location = new Point3D(1453, 1548, 30);
+            CustomRegionControl? control = ConservatoryItemsAt(map, location).OfType<CustomRegionControl>()
+                .FirstOrDefault(item => item.GetType() == typeof(CustomRegionControl) && item.CustomRegion.Name == regionName);
+
+            bool create = control == null;
+            control ??= new CustomRegionControl();
+            CustomRegion region = control.CustomRegion;
+            if (control.Registered && !control.Movable && region.Map == map && region.LocalSound &&
+                region.Coords.Count == 1 && region.Coords[0].Start == area.Start && region.Coords[0].End == area.End)
+                return 0;
+
+            // The region is indexed by its map and rectangles when it is registered.
+            control.Registered = false;
+            control.Movable = false;
+            region.Name = regionName;
+            region.Map = map;
+            region.Coords = new List<Rectangle3D> { area };
+            region.LocalSound = true;
+            if (create)
+                control.MoveToWorld(location, map);
+
+            control.Registered = true;
+            return 1;
+        }
+
+        private static Item[] ConservatoryItemsAt(Map map, Point3D location)
+        {
+            IPooledEnumerable items = map.GetItemsInRange(location, 0);
+            try
+            {
+                return items.OfType<Item>()
+                    .Where(item => !item.Deleted && item.Parent == null && item.Location == location)
+                    .ToArray();
+            }
+            finally
+            {
+                items.Free();
+            }
+        }
+
+        private static int ConfigureConservatoryBox(Map map, Point3D location, MusicBox.BoxAudience audience, int range)
+        {
+            MusicBox? box = ConservatoryItemsAt(map, location).OfType<MusicBox>().FirstOrDefault();
+            bool create = box == null;
+            if (box != null && box.Audience == audience && box.Range == range &&
+                box.Level == SecureLevel.Anyone && box.Public && !box.Movable)
+                return 0;
+
+            box ??= new MusicBox();
+            box.Audience = audience;
+            box.Range = range;
+            box.Level = SecureLevel.Anyone;
+            box.Public = true;
+            box.Movable = false;
+            if (create)
+                box.MoveToWorld(location, map);
+
+            return 1;
+        }
+
+        #endregion Conservatory layout
 
         #region Helpers
         #region PatchV212

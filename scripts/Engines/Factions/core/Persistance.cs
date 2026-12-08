@@ -19,12 +19,17 @@
  *
  ***************************************************************************/
 
+/* CHANGELOG:
+ *  12/3/26, Adam (Legacy save loading)
+ *      Resolve the original FactionPersistance type name in old world saves.
+ */
+
 using Server.Items;
 using System.Collections.Generic;
 
 namespace Server.Factions
 {
-    [Aliases("Server.Factions.FactionPersistance")]
+    [TypeAlias("Server.Factions.FactionPersistance")]
     public class FactionPersistence : Item, IPersistence
     {
         private static FactionPersistence m_Instance;

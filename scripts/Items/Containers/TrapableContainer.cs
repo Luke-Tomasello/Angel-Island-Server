@@ -21,6 +21,9 @@
 
 /* Scripts/Items/Containers/TrapableContainer.cs
  * CHANGELOG:
+ *  12/4/2026, Adam (Legacy save loading)
+ *      Let the hold loader detect its old BaseContainer layout before reading traps.
+ *      Read trap save flags only for versions that wrote them.
  *  7/17/2023, Adam (AssignAggressorAndRegister)
  *      1. Revert change of 7/7/2023
  *      2. Create a persistent table of auto-reset traps and who has use it to report a murder.
@@ -819,10 +822,19 @@ namespace Server.Items
 
         public override void Deserialize(GenericReader reader)
         {
+            DeserializeTrapableContainer(reader, null);
+        }
+
+        protected bool DeserializeTrapableContainer(GenericReader reader, int? legacyPayloadLength)
+        {
             base.Deserialize(reader);
 
+            if (legacyPayloadLength.HasValue && reader is BinaryFileReader { RecordEnd: not null } boundedReader &&
+                boundedReader.RemainingBytes == legacyPayloadLength.Value)
+                return false;
+
             int version = reader.ReadInt(); // version
-            SaveFlag saveFlags = (SaveFlag)reader.ReadInt();
+            SaveFlag saveFlags = version >= 10 ? (SaveFlag)reader.ReadInt() : SaveFlag.None;
             /* all serialization must follow flags code */
 
             switch (version)
@@ -902,6 +914,8 @@ namespace Server.Items
                 //	therfore a reasonable m_TrapLevel is TrapPower / 25
                 m_TrapLevel = TrapPower / 25;
             }
+
+            return true;
         }
         #region Serialization
         public static void Load()

@@ -21,6 +21,8 @@
 
 /* Misc/StatGain.cs
  * CHANGELOG:
+ *  12/4/26, Adam (Legacy save loading)
+ *      Read older configuration files that include the retired GainFactor element.
  *  12/46/22, Adam (CheckStatGain)
  *      Added a new function CanGainStat(), called from CheckStatGain() to ensure
  *      we don't lose a chance to gain a stat if one of the stats is at 100, yet marked UP.
@@ -275,7 +277,7 @@ namespace Server.Misc
                 if (!File.Exists(CfgFileName))
                     return false; // nothing to read
 
-                XmlTextReader reader = new XmlTextReader(CfgFileName);
+                using XmlTextReader reader = new XmlTextReader(CfgFileName);
                 reader.WhitespaceHandling = WhitespaceHandling.None;
                 reader.MoveToContent();
 
@@ -287,8 +289,9 @@ namespace Server.Misc
                     case 0:
                         {
                             PointSystem = Boolean.Parse(reader.ReadElementString("PointSystem"));
-                            // Adam: 1/19/2016: Changed to use CoreAI.StatGainFactor
-                            /*GainFactor = Double.Parse(reader.ReadElementString("GainFactor"));*/
+                            // CoreAI now stores the gain factor. Old version 0 files can still include it.
+                            if (reader.IsStartElement("GainFactor"))
+                                reader.Skip();
 
                             break;
                         }
@@ -296,7 +299,6 @@ namespace Server.Misc
 
                 reader.ReadEndElement();
 
-                reader.Close();
                 return true;
             }
             catch (Exception e)

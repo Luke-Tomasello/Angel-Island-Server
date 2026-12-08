@@ -106,6 +106,9 @@
 
 /* Server\Main.cs
  * ChangeLog:
+ *  12/4/26, Adam (Legacy save loading)
+ *      Enable Windows-1252 decoding for historical ResourcePool XML.
+ *      Exit failed legacy save workers immediately so Windows Error Reporting cannot stall the queue.
  *  12/3/26, Adam (Shard console title)
  *      Show the shard name in its Windows console title.
  *      Use Test Center in the standalone shard's title and startup banner.
@@ -1714,7 +1717,7 @@ namespace Server
             {
                 m_Crashed = true;
                 if (LegacySaveWorker.Active)
-                    return;
+                    Environment.Exit(1);
 
                 bool close = false;
 
@@ -1864,6 +1867,8 @@ namespace Server
 
         public static void Main(string[] args)
         {
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
 #if !DEBUG
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(CurrentDomain_UnhandledException);
 #endif

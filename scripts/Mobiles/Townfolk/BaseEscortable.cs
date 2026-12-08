@@ -21,6 +21,33 @@
 
 /* Scripts/Mobiles/Townfolk/BaseEscortable.cs
  * ChangeLog
+ *  12/4/2026, Adam (Legacy escort saves)
+ *      SeaGypsy Island Siege destination. Read the 32-byte version 0 named destination and dock tail.
+ *      Skara Brae escort destination. Read the 14-byte version 0 named destination record on BaseEscortable.
+ *      SeaGypsy Trinsic destination. Read the 27-byte version 0 named destination and dock tail.
+ *      SeaGypsy Vesper militia destination. Read the 52-byte version 0 named destination and dock tail.
+ *      SeaGypsy Skara Brae destination. Read the 30-byte version 0 named destination and dock tail.
+ *      SeaGypsy pirate stronghold destination. Read the 60-byte version 0 named destination and dock tail.
+ *      Vesper militia escort destination. Read the 36-byte version 0 named destination record on BaseEscortable.
+ *      SeaGypsy destination. Read the version 0 named destination before the SeaGypsy dock record.
+ *      Moonglow escort destination. Read the 12-byte version 0 named destination record on BaseEscortable.
+ *      orcish stronghold seeker destination. Read the 29-byte version 0 named destination tail on SeekerOfAdventure.
+ *      Buccaneer's Den seeker destination. Read the 48-byte version 0 named destination tail on SeekerOfAdventure.
+ *      Cove escort destination. Read the eight-byte version 0 named destination record on BaseEscortable.
+ *      Shame seeker destination. Read the 13-byte version 0 named destination tail on SeekerOfAdventure.
+ *      brigand stronghold seeker destination. Read the 30-byte version 0 named destination tail on SeekerOfAdventure.
+ *      Yew militia seeker destination. Read the 37-byte version 0 named destination tail on SeekerOfAdventure.
+ *      Covetous escort destination. Read the 16-byte version 0 named destination tail on SeekerOfAdventure.
+ *      Island Siege escort destination. Read the 16-byte version 0 named destination record on BaseEscortable.
+ *      Despise escort destination. Read the 15-byte version 0 named destination tail on SeekerOfAdventure.
+ *      Jhelom escort destination. Read the ten-byte version 0 named destination record on BaseEscortable.
+ *      Britannia Royal Zoo escort destination. Read the 23-byte version 0 named destination record on BaseEscortable.
+ *      Yew militia escort destination. Read the 33-byte version 0 named destination record on BaseEscortable.
+ *      Minoc escort destination. Read nine-byte version 0 named destination records on BaseEscortable.
+ *      BaseEscortable saves. Read the historical version 0 named destination on BaseEscortable records.
+ *      OverlandTreasureHunter saves. Read the historical version 0 escort record without a destination or deletion timer.
+ *      OverlandMerchant saves. Read the version 0 named destination for historical OverlandMerchant records.
+ *      Noble saves. Read the version 0 named destination and resolve it after regions load.
  *  4/13/2024, Adam
  *      Add customizable Destination, Lead On, and We Have Arrived text
  *  3/30/2024, Adam (Rename GetEscorter() => GetEscorterWithSideEffects())
@@ -245,6 +272,7 @@ namespace Server.Mobiles
         }
 
         private Point3D m_Destination;
+        private string? m_LegacyDestinationName;
         private DateTime m_DeleteTime;
         private Timer? m_DeleteTimer;
 
@@ -858,7 +886,37 @@ namespace Server.Mobiles
                     }
                 case 0:
                     {
-                        Destination = reader.ReadPoint3D();
+                        // A point, timer flag, and derived version occupy 17 bytes;
+                        // a pending deletion adds an 8-byte deadline.
+                        // A historical treasure hunter with no destination or timer has
+                        // two flags followed by the 16-byte version 1 quest record.
+                        if (version == 0 && reader is BinaryFileReader binary &&
+                            (((GetType() == typeof(Noble) || GetType() == typeof(OverlandMerchant)) &&
+                              binary.RemainingBytes != 17 && binary.RemainingBytes != 25) ||
+                             (GetType() == typeof(OverlandTreasureHunter) && binary.RemainingBytes == 18) ||
+                             (GetType() == typeof(SeekerOfAdventure) &&
+                              (binary.RemainingBytes == 13 || binary.RemainingBytes == 15 ||
+                               binary.RemainingBytes == 16 || binary.RemainingBytes == 29 ||
+                               binary.RemainingBytes == 30 || binary.RemainingBytes == 37 ||
+                               binary.RemainingBytes == 48)) ||
+                             (GetType() == typeof(SeaGypsy) &&
+                              (binary.RemainingBytes == 27 || binary.RemainingBytes == 28 ||
+                               binary.RemainingBytes == 30 || binary.RemainingBytes == 32 ||
+                               binary.RemainingBytes == 52 || binary.RemainingBytes == 60)) ||
+                             // Destination flag, string marker and length, name bytes, and timer flag.
+                             (GetType() == typeof(BaseEscortable) &&
+                              (binary.RemainingBytes == 8 || binary.RemainingBytes == 9 ||
+                               binary.RemainingBytes == 10 || binary.RemainingBytes == 11 ||
+                               binary.RemainingBytes == 12 || binary.RemainingBytes == 14 ||
+                               binary.RemainingBytes == 16 ||
+                               binary.RemainingBytes == 23 || binary.RemainingBytes == 33 ||
+                               binary.RemainingBytes == 36))))
+                        {
+                            if (reader.ReadBool())
+                                m_LegacyDestinationName = reader.ReadString();
+                        }
+                        else
+                            Destination = reader.ReadPoint3D();
 
                         if (reader.ReadBool())
                         {
@@ -1016,10 +1074,27 @@ namespace Server.Mobiles
 #endif
         }
 
+        protected void RestoreLegacyDestination(Point3D point)
+        {
+            if (m_LegacyDestinationName != null && point != Point3D.Zero)
+            {
+                Destination = point;
+                m_LegacyDestinationName = null;
+            }
+        }
+
         public Point3D GetDestination()
         {
             if (SystemInitialized() == false)
                 return Point3D.Zero;    // Not yet fully initialized
+
+            if (m_LegacyDestinationName != null)
+            {
+                Region? region = Region.FindByName(m_LegacyDestinationName, Map);
+                m_LegacyDestinationName = null;
+                if (region != null)
+                    Destination = region.GoLocation;
+            }
 
             if (m_Destination == Point3D.Zero && m_DeleteTimer == null)
                 m_Destination = PickRandomDestination();

@@ -19,8 +19,15 @@
  *
  ***************************************************************************/
 
+/*
+ * ChangeLog:
+ *  12/4/2026, Adam (Legacy item saves)
+ *     - Resolve the historical AILHPass name when loading saved items.
+ */
+
 namespace Server.Items
 {
+    [TypeAlias("Server.Items.AILHPass")]
     public class LightHousePass : Item
     {
         [Constructable]

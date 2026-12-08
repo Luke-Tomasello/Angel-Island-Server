@@ -116,6 +116,8 @@
 
 /* Server/Patcher.cs
  * ChangeLog:
+ *  12/4/26, Adam (PatchV288)
+ *      Require the ReservedSerialConsole scrub to finish before loading the world.
  *  12/2/26, Adam (Legacy save regression)
  *      Report startup patch exceptions to the disposable worker's runner.
  *  12/1/26, Adam (PatchV284)
@@ -291,6 +293,7 @@ namespace Server
                     PatchIndex.PatchV277,
                     PatchIndex.PatchV278,
                     PatchIndex.PatchV284,
+                    PatchIndex.PatchV288,
                 };
 
                 foreach (PatchIndex bits in preWorldLoadPatches)
@@ -299,7 +302,7 @@ namespace Server
                         continue;
 
                     int? result = RunPatchNormally((int)bits);
-                    if ((bits is PatchIndex.PatchV278 or PatchIndex.PatchV284) && !result.HasValue)
+                    if ((bits is PatchIndex.PatchV278 or PatchIndex.PatchV284 or PatchIndex.PatchV288) && !result.HasValue)
                         throw new InvalidOperationException($"{bits} is missing from Patches201_300.dll.");
 
 
@@ -315,7 +318,7 @@ namespace Server
             }
             catch (Exception ex) when (!LegacySaveWorker.Active)
             {
-                if (!Patched(PatchIndex.PatchV278) || !Patched(PatchIndex.PatchV284))
+                if (!Patched(PatchIndex.PatchV278) || !Patched(PatchIndex.PatchV284) || !Patched(PatchIndex.PatchV288))
                     m_PreWorldLoadFailure = ex;
                 LogHelper.LogException(ex);
             }

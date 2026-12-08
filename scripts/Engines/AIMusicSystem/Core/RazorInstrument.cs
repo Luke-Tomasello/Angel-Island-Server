@@ -19,6 +19,10 @@
 
 /* Scripts/Skill Items/Musical Instruments/RazorInstrument.cs
  * ChangeLog
+ *  12/7/26, Adam (note timer cancellation)
+ *      Cancelling a performance stops its engine timer before the player can start another song.
+ *      Lyrics follow MusicAudience.Resolve: inside a LocalSound region a performer's own words (composition
+ *      books, rolled sheet music) show privately over the performer to the listener (and staff listening in).
  *  11/22/26, Adam (listening in)
  *      Lyrics from a source that plays to its listener alone also reach whoever overhears them (MusicAudience).
  *  11/21/26, Adam (11/19/26 to 11/21/26)
@@ -522,19 +526,15 @@ namespace Server.Items
                 m_current.PlayQueue.Clear();
                 m_current.SongBuffer.Clear();
 
-                // Clear any per-mobile playlist state if present.
-                // Use TryGetValue to avoid double dictionary lookups and racey ContainsKey/indexing.
-                // Only our own session's playlist: a replacement context ([play reset) belongs to someone else.
+                // Stop only our session's note run. A replacement context ([play reset) may already be in use.
                 Server.Commands.MusicContext? cfg = null;
                 if (m_current.Unowned)
                     cfg = SystemMusicPlayer.IsCurrent(m_current.Session, null) ? m_current.Session : null;
                 else if (SystemMusicPlayer.MusicConfig != null)
                     SystemMusicPlayer.MusicConfig.TryGetValue(actor!, out cfg);
-                if (cfg != null &&
-                    (m_current.Session == null || ReferenceEquals(cfg, m_current.Session)) &&
-                    cfg.PlayList != null)
+                if (cfg != null && (m_current.Session == null || ReferenceEquals(cfg, m_current.Session)))
                 {
-                    cfg.PlayList.Clear();
+                    SystemMusicPlayer.StopPlayback(cfg);
                 }
                 else if (m_current.Session != null)
                 {   // our session was already replaced or released: this cancel is the performance's one end
@@ -1370,13 +1370,18 @@ namespace Server.Items
                 // Speak from the source (best effort).
                 try
                 {
-                    if (Source is Server.Misc.IMusicAudience audience && audience.ListenerOnly && Source is Item quiet)
-                    {   // a practice room: the listener alone sees the words (and staff listening in)
+                    Server.Misc.IMusicAudience? audience = Server.Misc.MusicAudience.Resolve(Source, Source as Mobile);
+                    if (audience != null && audience.ListenerOnly && Source is Item quiet)
+                    {   // a practice room / LocalSound region: the listener alone sees the words (and staff listening in)
                         Server.Misc.MusicAudience.SendWords(quiet, audience, 0x32, line);
                     }
-                    else if (Source is Server.Misc.IMusicAudience near && near.Range > 0 && Source is Item ranged && ranged.Map != null)
+                    else if (audience != null && audience.ListenerOnly && Source is Mobile qm)
+                    {   // books / sheets played in a LocalSound region: show privately over the performer
+                        Server.Misc.MusicAudience.SendWords(qm, audience, 0x32, line);
+                    }
+                    else if (audience != null && audience.Range > 0 && Source is Item ranged && ranged.Map != null)
                     {   // a box that carries less far than usual: its words too
-                        IPooledEnumerable clients = ranged.Map.GetClientsInRange(ranged.GetWorldLocation(), near.Range);
+                        IPooledEnumerable clients = ranged.Map.GetClientsInRange(ranged.GetWorldLocation(), audience.Range);
                         foreach (Network.NetState ns in clients)
                             ns.Send(new Network.AsciiMessage(ranged.Serial, ranged.ItemID, Network.MessageType.Regular, 0x32, 3, ranged.Name ?? "", line));
                         clients.Free();

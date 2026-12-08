@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Ethics\Core\Persistence.cs
  * ChangeLog:
+ * 12/3/26, Adam (Legacy save loading)
+ * Resolve the original EthicsPersistance type name in old world saves.
  * 8/22/22, Adam
  * This 'item' was constantly being tagged by the IntMapItemCleanup code and deleted.
  *  We will mark it is 'safe' from cleanup in IntMapItemCleanup code typeof(EthicsPersistence)
@@ -29,7 +31,7 @@ using Server.Items;
 
 namespace Server.Ethics
 {
-    [Aliases("Server.Ethics.EthicsPersistance")]
+    [TypeAlias("Server.Ethics.EthicsPersistance")]
     public class EthicsPersistence : Item, IPersistence
     {
         private static EthicsPersistence m_Instance;

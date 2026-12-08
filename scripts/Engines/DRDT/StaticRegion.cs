@@ -21,6 +21,9 @@
 
 /* Scripts/Engines/DRDT/StaticRegion.cs
  * CHANGELOG
+ *  12/7/2026, Adam (LocalSound)
+ *      LocalSound flag: all music within the region (AIMS books, sheets, boxes) plays to the performer alone.
+ *      A GameMaster [CommandProperty like the other region flags; read via AimsHost.IsLocalSound (Region.Find).
  *  12/3/2026, Adam (Mirror rosters)
  *      Save the owning mirror receipt ID for generated static regions.
  *  11/25/2026, Adam (FreezeDry packages)
@@ -131,6 +134,7 @@ namespace Server.Regions
         ThisRegionOnly = 1UL << 27, // Travel is only allowed within this region (no gating/recalling in or out, but internal travel is allowed)
         EnableSmartGuards = 1UL << 28, // Smart guards (anti-bank griefing)
         IsConquerable = 1UL << 29, // Determines whether this StaticRegion can be included in the TerritoryControl system.
+        LocalSound = 1UL << 30, // All music within the region is heard by the performer alone (AIMS; see AimsHost.IsLocalSound).
 
         Default = EnableHousing | EnableStuckMenu | CanUsePotions |
                   CanResurrect | EnableMusic,
@@ -350,6 +354,15 @@ namespace Server.Regions
         {
             get { return GetFlag(RegionFlag.ShowExitMessage); }
             set { SetFlag(RegionFlag.ShowExitMessage, value); }
+        }
+
+        // All music played within this region (AIMS composition books, rolled sheet music, music boxes) is heard by
+        // the performer alone. Read through AimsHost.IsLocalSound (AngelIslandAimsHost), which finds the region here.
+        [CommandProperty(AccessLevel.GameMaster)]
+        public bool LocalSound
+        {
+            get { return GetFlag(RegionFlag.LocalSound); }
+            set { SetFlag(RegionFlag.LocalSound, value); }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

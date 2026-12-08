@@ -21,6 +21,8 @@
 
 /* Server/World.cs
  * CHANGELOG
+ *  12/4/26, Adam (Legacy save loading)
+ *      Set the mobile record boundary for legacy Noble deserialization.
  *  12/3/26, Adam (Legacy save loading)
  *      Set the item record boundary so legacy readers can distinguish optional trailing fields.
  *  11/21/26, Adam (threaded region index)
@@ -765,6 +767,7 @@ namespace Server
                             try
                             {
                                 m_LoadingType = entry.TypeName;
+                                reader.RecordEnd = entry.Position + entry.Length;
                                 m.Deserialize(reader);
 
                                 if (reader.Position != (entry.Position + entry.Length))

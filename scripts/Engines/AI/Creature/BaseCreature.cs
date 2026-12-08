@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/AI/Creature/BaseCreature.cs
  * ChangeLog
+ *  12/3/2026, Adam (Legacy save loading)
+ *      Read the version 38-43 flag word before any version-specific creature fields.
  *  12/2/2026, Adam (Spawner definitions)
  *      Let legacy template capture omit the former handler field.
  *  11/27/2026, Adam (Spawner definitions)
@@ -4494,6 +4496,15 @@ namespace Server.Mobiles
             #region Save flags & Creature Bools
             ReadSaveFlags(reader, version);         // must always follow version
             ReadCreatureBools(reader, version);     // must always follow save flags
+            // Versions 38-43 stored their flags in the header, before any version-specific fields.
+            int legacyFlags = version >= 38 && version < 44 ? reader.ReadInt() : 0;
+            if (legacyFlags != 0)
+            {
+                SetFlag(SaveFlags.HasControlMasterGUID, (legacyFlags & 0x02) != 0);
+                SetFlag(SaveFlags.HasLastControlMaster, (legacyFlags & 0x08) != 0);
+                if ((legacyFlags & 0x04) != 0)
+                    SetMobileBool(MobileBoolTable.GuardIgnore, true);
+            }
             #endregion Save flags & Creature Bools
 
             switch (version)
@@ -4591,28 +4602,6 @@ namespace Server.Mobiles
                     }
                 case 43:
                     {
-                        if (version >= 38 && version < 44)
-                        {   // read the now obsolete FlagData
-                            int flagData = reader.ReadInt();
-                            /*
-                             * HerdingImmune = 0x01,           // moved to creature bools
-                             * HasControlMasterGUID = 0x02,
-                             * GuardIgnore = 0x04,             // moved to Mobile bools
-                             * HasLastControlMaster = 0x08,
-                             */
-
-                            bool herdingImmune = (flagData & 0x01) != 0;
-                            bool hasControlMasterGUID = (flagData & 0x02) != 0;
-                            bool guardIgnore = (flagData & 0x04) != 0;
-                            bool hasLastControlMaster = (flagData & 0x08) != 0;
-
-                            SetCreatureBool(CreatureBoolTable.HerdingImmune, herdingImmune);    // moved to creature bools
-                            SetMobileBool(MobileBoolTable.GuardIgnore, guardIgnore);        // moved to Mobile bools
-                            SetFlag(SaveFlags.HasControlMasterGUID, hasControlMasterGUID);      // remains as a save flag
-                            SetFlag(SaveFlags.HasLastControlMaster, hasLastControlMaster);      // remains as a save flag
-                        }
-
-                        //if (GetFlagData(m_flagData, FlagData.HasLastControlMaster))
                         if (GetFlag(SaveFlags.HasLastControlMaster))
                             m_LastControlMaster = reader.ReadMobile();
                         goto case 42;
@@ -4905,6 +4894,8 @@ namespace Server.Mobiles
                     if (version >= 22 && version < CreatureBoolsMoved)
                     {
                         m_BoolTable = (CreatureBoolTable)reader.ReadInt();
+                        if ((legacyFlags & 0x01) != 0)
+                            SetCreatureBool(CreatureBoolTable.HerdingImmune, true);
                     }
 
                     if (version >= 24)

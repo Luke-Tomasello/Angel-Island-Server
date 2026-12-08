@@ -137,7 +137,7 @@ A song can use the game's sound effects: ''+81'' in a [play line plays sound 81.
 
 Add '''--list''' to see the numbers and names without playing them. Each sound listed says whether it is free for everyone or needs 1,000 music karma. In MidiToAims every sound plays, whatever your karma.
 
-In the game, most sound effects need 1,000 [[Music Composition#Music Karma|music karma]]. The 28 percussion sounds are free for everyone: in typed [play, in a book's preview, and in sheet music.
+In the game, most sound effects need 1,000 [[Music Composition#Music Karma|music karma]]. The 50 percussion sounds are free for everyone: in typed [play, in a book's preview, and in sheet music.
 
 {| class="wikitable"
 ! Sound !! Name !! Sound !! Name

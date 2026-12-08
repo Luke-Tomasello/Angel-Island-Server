@@ -21,6 +21,11 @@
 
 /* Scripts/Commands/Handlers.cs
  * CHANGELOG
+ *  12/7/26, Adam ([go best match)
+ *      [go <name> gains a fuzzy final fallback after the exact name/region/sign/player steps: the typed
+ *      text is scored against the location tree (exact > prefix > all typed words present > substring); a
+ *      single best hit travels (with a "Best match:" notice), several are listed to disambiguate. Exact
+ *      matches of anything still win first. See ExecuteGo and LocationTree.ResolveBest.
  *  12/3/26, Adam (Shard ruleset)
  *      Report the base ruleset separately from the public name in [Shard.
  *  11/25/26, Adam (Test Center Go)
@@ -1252,6 +1257,71 @@ namespace Server.Commands
                 if (PlayerMayGo(from, player.Location, player.Map))
                     from.MoveToWorld(player.Location, player.Map);
                 return;
+            }
+
+            // 9. Fuzzy "best match" on location names -- the final fallback, reached only after every exact
+            //    resolver above (LocationTree name, region, sign, player) has failed, so an exact match of
+            //    anything always wins over a fuzzy one.
+            //
+            //    Scoring tiers, highest non-empty wins: exact name > name starts with the text > name
+            //    contains every typed word > name contains the text. A single hit at the best tier travels;
+            //    multiple hits are listed so the user disambiguates instead of landing somewhere surprising.
+            //    The match comes from the same (player- or staff-scoped) tree as step 5, and PlayerMayGo
+            //    still gates the actual move.
+            //
+            //    Alternatives considered: (a) fold this into LocationTree.Resolve at step 5 -- simpler, but a
+            //    greedy substring there would shadow an exact player/sign/region name; (b) add Levenshtein
+            //    typo tolerance -- more code and more false hits than it is worth for a first cut.
+            if (tree != null && tree.Root != null)
+            {
+                ChildNode? best = tree.ResolveBest(raw, out var matches);
+
+                if (best != null)
+                {
+                    Map targetMap = best.Map ?? tree.Map;
+
+                    if (best.Map == Map.Felucca && tree.Map == Map.Trammel)
+                        targetMap = Map.Trammel;
+
+                    if (targetMap != null && targetMap != Map.Internal)
+                    {
+                        if (from.AccessLevel == AccessLevel.Player && targetMap != from.Map)
+                        {
+                            from.SendMessage("You cannot go to locations on another map.");
+                            return;
+                        }
+
+                        if (PlayerMayGo(from, best.Location, targetMap))
+                        {
+                            from.SendMessage("Best match: " + best.Name + ".");
+                            from.MoveToWorld(best.Location, targetMap);
+                        }
+
+                        return;
+                    }
+                }
+                else if (matches.Count > 1)
+                {
+                    System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                    int shown = 0;
+
+                    foreach (ChildNode c in matches)
+                    {
+                        if (shown > 0)
+                            sb.Append(", ");
+
+                        sb.Append(c.Name);
+
+                        if (++shown >= 8)
+                        {
+                            sb.Append(", ...");
+                            break;
+                        }
+                    }
+
+                    from.SendMessage("Multiple matches (" + matches.Count + "): " + sb.ToString() + ". Be more specific.");
+                    return;
+                }
             }
 
             from.SendMessage("No location with that name was found.");
