@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\RaresSpawner.cs
  * Changelog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/27/2026, Adam (Spawner definitions)
  *      Remove obsolete template property overrides.
  *  7/13/2023, Adam
@@ -174,7 +176,7 @@ namespace Server.Items
                     //	which can lead to excessive item generation.
                     if (InHouse(rare) == true)
                     {
-                        Console.WriteLine("Warning: House spawn: Item({0}, {1}, {2}), Spawner({3}, {4}, {5})",
+                        Utility.Monitor.WriteLineFormat("Warning: House spawn: Item({0}, {1}, {2}), Spawner({3}, {4}, {5})",
                             rare.Location.X, rare.Location.Y, rare.Location.Z, this.Location.X, this.Location.Y, this.Location.Z);
                     }
                 }

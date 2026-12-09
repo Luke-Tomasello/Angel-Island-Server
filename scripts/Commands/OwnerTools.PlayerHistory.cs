@@ -21,6 +21,8 @@
 
 /* Scripts\Commands\OwnerTools.PlayerHistory.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/21/2026, Adam (CopyLayers / RestoreLayers)
  *      CopyLayers and RestoreLayers moved here from Nuke (Nuke keeps only its standing commands).
  *  10/29/2026, Adam (BackpackTypes)
@@ -624,7 +626,7 @@ namespace Server.Commands
             Rank(m_Deck.Where(r => !r.HasGameTime).OrderBy(r => r.Fame).ThenBy(r => r.LastLogin - r.Created).ToList());
             Deal();
 
-            Console.WriteLine("Player history: {0} players on file, {1} for Doppelgangers.", m_All.Count, m_Deck.Count);
+            Utility.Monitor.WriteLineFormat("Player history: {0} players on file, {1} for Doppelgangers.", m_All.Count, m_Deck.Count);
         }
 
         // weight 0.1 (least played) to 1.1 (most played), by rank within the group
@@ -725,7 +727,7 @@ namespace Server.Commands
             foreach (string line in report)
             {
                 from.SendMessage(line);
-                Console.WriteLine(line);
+                Utility.Monitor.WriteLine(line);
             }
         }
 
@@ -810,9 +812,9 @@ namespace Server.Commands
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Send to Zen please: ");
-                System.Console.WriteLine("Exception caught in PlayerHistory.CopyLayers: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Send to Zen please: ");
+                Utility.Monitor.WriteLine("Exception caught in PlayerHistory.CopyLayers: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
 
             return result;

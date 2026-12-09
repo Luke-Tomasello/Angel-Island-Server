@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/AddonComponent.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/24/2026, Adam (F2T)
  *      Copy component appearance without recoloring the entire addon.
  *  11/1/2023, Adam (Addons to go)
@@ -154,9 +156,9 @@ namespace Server.Items
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("catch I Item at {0}: Send to Zen please : ", this.Location);
-                    System.Console.WriteLine("Exception caught in ForgeBellows.DoubleClick: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLineFormat("catch I Item at {0}: Send to Zen please : ", this.Location);
+                    Utility.Monitor.WriteLine("Exception caught in ForgeBellows.DoubleClick: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
         }
@@ -207,9 +209,9 @@ namespace Server.Items
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("catch I Item at {0}: Send to Zen please: ", m_bellows.Location);
-                    System.Console.WriteLine("Exception caught in ForgeBellows.BellowTimer: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLineFormat("catch I Item at {0}: Send to Zen please: ", m_bellows.Location);
+                    Utility.Monitor.WriteLine("Exception caught in ForgeBellows.BellowTimer: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
         }

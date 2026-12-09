@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/RegenRates.cs
  * CHANGELOG
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	11/20/06 Taran Kain
  *		Moved Hits, StamRegenRate logic to Mobile.
  *	7/26/05, Adam
@@ -232,17 +234,17 @@ namespace Server.Misc
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("NONFATAL Exception caught in Server.Misc.RegenRates.GetArmorOffset.");
-                System.Console.WriteLine(e.Message);
-                System.Console.WriteLine(e.StackTrace.ToString());
-                System.Console.WriteLine("SEND THIS OUTPUT TO PIXIE PLEASE!!");
-                System.Console.WriteLine("Shield: " + from.ShieldArmor);
-                System.Console.WriteLine("Neck: " + from.NeckArmor);
-                System.Console.WriteLine("Hand: " + from.HandArmor);
-                System.Console.WriteLine("Head: " + from.HeadArmor);
-                System.Console.WriteLine("Arms: " + from.ArmsArmor);
-                System.Console.WriteLine("Legs: " + from.LegsArmor);
-                System.Console.WriteLine("Chest: " + from.ChestArmor);
+                Utility.Monitor.WriteLine("NONFATAL Exception caught in Server.Misc.RegenRates.GetArmorOffset.");
+                Utility.Monitor.WriteLine(e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace.ToString());
+                Utility.Monitor.WriteLine("SEND THIS OUTPUT TO PIXIE PLEASE!!");
+                Utility.Monitor.WriteLine("Shield: " + from.ShieldArmor);
+                Utility.Monitor.WriteLine("Neck: " + from.NeckArmor);
+                Utility.Monitor.WriteLine("Hand: " + from.HandArmor);
+                Utility.Monitor.WriteLine("Head: " + from.HeadArmor);
+                Utility.Monitor.WriteLine("Arms: " + from.ArmsArmor);
+                Utility.Monitor.WriteLine("Legs: " + from.LegsArmor);
+                Utility.Monitor.WriteLine("Chest: " + from.ChestArmor);
             }
 
             return rating / 4;

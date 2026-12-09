@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Townfolk/OverlandTreasureHunter.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/30/2024, Adam (Rename GetEscorter() => GetEscorterWithSideEffects())
  *      Bug Fix: I was calling GetEscorter() in OnThink to record that last time I saw my escorter. Seems safe enough...
  *          I now call GetMaster().
@@ -380,8 +382,8 @@ namespace Server.Mobiles
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Caught Exception{0}", exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLineFormat("Caught Exception{0}", exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
 
@@ -766,13 +768,13 @@ namespace Server.Mobiles
                         Region dest_reg = Region.Find(base.GetDestination(), this.Map);
                         if (dest_reg == null || dest_reg.Name == null || dest_reg.Name == "")
                         {
-                            Console.WriteLine("Treasure Hunter traveling to the Map.DefaultRegion region. (FYI)");
+                            Utility.Monitor.WriteLine("Treasure Hunter traveling to the Map.DefaultRegion region. (FYI)");
 
                         }
                         if (Destination != Point3D.Zero)
-                            Console.WriteLine("Treasure Hunter traveling to: " + base.Destination);
+                            Utility.Monitor.WriteLine("Treasure Hunter traveling to: " + base.Destination);
                         else
-                            Console.WriteLine("Treasure Hunter traveling an unnamed region.");
+                            Utility.Monitor.WriteLine("Treasure Hunter traveling an unnamed region.");
                         if (Destination == Point3D.Zero)
                         {
                             LogHelper Logger = new LogHelper("EscortableProblem.log", false);
@@ -922,8 +924,8 @@ namespace Server.Mobiles
             {
                 SayTo(from, "Ooh, I don't feel so good. Contact a Game Master!");
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Empty(): " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Empty(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
 
                 return false;
             }

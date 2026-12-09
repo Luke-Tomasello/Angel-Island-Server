@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Townfolk/BaseOverland.cs
  * ChangeLog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	07/23/08, weaver
  *		Added Free() before return in IPooledEnumerable loop.
  *	07/23/08, weaver
@@ -97,8 +99,8 @@ namespace Server.Mobiles
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                System.Console.WriteLine("Exception Caught in WipeOverlandMobs: " + ex.Message);
-                System.Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in WipeOverlandMobs: " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
 
             return;
@@ -613,8 +615,8 @@ namespace Server.Mobiles
         {
             if (error)
             {
-                Console.WriteLine("Logic Error in OverlandSystem: {0}", text);
-                Console.WriteLine(new System.Diagnostics.StackTrace());
+                Utility.Monitor.WriteLineFormat("Logic Error in OverlandSystem: {0}", text);
+                Utility.Monitor.WriteLineValue(new System.Diagnostics.StackTrace());
             }
         }
     }

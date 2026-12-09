@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Breeding\BreedingSim.cs
  * Changelog:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 10/20/21, Yoar: Breeding System overhaul
  *      Initial version. Simulates the following breeding process:
  *      
@@ -231,7 +233,7 @@ namespace Server.Engines.Breeding
             }
             catch (Exception e)
             {
-                Console.WriteLine("Genetics Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("Genetics Error: {0}", e);
                 return null;
             }
         }

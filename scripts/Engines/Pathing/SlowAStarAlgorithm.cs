@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Pathing\SlowAStarAlgorithm.cs
  *	ChangeLog
+ * 	12/9/2026, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  * 	6/2/2021, Adam
  *		This function was disabled in CheckCondition() by always returning false. Why?
  *		I borrowed the AreaSize from FastAStar, and reenabled CheckCondition()
@@ -161,7 +163,7 @@ namespace Server.PathAlgorithms.SlowAStar
 
                         if (!found)
                         {
-                            Console.WriteLine("bugaboo..");
+                            Utility.Monitor.WriteLine("bugaboo..");
                             return null;
                         }
 

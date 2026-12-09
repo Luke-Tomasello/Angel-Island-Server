@@ -21,6 +21,8 @@
 
 /* scripts\Engines\Apiculture\ApicultureSystem.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/8/23, Yoar
  *      Initial commit.
  */
@@ -174,7 +176,7 @@ namespace Server.Engines.Apiculture
         {
             try
             {
-                Console.WriteLine("ApicultureConfig Saving...");
+                Utility.Monitor.WriteLine("ApicultureConfig Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -223,7 +225,7 @@ namespace Server.Engines.Apiculture
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("ApicultureConfig Loading...");
+                Utility.Monitor.WriteLine("ApicultureConfig Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

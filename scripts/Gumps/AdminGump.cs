@@ -21,6 +21,8 @@
 
 /* Scripts/Gumps/AdminGump.cs
  * Changelog:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 8/17/22, Adam
  *  Move the GetSharedAccounts family of functions to Utility
  * 6/23/22, Yoar
@@ -2345,10 +2347,10 @@ namespace Server.Gumps
                                         catch (Exception exception)
                                         {
                                             LogHelper.LogException(exception);
-                                            Console.WriteLine("<!><!><!><!><!><!><!><!><!><!>");
-                                            Console.WriteLine("Exception in email search: " + exception.Message);
-                                            Console.WriteLine(exception.StackTrace);
-                                            Console.WriteLine("<!><!><!><!><!><!><!><!><!><!>");
+                                            Utility.Monitor.WriteLine("<!><!><!><!><!><!><!><!><!><!>");
+                                            Utility.Monitor.WriteLine("Exception in email search: " + exception.Message);
+                                            Utility.Monitor.WriteLine(exception.StackTrace);
+                                            Utility.Monitor.WriteLine("<!><!><!><!><!><!><!><!><!><!>");
                                         }
                                     }
                                     else
@@ -2783,7 +2785,7 @@ namespace Server.Gumps
                                         catch (Exception e)
                                         {
                                             LogHelper.LogException(e);
-                                            System.Console.WriteLine("Exception in IP Searching: " + e.Message);
+                                            Utility.Monitor.WriteLine("Exception in IP Searching: " + e.Message);
                                         }
                                     }
 

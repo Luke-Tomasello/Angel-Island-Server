@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\ChampionSpawn\Champs\Seasonal\Summer\Mobiles\VladDracula.cs
  *	ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/14/2023, Adam (Major rewrite)
  *      See update comments in Scripts/Mobiles/Monsters/Humanoid/Melee/Vampire.cs
  *	4/2/22, Adam
@@ -271,7 +273,7 @@ namespace Server.Mobiles
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine("Exception (non-fatal) caught at VladDracula.Damage: " + e.Message);
+                    Utility.Monitor.WriteLine("Exception (non-fatal) caught at VladDracula.Damage: " + e.Message);
                 }
             }
         }

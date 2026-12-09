@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\CronScheduler\CronTasks.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/23/2026, Adam (inmate parole kick defers to AIParoleExit.CheckParole; synchronous sweep; honest tally)
  *      The inmate-management parole kick hand-rolled its own release test (no counts, no murders, minimum sentence
  *      served) instead of asking the parole exit's own authority, AIParoleExit.CheckParole -- the same test the
@@ -310,7 +312,7 @@ namespace Server.Engines.CronScheduler
 
         public static void OnWorldLoad()
         {
-            Console.WriteLine("World Load Cron Tasks...");
+            Utility.Monitor.WriteLine("World Load Cron Tasks...");
             // careful here... don't call anything that depends on other data stores having been loaded.
             // Leader board for example needs the accounts database to be loaded.
 
@@ -334,13 +336,13 @@ namespace Server.Engines.CronScheduler
                 guard.MoveToWorld(spawner.Location, spawner.Map);
             }
 
-            Console.WriteLine("World Load Cron Tasks Complete.");
+            Utility.Monitor.WriteLine("World Load Cron Tasks Complete.");
         }
 
         public static void OnWorldSave(WorldSaveEventArgs e)
         {
-            Console.WriteLine("World Save Cron Tasks...");
-            Console.WriteLine("World Save Cron Tasks Complete.");
+            Utility.Monitor.WriteLine("World Save Cron Tasks...");
+            Utility.Monitor.WriteLine("World Save Cron Tasks Complete.");
         }
 
         // Add your scheduled task here and implementation below
@@ -777,7 +779,7 @@ namespace Server.Engines.CronScheduler
 
             if (admin == null)
             {
-                Console.WriteLine("[CServerWars] Warning: No admin mobile found for Server Wars command.");
+                Utility.Monitor.WriteLine("[CServerWars] Warning: No admin mobile found for Server Wars command.");
                 return;
             }
 
@@ -803,12 +805,12 @@ namespace Server.Engines.CronScheduler
             try
             {
                 Server.Misc.Maintenance.Maintenance_OnCommand(e);
-                Console.WriteLine("[CServerWars] Server Wars scheduled via Maintenance_OnCommand.");
+                Utility.Monitor.WriteLine("[CServerWars] Server Wars scheduled via Maintenance_OnCommand.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[CServerWars] Failed to schedule Server Wars:");
-                Console.WriteLine(ex);
+                Utility.Monitor.WriteLine("[CServerWars] Failed to schedule Server Wars:");
+                Utility.Monitor.WriteLineValue(ex);
             }
         }
 
@@ -830,33 +832,33 @@ namespace Server.Engines.CronScheduler
             var nowUtc = DateTime.UtcNow;
 
             // Basic confirmation
-            Console.WriteLine("═══════════════════════════════════════════════");
-            Console.WriteLine($"[Cron TestJob] Executed at {nowUtc:yyyy-MM-dd HH:mm:ss} UTC");
+            Utility.Monitor.WriteLine("═══════════════════════════════════════════════");
+            Utility.Monitor.WriteLine($"[Cron TestJob] Executed at {nowUtc:yyyy-MM-dd HH:mm:ss} UTC");
 
             // Show local time in Netherlands (CET/CEST)
             try
             {
                 var nlTime = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, TimeZoneInfo.FindSystemTimeZoneById("Central European Standard Time"));
-                Console.WriteLine($"  → Netherlands local time: {nlTime:yyyy-MM-dd HH:mm:ss} (CET/CEST)");
+                Utility.Monitor.WriteLine($"  → Netherlands local time: {nlTime:yyyy-MM-dd HH:mm:ss} (CET/CEST)");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"  → Netherlands time: (timezone lookup failed: {ex.Message})");
+                Utility.Monitor.WriteLine($"  → Netherlands time: (timezone lookup failed: {ex.Message})");
             }
 
             // Show local time in Pacific (PST/PDT)
             try
             {
                 var ptTime = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, TimeZoneInfo.FindSystemTimeZoneById("Pacific Standard Time"));
-                Console.WriteLine($"  → Pacific local time:     {ptTime:yyyy-MM-dd HH:mm:ss} (PST/PDT)");
+                Utility.Monitor.WriteLine($"  → Pacific local time:     {ptTime:yyyy-MM-dd HH:mm:ss} (PST/PDT)");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"  → Pacific time: (timezone lookup failed: {ex.Message})");
+                Utility.Monitor.WriteLine($"  → Pacific time: (timezone lookup failed: {ex.Message})");
             }
 
-            Console.WriteLine("═══════════════════════════════════════════════");
-            Console.WriteLine();
+            Utility.Monitor.WriteLine("═══════════════════════════════════════════════");
+            Utility.Monitor.WriteLine();
         }
     }
     #endregion Cron Local Test
@@ -866,14 +868,14 @@ namespace Server.Engines.CronScheduler
     {
         public void HouseCreatureCleanup()
         {
-            System.Console.WriteLine("Wild creatures in house cleanup running...");
+            Utility.Monitor.WriteLine("Wild creatures in house cleanup running...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int deleted = HouseCreatureCleanupWorker();
             tc.End();
-            Console.WriteLine("Creature Cleanup in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Creature Cleanup in {0}", tc.TimeTaken);
             if (deleted > 0)
-                Console.WriteLine("{0} Creatures deleted.", deleted);
+                Utility.Monitor.WriteLineFormat("{0} Creatures deleted.", deleted);
         }
         private int HouseCreatureCleanupWorker()
         {
@@ -938,14 +940,14 @@ namespace Server.Engines.CronScheduler
     {
         public void SubstituteCleanup()
         {
-            System.Console.WriteLine("SubstituteCleanup running...");
+            Utility.Monitor.WriteLine("SubstituteCleanup running...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int deleted = SubstituteCleanupWorker();
             tc.End();
-            Console.WriteLine("SubstituteCleanup in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("SubstituteCleanup in {0}", tc.TimeTaken);
             if (deleted > 0)
-                Console.WriteLine("{0} Substitute deleted.", deleted);
+                Utility.Monitor.WriteLineFormat("{0} Substitute deleted.", deleted);
         }
         private int SubstituteCleanupWorker()
         {
@@ -980,12 +982,12 @@ namespace Server.Engines.CronScheduler
     {
         public void HiveGrowth()
         {
-            Console.Write("Hive Growth started... ");
+            Utility.Monitor.Write("Hive Growth started... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             Apiculture.ApicultureSystem.GrowAll();
             tc.End();
-            Console.WriteLine("Checked {0} hives in: {1}", Apiculture.ApicultureSystem.Hives.Count, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Checked {0} hives in: {1}", Apiculture.ApicultureSystem.Hives.Count, tc.TimeTaken);
         }
     }
     #endregion PlantGrowth
@@ -994,14 +996,14 @@ namespace Server.Engines.CronScheduler
     {
         public void HandleIPCheaters()
         {
-            System.Console.WriteLine("HandleIPCheaters running...");
+            Utility.Monitor.WriteLine("HandleIPCheaters running...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int kicked = HandleIPCheatersWorker();
             tc.End();
-            Console.WriteLine("HandleIPCheaters in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("HandleIPCheaters in {0}", tc.TimeTaken);
             if (kicked > 0)
-                Console.WriteLine("{0} Players handled!", kicked);
+                Utility.Monitor.WriteLineFormat("{0} Players handled!", kicked);
         }
         private int HandleIPCheatersWorker()
         {
@@ -1027,7 +1029,7 @@ namespace Server.Engines.CronScheduler
             {
                 int renamed = Server.Engines.NameRegistry.ApplyTakenOnline();
                 if (renamed > 0)
-                    Console.WriteLine("Names: {0} character(s) online renamed: their names were taken from their accounts (Names.log).", renamed);
+                    Utility.Monitor.WriteLineFormat("Names: {0} character(s) online renamed: their names were taken from their accounts (Names.log).", renamed);
             }
             catch (Exception ex)
             {
@@ -1039,14 +1041,14 @@ namespace Server.Engines.CronScheduler
     {
         public void KickPlayers()
         {
-            System.Console.WriteLine("KickPlayers running...");
+            Utility.Monitor.WriteLine("KickPlayers running...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int kicked = KickPlayersWorker();
             tc.End();
-            Console.WriteLine("KickPlayers in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("KickPlayers in {0}", tc.TimeTaken);
             if (kicked > 0)
-                Console.WriteLine("{0} Players kicked!", kicked);
+                Utility.Monitor.WriteLineFormat("{0} Players kicked!", kicked);
         }
         private int KickPlayersWorker()
         {
@@ -1091,14 +1093,14 @@ namespace Server.Engines.CronScheduler
     {
         public void JailClones()
         {
-            System.Console.WriteLine("JailClones running...");
+            Utility.Monitor.WriteLine("JailClones running...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int jailed = JailClonesWorker();
             tc.End();
-            Console.WriteLine("JailClones in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("JailClones in {0}", tc.TimeTaken);
             if (jailed > 0)
-                Console.WriteLine("{0} Clones Jailed!", jailed);
+                Utility.Monitor.WriteLineFormat("{0} Clones Jailed!", jailed);
         }
         private int JailClonesWorker()
         {   // the Test Center policy owns the deferred enforcement (pending violations, clones outside Test Center, and
@@ -1116,21 +1118,21 @@ namespace Server.Engines.CronScheduler
             int minutes = CoreAI.WorldSaveFrequency;
             Cron.RegisterInterval(new CAutoSave().AutoSave, TimeSpan.FromMinutes(minutes), Server.Misc.AutoSave.ScheduleOffset(minutes), allowedDelay: AllowedDelay.Normal,
                 canSchedule: () => Server.Misc.AutoSave.SavesEnabled);
-            Console.WriteLine("AutoSave schedule: every {0} minute(s), {1} ({2}).",
+            Utility.Monitor.WriteLineFormat("AutoSave schedule: every {0} minute(s), {1} ({2}).",
                 minutes, Server.Misc.AutoSave.ScheduleDescription, ShardClock.ZoneName);
         }
 
         public void AutoSave()
         {
-            Console.WriteLine("AutoSave running...");
+            Utility.Monitor.WriteLine("AutoSave running...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             bool saved = AutoSaveWorker();
             tc.End();
             if (saved)
-                Console.WriteLine("AutoSave in {0}", tc.TimeTaken);
+                Utility.Monitor.WriteLineFormat("AutoSave in {0}", tc.TimeTaken);
             else
-                Console.WriteLine("AutoSave skipped.");
+                Utility.Monitor.WriteLine("AutoSave skipped.");
         }
         private bool AutoSaveWorker()
         {
@@ -1150,12 +1152,12 @@ namespace Server.Engines.CronScheduler
     {
         public void BackupDatabaseCleanup()
         {
-            System.Console.WriteLine("Backup Database Cleanup: ");
+            Utility.Monitor.WriteLine("Backup Database Cleanup: ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int defragged = BackupDatabaseCleanupWorker();
             tc.End();
-            System.Console.WriteLine("deleted {0} backup files in {1}", defragged, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("deleted {0} backup files in {1}", defragged, tc.TimeTaken);
         }
 
         private int BackupDatabaseCleanupWorker()
@@ -1169,11 +1171,11 @@ namespace Server.Engines.CronScheduler
                 DirectoryInfo? dir;
                 string toDelete = AutoSave.FileManagerDatabase.Dequeue();
                 dir = Match(existing, toDelete);
-                Console.WriteLine("File Manager: Dequeuing {0}", toDelete);
+                Utility.Monitor.WriteLineFormat("File Manager: Dequeuing {0}", toDelete);
 
                 if (dir != null && Directory.Exists(dir.FullName))
                 {
-                    Console.WriteLine("Backup File Manager: Deleting {0}", dir.Name);
+                    Utility.Monitor.WriteLineFormat("Backup File Manager: Deleting {0}", dir.Name);
                     try { Directory.Delete(dir.FullName, true); defragged++; }
                     catch (Exception ex)
                     {
@@ -1204,12 +1206,12 @@ namespace Server.Engines.CronScheduler
         public void UnusualContainerDefrag()
         {
             //System.Console.Write("Unusual Container Defrag ... ");
-            System.Console.WriteLine("Unusual Container Defrag: ");
+            Utility.Monitor.WriteLine("Unusual Container Defrag: ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int defragged = UnusualContainerDefragWorker();
             tc.End();
-            System.Console.WriteLine("added {0} Unusual Containers in {1}", defragged, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("added {0} Unusual Containers in {1}", defragged, tc.TimeTaken);
         }
 
         private int UnusualContainerDefragWorker()
@@ -1223,12 +1225,12 @@ namespace Server.Engines.CronScheduler
         public void UnusualContainerTotalRespawn()
         {
             //System.Console.Write("Unusual Container total respawn ... ");
-            System.Console.WriteLine("Unusual Container total respawn:");
+            Utility.Monitor.WriteLine("Unusual Container total respawn:");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int boxes = UnusualContainerTotalRespawnWorker();
             tc.End();
-            System.Console.WriteLine("added {0} Unusual Containers in {1}", boxes, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("added {0} Unusual Containers in {1}", boxes, tc.TimeTaken);
         }
 
         private int UnusualContainerTotalRespawnWorker()
@@ -1243,14 +1245,14 @@ namespace Server.Engines.CronScheduler
     {
         public void LeaderBoard()
         {
-            System.Console.Write("LeaderBoard ... ");
+            Utility.Monitor.Write("LeaderBoard ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int PlayersAdded = 0;
             int LeaderBoardsChecked = LeaderBoardWorker(out PlayersAdded);
-            Console.WriteLine("Processing leaderboard snapshot...");
+            Utility.Monitor.WriteLine("Processing leaderboard snapshot...");
             tc.End();
-            System.Console.WriteLine($"checked {LeaderBoardsChecked} LeaderBoards in {tc.TimeTaken}");
+            Utility.Monitor.WriteLine($"checked {LeaderBoardsChecked} LeaderBoards in {tc.TimeTaken}");
         }
         public enum LeaderBoardJob
         {
@@ -1279,8 +1281,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in LeaderBoard code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in LeaderBoard code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return Enum.GetValues<LeaderBoardJob>().Length;
@@ -1322,7 +1324,7 @@ namespace Server.Engines.CronScheduler
                 catch (Exception ex)
                 {
                     LogHelper.LogException(ex);
-                    Console.WriteLine($"Exception in LeaderBoardJob.{job}: {ex.Message}");
+                    Utility.Monitor.WriteLine($"Exception in LeaderBoardJob.{job}: {ex.Message}");
                 }
                 // each board's time: [cron stats, and [lag / stall lines when slow
                 double ms = SlowWork.Since(started);
@@ -1620,13 +1622,13 @@ namespace Server.Engines.CronScheduler
     {
         public void AutoFightBroker()
         {
-            System.Console.Write("Auto Fight Broker ... ");
+            Utility.Monitor.Write("Auto Fight Broker ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int PlayersAdded = 0;
             int PlayersChecked = AutoFightBrokerWorker(out PlayersAdded);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} players added", PlayersChecked, tc.TimeTaken, PlayersAdded);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} players added", PlayersChecked, tc.TimeTaken, PlayersAdded);
         }
 
         private int AutoFightBrokerWorker(out int added)
@@ -1658,8 +1660,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Auto Fight Broker code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Auto Fight Broker code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -1680,12 +1682,12 @@ namespace Server.Engines.CronScheduler
             tc.End();
             if (processed == true)
             {
-                Console.WriteLine("Message processed in {0}", tc.TimeTaken);
-                Console.WriteLine("{0} Messages remain in the queue.", queued);
+                Utility.Monitor.WriteLineFormat("Message processed in {0}", tc.TimeTaken);
+                Utility.Monitor.WriteLineFormat("{0} Messages remain in the queue.", queued);
             }
             else
             {
-                Console.WriteLine("No messages.");
+                Utility.Monitor.WriteLine("No messages.");
             }
         }
 
@@ -1709,7 +1711,7 @@ namespace Server.Engines.CronScheduler
 
                 case Cron.MessageType.MSG_DUMMY:
                     processed = true;
-                    Console.WriteLine("Received Message: message={0} with {1} arguments.", message.Message.ToString(), message.Args.Length);
+                    Utility.Monitor.WriteLineFormat("Received Message: message={0} with {1} arguments.", message.Message.ToString(), message.Args.Length);
                     return Cron.MessageQueue.Count;
             }
 
@@ -1757,11 +1759,11 @@ namespace Server.Engines.CronScheduler
             // We will spawn a large camp if possible for level 4, an smaller camp otherwise.
             //  In the case where can't fit a camp at all, we will just spawn the mobiles.
             if (miner.AccessLevel > AccessLevel.Player)
-                Console.WriteLine("Attempting to build a level {0} camp.", level);
+                Utility.Monitor.WriteLineFormat("Attempting to build a level {0} camp.", level);
             if (BuildAngryMinerCamp(miner, location, "AngryMinerCamp", resourceType.Name.ToString(), level) == false)
             {
                 if (miner.AccessLevel > AccessLevel.Player)
-                    Console.WriteLine("Unable to build an angry miner camp at {0}.", location);
+                    Utility.Monitor.WriteLineFormat("Unable to build an angry miner camp at {0}.", location);
                 // We weren't able to build a camp, so send some angry minors to protect their vein
                 int homeRange = 7;
                 Point3D new_location = Point3D.Zero;
@@ -1778,7 +1780,7 @@ namespace Server.Engines.CronScheduler
                 Timer.DelayCall(TimeSpan.FromSeconds(Utility.RandomDouble(.75, 1.5)), new TimerStateCallback(AngryMinerTick), new object[] { miner, (IPoint3D)new_location });
             }
 
-            Console.WriteLine("Received Message: message={0} with {1} arguments.", message.Message.ToString(), message.Args.Length);
+            Utility.Monitor.WriteLineFormat("Received Message: message={0} with {1} arguments.", message.Message.ToString(), message.Args.Length);
             return Cron.MessageQueue.Count;
         }
 
@@ -1916,12 +1918,12 @@ namespace Server.Engines.CronScheduler
     {
         public void StableCharge()
         {
-            System.Console.WriteLine("Stable charge check started ... ");
+            Utility.Monitor.WriteLine("Stable charge check started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int playersChecked = StableChargeWorker();
             tc.End();
-            System.Console.WriteLine("checked {0} players in {1}", playersChecked, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("checked {0} players in {1}", playersChecked, tc.TimeTaken);
         }
 
         private int StableChargeWorker()
@@ -2009,16 +2011,16 @@ namespace Server.Engines.CronScheduler
         {
             if (!Core.RuleSets.LoginServerRules())
             {
-                System.Console.WriteLine("This command only works for the LoginServer");
+                Utility.Monitor.WriteLine("This command only works for the LoginServer");
                 return;
             }
 
-            System.Console.WriteLine("WipeShard started ... ");
+            Utility.Monitor.WriteLine("WipeShard started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int elementsDeleted = WipeShardWorker();
             tc.End();
-            System.Console.WriteLine("shard wiped of {0} elements in {1}", elementsDeleted, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("shard wiped of {0} elements in {1}", elementsDeleted, tc.TimeTaken);
 
             try
             {   // we do one save after the wipe so we don't keep loading the same fat world
@@ -2036,7 +2038,7 @@ namespace Server.Engines.CronScheduler
             int total_count = 0;
             try
             {
-                Console.WriteLine("Begin Wipe.");
+                Utility.Monitor.WriteLine("Begin Wipe.");
 
                 // delete accounts 
                 //Console.WriteLine("Deleting accounts...");
@@ -2045,23 +2047,23 @@ namespace Server.Engines.CronScheduler
                 //total_count += count;
 
                 // delete all items
-                Console.WriteLine("Deleting items...");
+                Utility.Monitor.WriteLine("Deleting items...");
                 count = DeleteItems();
-                Console.WriteLine("{0} Items deleted.", count);
+                Utility.Monitor.WriteLineFormat("{0} Items deleted.", count);
                 total_count += count;
 
                 // delete all mobiles
-                Console.WriteLine("Deleting mobiles...");
+                Utility.Monitor.WriteLine("Deleting mobiles...");
                 count = DeleteMobiles();
-                Console.WriteLine("{0} Mobiles deleted.", count);
+                Utility.Monitor.WriteLineFormat("{0} Mobiles deleted.", count);
                 total_count += count;
 
-                Console.WriteLine("Wipe Complete.");
+                Utility.Monitor.WriteLine("Wipe Complete.");
             }
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("** Wipe Failed **");
+                Utility.Monitor.WriteLine("** Wipe Failed **");
             }
 
             return total_count;
@@ -2152,12 +2154,12 @@ namespace Server.Engines.CronScheduler
     {
         public void VendorRestock()
         {
-            System.Console.WriteLine("Vendor restock check started ... ");
+            Utility.Monitor.WriteLine("Vendor restock check started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int vendorsChecked = VendorRestockWorker();
             tc.End();
-            System.Console.WriteLine("checked {0} vendors in {1}", vendorsChecked, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("checked {0} vendors in {1}", vendorsChecked, tc.TimeTaken);
         }
 
         private int VendorRestockWorker()
@@ -2177,7 +2179,7 @@ namespace Server.Engines.CronScheduler
                     }
                 }
             }
-            Console.WriteLine("Restocking {0} vendors", restock.Count);
+            Utility.Monitor.WriteLineFormat("Restocking {0} vendors", restock.Count);
             for (int i = 0; i < restock.Count; i++)
             {
                 Timer.DelayCall(TimeSpan.FromSeconds(Utility.RandomDouble(.75, 1.5)), new TimerStateCallback(Tick), new object?[] { restock[i], null });
@@ -2202,13 +2204,13 @@ namespace Server.Engines.CronScheduler
     {
         public void ItemDecay()
         {
-            System.Console.WriteLine("Item decay started ... ");
+            Utility.Monitor.WriteLine("Item decay started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int ItemsDeleted = 0;
             int ItemsChecked = ItemDecayWorker(out ItemsDeleted);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} Items Deleted", ItemsChecked, tc.TimeTaken, ItemsDeleted);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} Items Deleted", ItemsChecked, tc.TimeTaken, ItemsDeleted);
         }
 
         private bool ItemDecayRule(Item item)
@@ -2273,7 +2275,7 @@ namespace Server.Engines.CronScheduler
                     {
                         if (CoreAI.DebugItemDecayOutput)
                         {
-                            System.Console.WriteLine("Decaying {0} at {1} in {2}", item.ToString(), item.X + " " + item.Y + " " + item.Z, item.Map);
+                            Utility.Monitor.WriteLineFormat("Decaying {0} at {1} in {2}", item.ToString(), item.X + " " + item.Y + " " + item.Z, item.Map);
                         }
                         // schedule the delete
                         Timer.DelayCall(TimeSpan.FromSeconds(Utility.RandomDouble(.75, 1.5)), new TimerStateCallback(ItemDecayWorkerTick), item);
@@ -2284,8 +2286,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Item Decay Heartbeat code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Item Decay Heartbeat code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             finally
             {
@@ -2310,13 +2312,13 @@ namespace Server.Engines.CronScheduler
     {
         public void AccountCleanup()
         {
-            System.Console.Write("Account Cleanup started ... ");
+            Utility.Monitor.Write("Account Cleanup started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int AcctsDeleted = 0;
             int AcctsChecked = AccountCleanupWorker(out AcctsDeleted);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} Accounts Deleted", AcctsChecked, tc.TimeTaken, AcctsDeleted);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} Accounts Deleted", AcctsChecked, tc.TimeTaken, AcctsDeleted);
         }
 
         private int AccountCleanupRule(Account acct)
@@ -2463,12 +2465,12 @@ namespace Server.Engines.CronScheduler
             if (CoreAI.IsDynamicFeatureSet(CoreAI.FeatureBits.FreezeHouseDecay))
             {   // this account should not be deleted because house decay is frozen, accounts must remain!
                 // (when an account is deleted, the associated houses are deleted.)
-                System.Console.WriteLine("while global house decay is suspended, accounts will not be cleaned up.");
+                Utility.Monitor.WriteLine("while global house decay is suspended, accounts will not be cleaned up.");
                 return false;
             }
             else if (CoreAI.IsDynamicFeatureSet(CoreAI.FeatureBits.FreezeAccountDecay))
             {   // this account should not be deleted because account decay is frozen
-                System.Console.WriteLine("while global account decay is suspended, accounts will not be cleaned up.");
+                Utility.Monitor.WriteLine("while global account decay is suspended, accounts will not be cleaned up.");
                 return false;
             }
 
@@ -2507,8 +2509,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Account Cleanup code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Account Cleanup code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             return iChecked;
         }
@@ -2539,8 +2541,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Account Cleanup code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Account Cleanup code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -2553,13 +2555,13 @@ namespace Server.Engines.CronScheduler
     {
         public void NPCWork()
         {
-            System.Console.Write("Npc work started ... ");
+            Utility.Monitor.Write("Npc work started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int npcsworked = 0;
             int mobileschecked = NPCWorkWorker(out npcsworked);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} Npcs Worked", mobileschecked, tc.TimeTaken, npcsworked);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} Npcs Worked", mobileschecked, tc.TimeTaken, npcsworked);
         }
 
         private int NPCWorkWorker(out int mobsworked)
@@ -2594,7 +2596,7 @@ namespace Server.Engines.CronScheduler
                     for (int i = 0; i < ToDoWork.Count; i++)
                     {
                         mobsworked++;
-                        System.Console.Write("{0}, ", ((BaseCreature)ToDoWork[i]).Location);
+                        Utility.Monitor.WriteFormat("{0}, ", ((BaseCreature)ToDoWork[i]).Location);
 
                         ((BaseCreature)ToDoWork[i]).OnThink();
                         ((BaseCreature)ToDoWork[i]).AIObject.Think();
@@ -2604,8 +2606,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Npc Work code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Npc Work code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -2619,13 +2621,13 @@ namespace Server.Engines.CronScheduler
     {
         public void OrcEnemies()
         {
-            System.Console.Write("Orc enemies check started ... ");
+            Utility.Monitor.Write("Orc enemies check started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int EnimiesTouched = 0;
             int mobileschecked = OrcEnemiesWorker(out EnimiesTouched);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} enemies touched", mobileschecked, tc.TimeTaken, EnimiesTouched);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} enemies touched", mobileschecked, tc.TimeTaken, EnimiesTouched);
         }
 
         private int OrcEnemiesWorker(out int enemiesTouched)
@@ -2658,8 +2660,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Orc Enemies code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Orc Enemies code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return checkedCount;
@@ -2673,13 +2675,13 @@ namespace Server.Engines.CronScheduler
     {
         public void InmateManagement()
         {
-            System.Console.Write("Inmate check started ... ");
+            Utility.Monitor.Write("Inmate check started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int InmatesTouched = 0;
             int mobileschecked = InmateManagementWorker(out InmatesTouched);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} inmates touched", mobileschecked, tc.TimeTaken, InmatesTouched);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} inmates touched", mobileschecked, tc.TimeTaken, InmatesTouched);
         }
 
         private int InmateManagementWorker(out int InmatesTouched)
@@ -2713,8 +2715,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Inmate Management code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Inmate Management code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -2801,8 +2803,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Inmate Management code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Inmate Management code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return false;
@@ -2816,13 +2818,13 @@ namespace Server.Engines.CronScheduler
     {
         public void TownCrier()
         {
-            System.Console.Write("Processing global Town Crier messages ... ");
+            Utility.Monitor.Write("Processing global Town Crier messages ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int CrierMessages = 0;
             int CriersChecked = TownCrierWorker(out CrierMessages);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} messages", CriersChecked, tc.TimeTaken, CrierMessages);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} messages", CriersChecked, tc.TimeTaken, CrierMessages);
         }
 
         private int TownCrierWorker(out int CrierMessages)
@@ -2845,8 +2847,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Town Crier code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Town Crier code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return CriersChecked;
@@ -2861,9 +2863,9 @@ namespace Server.Engines.CronScheduler
         public void MusicConfigCleanup()
         {
 #if DEBUG
-            System.Console.WriteLine("Music Config cleanup started ... ");
+            Utility.Monitor.WriteLine("Music Config cleanup started ... ");
 #else
-            System.Console.Write("Music Config cleanup started ... ");
+            Utility.Monitor.Write("Music Config cleanup started ... ");
 #endif
 
             Utility.TimeCheck tc = new Utility.TimeCheck();
@@ -2871,7 +2873,7 @@ namespace Server.Engines.CronScheduler
             int recordsDeleted = 0;
             int recordsChecked = MusicConfigCleanupWorker(out recordsDeleted);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} deleted", recordsChecked, tc.TimeTaken, recordsDeleted);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} deleted", recordsChecked, tc.TimeTaken, recordsDeleted);
         }
 
         private int MusicConfigCleanupWorker(out int recordsDeleted)
@@ -2897,8 +2899,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in MusicConfigCleanup code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in MusicConfigCleanup code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -2931,7 +2933,7 @@ namespace Server.Engines.CronScheduler
     {
         public void MusicShare()
         {
-            Console.WriteLine("MusicShare running...");
+            Utility.Monitor.WriteLine("MusicShare running...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             try
@@ -2945,7 +2947,7 @@ namespace Server.Engines.CronScheduler
             finally
             {
                 tc.End();
-                Console.WriteLine("MusicShare in {0}", tc.TimeTaken);
+                Utility.Monitor.WriteLineFormat("MusicShare in {0}", tc.TimeTaken);
             }
         }
 
@@ -2981,9 +2983,9 @@ namespace Server.Engines.CronScheduler
         public void IntMapMobileCleanup()
         {
 #if DEBUG
-            System.Console.WriteLine("Internal MOB cleanup started ... ");
+            Utility.Monitor.WriteLine("Internal MOB cleanup started ... ");
 #else
-            System.Console.Write("Internal MOB cleanup started ... ");
+            Utility.Monitor.Write("Internal MOB cleanup started ... ");
 #endif
 
             Utility.TimeCheck tc = new Utility.TimeCheck();
@@ -2991,7 +2993,7 @@ namespace Server.Engines.CronScheduler
             int mobilesexpired = 0;
             int mobileschecked = IntMapMobileCleanupWorker(out mobilesexpired);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} expired", mobileschecked, tc.TimeTaken, mobilesexpired);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} expired", mobileschecked, tc.TimeTaken, mobilesexpired);
         }
 
         private int IntMapMobileCleanupWorker(out int mobsdeleted)
@@ -3078,8 +3080,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in IntMapMobileCleanup removal code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in IntMapMobileCleanup removal code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -3111,13 +3113,13 @@ namespace Server.Engines.CronScheduler
     {
         public void PlayerNPCCleanup()
         {
-            System.Console.Write("Player NPC cleanup started ... ");
+            Utility.Monitor.Write("Player NPC cleanup started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int ItemsExpired = 0;
             int ItemsChecked = PlayerNPCCleanupWorker(out ItemsExpired);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
         }
 
         private int PlayerNPCCleanupWorker(out int NumberDeleted)
@@ -3187,8 +3189,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in PlayerNPCCleanup removal code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in PlayerNPCCleanup removal code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -3266,13 +3268,13 @@ namespace Server.Engines.CronScheduler
     {
         public void GuildstoneCleanup()
         {
-            System.Console.Write("Guildstone cleanup started ... ");
+            Utility.Monitor.Write("Guildstone cleanup started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int ItemsExpired = 0;
             int ItemsChecked = GuildstoneCleanupWorker(out ItemsExpired);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
         }
 
         private int GuildstoneCleanupWorker(out int NumberDeleted)
@@ -3338,8 +3340,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in GuildstoneCleanup removal code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in GuildstoneCleanup removal code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -3377,13 +3379,13 @@ namespace Server.Engines.CronScheduler
     {
         public void StandardCleanup()
         {
-            System.Console.Write("Standard cleanup started ... ");
+            Utility.Monitor.Write("Standard cleanup started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int ItemsExpired = 0;
             int ItemsChecked = StandardCleanupWorker(out ItemsExpired);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
         }
 
         private int StandardCleanupWorker(out int NumberDeleted)
@@ -3461,9 +3463,9 @@ namespace Server.Engines.CronScheduler
                     NumberDeleted = items.Count;
 
                     if (boxes > 0)
-                        Console.WriteLine("Cleanup: Detected {0} inaccessible items, including {1} bank boxes, removing..", items.Count, boxes);
+                        Utility.Monitor.WriteLineFormat("Cleanup: Detected {0} inaccessible items, including {1} bank boxes, removing..", items.Count, boxes);
                     else
-                        Console.WriteLine("Cleanup: Detected {0} inaccessible items, removing..", items.Count);
+                        Utility.Monitor.WriteLineFormat("Cleanup: Detected {0} inaccessible items, removing..", items.Count);
 
                     for (int i = 0; i < items.Count; ++i)
                         // there is often tens of thousands of items, so we *really* spread it out (1.5, 30.5)
@@ -3473,8 +3475,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Standard Cleanup removal code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Standard Cleanup removal code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -3516,13 +3518,13 @@ namespace Server.Engines.CronScheduler
     {
         public void StrongboxCleanup()
         {
-            System.Console.Write("Strongbox cleanup started ... ");
+            Utility.Monitor.Write("Strongbox cleanup started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int ItemsExpired = 0;
             int ItemsChecked = StrongboxCleanupWorker(out ItemsExpired);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
         }
 
         private int StrongboxCleanupWorker(out int NumberDeleted)
@@ -3587,8 +3589,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in StrongboxCleanup removal code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in StrongboxCleanup removal code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -3612,16 +3614,16 @@ namespace Server.Engines.CronScheduler
         public void IntMapItemCleanup()
         {
 #if DEBUG
-            System.Console.WriteLine("Internal Item cleanup started ... ");
+            Utility.Monitor.WriteLine("Internal Item cleanup started ... ");
 #else
-            System.Console.Write("Internal Item cleanup started ... ");
+            Utility.Monitor.Write("Internal Item cleanup started ... ");
 #endif
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int ItemsExpired = 0;
             int ItemsChecked = IntMapItemCleanupWorker(out ItemsExpired);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} expired", ItemsChecked, tc.TimeTaken, ItemsExpired);
         }
 
         private int IntMapItemCleanupWorker(out int ItemsDeleted)
@@ -3722,8 +3724,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in IntMapItemCleanup removal code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in IntMapItemCleanup removal code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return iChecked;
@@ -3757,12 +3759,12 @@ namespace Server.Engines.CronScheduler
     {
         public void FindSkill()
         {
-            System.Console.Write("FindSkill routine started ... ");
+            Utility.Monitor.Write("FindSkill routine started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int ResourceGatherers = FindSkillWorker();
             tc.End();
-            System.Console.WriteLine("checked in {0} - {1} player(s) matched", tc.TimeTaken, ResourceGatherers);
+            Utility.Monitor.WriteLineFormat("checked in {0} - {1} player(s) matched", tc.TimeTaken, ResourceGatherers);
         }
 
         private int FindSkillWorker()
@@ -3824,14 +3826,14 @@ namespace Server.Engines.CronScheduler
         public void MobileLifespanCleanup()
         {   // it's fast now, no need to Broadcast this
             //Server.World.Broadcast(0x35, true, "Performing routine maintenance, please wait.");
-            System.Console.Write("MOB lifespan cleanup started ... ");
+            Utility.Monitor.Write("MOB lifespan cleanup started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int mobilesexpired = 0;
             //CPUProfiler.Start();							// ** PROFILER START ** 
             int mobileschecked = MobileLifespanCleanup(out mobilesexpired);
             tc.End();
-            System.Console.WriteLine("checked {0} in {1} - {2} expired", mobileschecked, tc.TimeTaken, mobilesexpired);
+            Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} expired", mobileschecked, tc.TimeTaken, mobilesexpired);
             //CPUProfiler.StopAndSaveSnapShot();				// ** PROFILER STOP ** 
             //Server.World.Broadcast(0x35, true, "Routine maintenance complete. The entire process took {0}.", tc.TimeTaken);
         }
@@ -3925,14 +3927,14 @@ namespace Server.Engines.CronScheduler
                     }
                     tc.End();
                     if (ToDelete.Count - mobsdeleted > 0)
-                        System.Console.WriteLine("Ran out of time, skipping {0} mobiles", ToDelete.Count - mobsdeleted);
+                        Utility.Monitor.WriteLineFormat("Ran out of time, skipping {0} mobiles", ToDelete.Count - mobsdeleted);
                 }
             }
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in MOBCleanup removal code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in MOBCleanup removal code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             finally
             {
@@ -3970,12 +3972,12 @@ namespace Server.Engines.CronScheduler
     {
         public void KillerTimeCleanup()
         {
-            System.Console.Write("KillerTime cleanup started ... ");
+            Utility.Monitor.Write("KillerTime cleanup started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int mobileschecked = KillerTimeCleanupWorker();
             tc.End();
-            System.Console.WriteLine("checked " + mobileschecked + " in " + tc.TimeTaken);
+            Utility.Monitor.WriteLine("checked " + mobileschecked + " in " + tc.TimeTaken);
         }
 
         private int KillerTimeCleanupWorker()
@@ -3996,8 +3998,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in KillerTimeCleanup code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in KillerTimeCleanup code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return mobileschecked;
@@ -4023,8 +4025,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in KillerTimeCleanup code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in KillerTimeCleanup code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -4036,13 +4038,13 @@ namespace Server.Engines.CronScheduler
     {
         public void HouseDecay()
         {
-            System.Console.Write("House Decay started ... ");
-            System.Console.Write("\n");
+            Utility.Monitor.Write("House Decay started ... ");
+            Utility.Monitor.Write("\n");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int houseschecked = HouseDecayWorker();
             tc.End();
-            System.Console.WriteLine("checked " + houseschecked + " houses in: " + tc.TimeTaken);
+            Utility.Monitor.WriteLine("checked " + houseschecked + " houses in: " + tc.TimeTaken);
         }
 
         private int HouseDecayWorker()
@@ -4084,8 +4086,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in House Decay code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in House Decay code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return numberchecked;
@@ -4177,7 +4179,7 @@ namespace Server.Engines.CronScheduler
 
                                         if (cont.ConsumeTotal(typeof(Gold), costperday, true))
                                         {
-                                            System.Console.WriteLine("Refreshing house via housesitter {0} at location {1}.", houseSitter.Name, houseSitter.Location);
+                                            Utility.Monitor.WriteLineFormat("Refreshing house via housesitter {0} at location {1}.", houseSitter.Name, houseSitter.Location);
                                             sittersHouse.RefreshHouseOneDay();
                                             houseSitter.NumberOfRefreshes++;
                                         }
@@ -4251,8 +4253,8 @@ namespace Server.Engines.CronScheduler
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    System.Console.WriteLine("Exception Caught in House Decay code (housesitter): " + e.Message);
-                    System.Console.WriteLine(e.StackTrace);
+                    Utility.Monitor.WriteLine("Exception Caught in House Decay code (housesitter): " + e.Message);
+                    Utility.Monitor.WriteLine(e.StackTrace);
                 }
             }
             else if (house != null)
@@ -4277,12 +4279,12 @@ namespace Server.Engines.CronScheduler
     {
         public void MurderCountDecay()
         {
-            System.Console.Write("Murder Count Decay started ... ");
+            Utility.Monitor.Write("Murder Count Decay started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int mobileschecked = MurderCountDecayWorker();
             tc.End();
-            System.Console.WriteLine("checked " + mobileschecked + " characters in: " + tc.TimeTaken);
+            Utility.Monitor.WriteLine("checked " + mobileschecked + " characters in: " + tc.TimeTaken);
         }
 
         private int MurderCountDecayWorker()
@@ -4295,8 +4297,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in MurderCountDecay code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in MurderCountDecay code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return mobileschecked;
@@ -4310,12 +4312,12 @@ namespace Server.Engines.CronScheduler
     {
         public void PlantGrowth()
         {
-            System.Console.Write("Plant Growth started ... ");
+            Utility.Monitor.Write("Plant Growth started ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int plantschecked = PlantGrowthWorker();
             tc.End();
-            System.Console.WriteLine("checked " + plantschecked + " plants in: " + tc.TimeTaken);
+            Utility.Monitor.WriteLine("checked " + plantschecked + " plants in: " + tc.TimeTaken);
         }
 
         private int PlantGrowthWorker()
@@ -4339,8 +4341,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in PlantGrowth code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in PlantGrowth code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return plantschecked;
@@ -4361,8 +4363,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in PlantGrowth code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in PlantGrowth code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -4374,14 +4376,14 @@ namespace Server.Engines.CronScheduler
     {
         public void TrackStaffOwned()
         {
-            System.Console.Write("Tracking staff owned items ... ");
+            Utility.Monitor.Write("Tracking staff owned items ... ");
 
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int anomalies = 0;
             int count = TrackStaffOwnedWorker(out anomalies);
             tc.End();
-            System.Console.WriteLine("{0} items checked. {1} anomalies found in:{2}", count, anomalies, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("{0} items checked. {1} anomalies found in:{2}", count, anomalies, tc.TimeTaken);
         }
 
         private int TrackStaffOwnedWorker(out int anomalies)
@@ -4403,8 +4405,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in TrackStaffOwned code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in TrackStaffOwned code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return World.Items.Values.Count;
@@ -4417,14 +4419,14 @@ namespace Server.Engines.CronScheduler
     {
         public void CountGems()
         {
-            System.Console.Write("Counting player max gem stacks ... ");
+            Utility.Monitor.Write("Counting player max gem stacks ... ");
 
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int max = 0;
             int count = CountGemsWorker(out max);
             tc.End();
-            System.Console.WriteLine("{0} items checked. Max gems of type:{1} in:{2}", count, max, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("{0} items checked. Max gems of type:{1} in:{2}", count, max, tc.TimeTaken);
         }
 
         private int CountGemsWorker(out int max)
@@ -4438,8 +4440,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in CountGems code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in CountGems code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return World.Items.Values.Count;
@@ -4463,7 +4465,7 @@ namespace Server.Engines.CronScheduler
     {
         public void DynamicCampSystem()
         {
-            System.Console.WriteLine("Dynamic camp spawn... ");
+            Utility.Monitor.WriteLine("Dynamic camp spawn... ");
             Utility.TimeCheck tcg = new Utility.TimeCheck();
             Dictionary<List<Point3D>, DynamicCamp> jobs = new()
             {
@@ -4479,15 +4481,15 @@ namespace Server.Engines.CronScheduler
                 bool result = DynamicCampSystemWorker(kvp.Key, kvp.Value.Want, kvp.Value.Type, locations);
                 totalCamps += locations.Count;
                 if (result == false)
-                    System.Console.WriteLine("Did not spawn any {0} Camps", kvp.Value.Type.Name);
+                    Utility.Monitor.WriteLineFormat("Did not spawn any {0} Camps", kvp.Value.Type.Name);
                 else
                 {
-                    System.Console.WriteLine("Spawned {0} {1} Camps", locations.Count, kvp.Value.Type.Name);
+                    Utility.Monitor.WriteLineFormat("Spawned {0} {1} Camps", locations.Count, kvp.Value.Type.Name);
                     foreach (var px in locations)
-                        System.Console.WriteLine("At {0}", px);
+                        Utility.Monitor.WriteLineFormat("At {0}", px);
                 }
             }
-            System.Console.WriteLine("Spawned {0} Dynamic Camps in:{1}", totalCamps, tcg.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Spawned {0} Dynamic Camps in:{1}", totalCamps, tcg.TimeTaken);
         }
         private List<Point3D> InUse(List<Point3D> seeds, Type type)
         {
@@ -4538,8 +4540,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Dynamic Camp code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Dynamic Camp code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return false;
@@ -4553,7 +4555,7 @@ namespace Server.Engines.CronScheduler
     {
         public void OverlandSystem()
         {
-            System.Console.Write("Overland Merchant spawn ... ");
+            Utility.Monitor.Write("Overland Merchant spawn ... ");
             if (Utility.RandomChance(10))
             {
                 Utility.TimeCheck tc = new Utility.TimeCheck();
@@ -4562,12 +4564,12 @@ namespace Server.Engines.CronScheduler
                 bool result = OverlandSystem(out location);
                 tc.End();
                 if (result == false)
-                    System.Console.WriteLine("Failed to spawn an Overland Mobile");
+                    Utility.Monitor.WriteLine("Failed to spawn an Overland Mobile");
                 else
-                    System.Console.WriteLine("Spawned an Overland Mobile at {0} in:{1}", location, tc.TimeTaken);
+                    Utility.Monitor.WriteLineFormat("Spawned an Overland Mobile at {0} in:{1}", location, tc.TimeTaken);
             }
             else
-                System.Console.WriteLine("None at this time");
+                Utility.Monitor.WriteLine("None at this time");
         }
 
         private bool OverlandSystem(out Point3D location)
@@ -4595,8 +4597,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Overland code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Overland code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return result;
@@ -4648,13 +4650,13 @@ namespace Server.Engines.CronScheduler
         {
             if (TestCenterServer.Enabled == false)
             {
-                System.Console.Write("Building list of donation reminders ... ");
+                Utility.Monitor.Write("Building list of donation reminders ... ");
                 Utility.TimeCheck tc = new Utility.TimeCheck();
                 tc.Start();
                 int Reminders = 0;
                 int AcctsChecked = EmailDonationReminderWorker(out Reminders);
                 tc.End();
-                System.Console.WriteLine("checked {0} in {1} - {2} Accounts reminders", AcctsChecked, tc.TimeTaken, Reminders);
+                Utility.Monitor.WriteLineFormat("checked {0} in {1} - {2} Accounts reminders", AcctsChecked, tc.TimeTaken, Reminders);
             }
         }
 
@@ -4698,8 +4700,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Donation Reminder code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Donation Reminder code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             return iChecked;
         }
@@ -4714,12 +4716,12 @@ namespace Server.Engines.CronScheduler
         {
             if (TestCenterServer.Enabled == false)
             {
-                System.Console.Write("Emailing a report of weapon distribution among players ... ");
+                Utility.Monitor.Write("Emailing a report of weapon distribution among players ... ");
                 Utility.TimeCheck tc = new Utility.TimeCheck();
                 tc.Start();
                 int mobileschecked = WeaponDistributionWorker();
                 tc.End();
-                System.Console.WriteLine("checked " + mobileschecked + " characters in: " + tc.TimeTaken);
+                Utility.Monitor.WriteLine("checked " + mobileschecked + " characters in: " + tc.TimeTaken);
             }
         }
 
@@ -4817,7 +4819,7 @@ namespace Server.Engines.CronScheduler
     {
         public void ServerWarsAES()
         {   // 1st Sunday of the month. However, we schedule it 24 hours prior!!
-            System.Console.Write("AES Server Wars initiated ... ");
+            Utility.Monitor.Write("AES Server Wars initiated ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             ServerWarsAES ServerWars = new ServerWarsAES();
@@ -4825,7 +4827,7 @@ namespace Server.Engines.CronScheduler
             if (TestCenterServer.Enabled == false && ServerWars != null)
                 ServerWarsReminders(ServerWars, out Reminders);
             tc.End();
-            System.Console.WriteLine("AES Server Wars scheduled.");
+            Utility.Monitor.WriteLine("AES Server Wars scheduled.");
         }
 
         private int ServerWarsReminders(ServerWarsAES ServerWars, out int Reminders)
@@ -4893,8 +4895,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Ransome Quest Donation Reminder code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Ransome Quest Donation Reminder code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             return iChecked;
         }
@@ -4907,12 +4909,12 @@ namespace Server.Engines.CronScheduler
     {
         public void TownInvasionAES()
         {   // 3nd Sunday of the month. However, we schedule it 24 hours prior!!
-            System.Console.Write("AES Town Invasion initiated ... ");
+            Utility.Monitor.Write("AES Town Invasion initiated ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             TownInvasionAES TownInvasion = new TownInvasionAES();
             tc.End();
-            System.Console.WriteLine("AES Town Invasion scheduled.");
+            Utility.Monitor.WriteLine("AES Town Invasion scheduled.");
         }
     }
     #endregion TownInvasionAES
@@ -4923,12 +4925,12 @@ namespace Server.Engines.CronScheduler
     {
         public void CrazyMapDayAES()
         {   // 5th Sunday of the month. However, we schedule it 24 hours prior!!
-            System.Console.Write("AES Crazy Map Day initiated ... ");
+            Utility.Monitor.Write("AES Crazy Map Day initiated ... ");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             CrazyMapDayAES CrazyMapDay = new CrazyMapDayAES();
             tc.End();
-            System.Console.WriteLine("AES Crazy Map Day scheduled.");
+            Utility.Monitor.WriteLine("AES Crazy Map Day scheduled.");
         }
     }
     #endregion CrazyMapDayAES
@@ -4939,13 +4941,13 @@ namespace Server.Engines.CronScheduler
     {
         public void AccountStatistics()
         {
-            System.Console.Write("Account Statistics running... ");
+            Utility.Monitor.Write("Account Statistics running... ");
 
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             AccountStatisticsWorker();
             tc.End();
-            System.Console.WriteLine("Done in " + tc.TimeTaken);
+            Utility.Monitor.WriteLine("Done in " + tc.TimeTaken);
         }
 
         private void AccountStatisticsWorker()
@@ -5068,9 +5070,9 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Heartbeat.AccountStatistics exceptioned");
-                System.Console.WriteLine(e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Heartbeat.AccountStatistics exceptioned");
+                Utility.Monitor.WriteLine(e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -5082,12 +5084,12 @@ namespace Server.Engines.CronScheduler
     {
         public void GuildFealty()
         {
-            System.Console.WriteLine("Counting fealty votes for guildmasters...");
+            Utility.Monitor.WriteLine("Counting fealty votes for guildmasters...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int guildschecked = GuildFealtyWorker();
             tc.End();
-            System.Console.WriteLine("checked " + guildschecked + " guilds in: " + tc.TimeTaken);
+            Utility.Monitor.WriteLine("checked " + guildschecked + " guilds in: " + tc.TimeTaken);
         }
 
         private int GuildFealtyWorker()
@@ -5106,8 +5108,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception while running Heartbeat.GuildFealty() job:");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("Exception while running Heartbeat.GuildFealty() job:");
+                Utility.Monitor.WriteLineValue(e);
                 return 0;
             }
         }
@@ -5120,13 +5122,13 @@ namespace Server.Engines.CronScheduler
     {
         public void PlayerQuestCleanup()
         {
-            System.Console.Write("Checking decay of PlayerQuest items...");
+            Utility.Monitor.Write("Checking decay of PlayerQuest items...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int PlayerQuestsDeleted;
             int PlayerQuestsChecked = PlayerQuestCleanupWorker(out PlayerQuestsDeleted);
             tc.End();
-            System.Console.WriteLine("checked {0} quests in {1}, {2} deleted.",
+            Utility.Monitor.WriteLineFormat("checked {0} quests in {1}, {2} deleted.",
                     PlayerQuestsChecked, tc.TimeTaken, PlayerQuestsDeleted);
         }
 
@@ -5177,8 +5179,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception while running Heartbeat.PlayerQuestCleanup() job");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("Exception while running Heartbeat.PlayerQuestCleanup() job");
+                Utility.Monitor.WriteLineValue(e);
             }
             finally
             {
@@ -5197,13 +5199,13 @@ namespace Server.Engines.CronScheduler
     {
         public void PlayerQuestAnnounce()
         {
-            System.Console.Write("Checking for PlayerQuest announcements...");
+            Utility.Monitor.Write("Checking for PlayerQuest announcements...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int PlayerQuestsAnnounced;
             int PlayerQuestsChecked = PlayerQuestAnnounceWorker(out PlayerQuestsAnnounced);
             tc.End();
-            System.Console.WriteLine("checked {0} quests in {1}, {2} announced.",
+            Utility.Monitor.WriteLineFormat("checked {0} quests in {1}, {2} announced.",
                     PlayerQuestsChecked, tc.TimeTaken, PlayerQuestsAnnounced);
         }
 
@@ -5220,8 +5222,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception while running Heartbeat.PlayerQuestsAnnounce() job");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("Exception while running Heartbeat.PlayerQuestsAnnounce() job");
+                Utility.Monitor.WriteLineValue(e);
             }
             finally
             {
@@ -5239,7 +5241,7 @@ namespace Server.Engines.CronScheduler
     {
         public void LogRotation()
         {
-            System.Console.WriteLine("Rotation of command logs initiated...");
+            Utility.Monitor.WriteLine("Rotation of command logs initiated...");
             bool ok = LogRotationWorker();
         }
 
@@ -5253,8 +5255,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception while running Heartbeat.LogRotation() job");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("Exception while running Heartbeat.LogRotation() job");
+                Utility.Monitor.WriteLineValue(e);
             }
             return false;
         }
@@ -5267,7 +5269,7 @@ namespace Server.Engines.CronScheduler
     {
         public void LogArchive()
         {
-            System.Console.WriteLine("Archive of command logs initiated...");
+            Utility.Monitor.WriteLine("Archive of command logs initiated...");
             bool ok = LogArchiveWorker();
         }
 
@@ -5281,8 +5283,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception while running Heartbeat.LogArchive() job");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("Exception while running Heartbeat.LogArchive() job");
+                Utility.Monitor.WriteLineValue(e);
             }
             return false;
         }
@@ -5295,14 +5297,14 @@ namespace Server.Engines.CronScheduler
     {
         public void BackupRunUO()
         {
-            System.Console.Write("Sending maintenance message...");
+            Utility.Monitor.Write("Sending maintenance message...");
             DateTime now = DateTime.UtcNow;
             DateTime when = new DateTime(now.Year, now.Month, now.Day, 2, 0, 0, 0);
             TimeSpan delta = when - now;
             string text = string.Format("Maintenance in {0:00.00} minutes and should last for {1} minutes.", delta.TotalMinutes, 8);
             World.Broadcast(0x35, true, text);
-            System.Console.WriteLine(text);
-            System.Console.WriteLine("Done.");
+            Utility.Monitor.WriteLine(text);
+            Utility.Monitor.WriteLine("Done.");
         }
     }
     #endregion BackupRunUO
@@ -5313,14 +5315,14 @@ namespace Server.Engines.CronScheduler
     {
         public void BackupWorldData()
         {
-            System.Console.Write("Sending maintenance message...");
+            Utility.Monitor.Write("Sending maintenance message...");
             DateTime now = DateTime.UtcNow;
             DateTime when = new DateTime(now.Year, now.Month, now.Day, 4, 0, 0, 0);
             TimeSpan delta = when - now;
             string text = string.Format("Maintenance in {0:00.00} minutes and should last for {1} minutes.", delta.TotalMinutes, 4);
             World.Broadcast(0x35, true, text);
-            System.Console.WriteLine(text);
-            System.Console.WriteLine("Done.");
+            Utility.Monitor.WriteLine(text);
+            Utility.Monitor.WriteLine("Done.");
         }
     }
     #endregion BackupWorldData
@@ -5331,16 +5333,16 @@ namespace Server.Engines.CronScheduler
     {
         public void TownshipCharges()
         {
-            System.Console.Write("Performing Township Charges...");
+            Utility.Monitor.Write("Performing Township Charges...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int townshipcount = TownshipStone.AllTownshipStones.Count;
             // FreezeTownshipDecay is handled within DoAllTownshipFees
             if (CoreAI.IsDynamicFeatureSet(CoreAI.FeatureBits.FreezeTownshipDecay))
-                System.Console.WriteLine("while global township decay is suspended, townships will not be cleaned up.");
+                Utility.Monitor.WriteLine("while global township decay is suspended, townships will not be cleaned up.");
             int townshipsremoved = TownshipStone.DoAllTownshipFees();
             tc.End();
-            System.Console.WriteLine("removed {0} of {1} townships in: {2}.", townshipsremoved, townshipcount, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("removed {0} of {1} townships in: {2}.", townshipsremoved, townshipcount, tc.TimeTaken);
         }
     }
     #endregion TownshipCharges
@@ -5351,13 +5353,13 @@ namespace Server.Engines.CronScheduler
     {
         public void TownshipWallDecay()
         {
-            System.Console.Write("Performing Township Wall Decay...");
+            Utility.Monitor.Write("Performing Township Wall Decay...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int townshipwallcount = Server.Township.TownshipItemHelper.AllTownshipItems.Count;
             int townshipwallsdeleted = Server.Township.TownshipItemHelper.Atrophy();
             tc.End();
-            System.Console.WriteLine("removed {0} of {1} township walls in: {2}.", townshipwallsdeleted, townshipwallcount, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("removed {0} of {1} township walls in: {2}.", townshipwallsdeleted, townshipwallcount, tc.TimeTaken);
         }
     }
     #endregion TownshipCharges
@@ -5367,12 +5369,12 @@ namespace Server.Engines.CronScheduler
     {
         public void TownshipItemDefrag()
         {
-            System.Console.Write("Defragging Township Item Registries...");
+            Utility.Monitor.Write("Defragging Township Item Registries...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int count = Server.Township.TownshipItemRegistry.DefragAll();
             tc.End();
-            System.Console.WriteLine("unregistered {0} township items in: {1}.", count, tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("unregistered {0} township items in: {1}.", count, tc.TimeTaken);
         }
     }
     #endregion TownshipCharges
@@ -5383,12 +5385,12 @@ namespace Server.Engines.CronScheduler
     {
         public void WealthTracker()
         {
-            System.Console.Write("Collecting WealthTracker information...");
+            Utility.Monitor.Write("Collecting WealthTracker information...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             WealthTrackerWorker();
             tc.End();
-            System.Console.WriteLine("WealthTracker complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("WealthTracker complete : {0}.", tc.TimeTaken);
         }
 
         private void WealthTrackerWorker()
@@ -5421,8 +5423,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("WealthTracker code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("WealthTracker code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -5434,12 +5436,12 @@ namespace Server.Engines.CronScheduler
     {
         public void ConsumerPriceIndex()
         {
-            System.Console.Write("Collecting ConsumerPriceIndex information...");
+            Utility.Monitor.Write("Collecting ConsumerPriceIndex information...");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             ConsumerPriceIndexWorker();
             tc.End();
-            System.Console.WriteLine("ConsumerPriceIndex complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("ConsumerPriceIndex complete : {0}.", tc.TimeTaken);
         }
 
         private void ConsumerPriceIndexWorker()
@@ -5462,8 +5464,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("ConsumerPriceIndex code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("ConsumerPriceIndex code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -5506,12 +5508,12 @@ namespace Server.Engines.CronScheduler
     {
         public void SpringChamp()           // turn on spring champ / turn off winter champ()
         {
-            System.Console.Write("Processing seasonal champ....");
+            Utility.Monitor.Write("Processing seasonal champ....");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             SpringChampWorker();
             tc.End();
-            System.Console.WriteLine("Seasonal champ processing complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Seasonal champ processing complete : {0}.", tc.TimeTaken);
         }
 
         // turn on spring champ / turn off winter champ
@@ -5528,8 +5530,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -5541,12 +5543,12 @@ namespace Server.Engines.CronScheduler
     {
         public void SummerChamp()           // turn on summer champ / turn off spring champ()
         {
-            System.Console.Write("Processing seasonal champ....");
+            Utility.Monitor.Write("Processing seasonal champ....");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             SummerChampWorker();
             tc.End();
-            System.Console.WriteLine("Seasonal champ processing complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Seasonal champ processing complete : {0}.", tc.TimeTaken);
         }
 
         private void SummerChampWorker()
@@ -5562,8 +5564,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -5575,12 +5577,12 @@ namespace Server.Engines.CronScheduler
     {
         public void AutumnChamp()           // turn on autumn champ / turn off summer champ()
         {
-            System.Console.Write("Processing seasonal champ....");
+            Utility.Monitor.Write("Processing seasonal champ....");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             AutumnChampWorker();
             tc.End();
-            System.Console.WriteLine("Seasonal champ processing complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Seasonal champ processing complete : {0}.", tc.TimeTaken);
         }
 
         private void AutumnChampWorker()
@@ -5596,8 +5598,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -5609,12 +5611,12 @@ namespace Server.Engines.CronScheduler
     {
         public void WinterChamp()           // turn on winter champ / turn off autumn champ()
         {
-            System.Console.Write("Processing seasonal champ....");
+            Utility.Monitor.Write("Processing seasonal champ....");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             WinterChampWorker();
             tc.End();
-            System.Console.WriteLine("Seasonal champ processing complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Seasonal champ processing complete : {0}.", tc.TimeTaken);
         }
 
         private void WinterChampWorker()
@@ -5630,8 +5632,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -5663,8 +5665,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("The Pumpkin King cron: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("The Pumpkin King cron: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
                 return;
             }
 
@@ -5685,7 +5687,7 @@ namespace Server.Engines.CronScheduler
 
                 if (champ == null)
                 {
-                    System.Console.WriteLine("The Pumpkin King: no ChampEngine at {0}.", ChampLocation);
+                    Utility.Monitor.WriteLineFormat("The Pumpkin King: no ChampEngine at {0}.", ChampLocation);
                     return;
                 }
 
@@ -5696,7 +5698,7 @@ namespace Server.Engines.CronScheduler
                     if (!string.Equals(champ.DefinitionName, "ThePumpkinKing", StringComparison.OrdinalIgnoreCase))
                         champ.DefinitionName = "ThePumpkinKing";
                     champ.Running = true;
-                    System.Console.WriteLine("The Pumpkin King has risen.");
+                    Utility.Monitor.WriteLine("The Pumpkin King has risen.");
                 }
 
                 // the pumpkin patch grows while the event runs
@@ -5705,8 +5707,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("The Pumpkin King cron: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("The Pumpkin King cron: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
 
@@ -5743,13 +5745,13 @@ namespace Server.Engines.CronScheduler
 
                 m_CrierEntry = new TownCrierEntry(CrierLines, TimeSpan.FromMinutes(25), Serial.MinusOne);
                 GlobalTownCrierEntryList.Instance.AddEntry(m_CrierEntry);
-                System.Console.WriteLine("The Pumpkin King: town crier announcement posted.");
+                Utility.Monitor.WriteLine("The Pumpkin King: town crier announcement posted.");
             }
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("The Pumpkin King crier: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("The Pumpkin King crier: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
 
@@ -5770,8 +5772,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("The Pumpkin King shutdown: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("The Pumpkin King shutdown: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
                 return;
             }
 
@@ -5789,7 +5791,7 @@ namespace Server.Engines.CronScheduler
                         ce.RestartTimer = false;
                         ce.Running = false;
                         ce.ClearMonsters = true;
-                        System.Console.WriteLine("The Pumpkin King has fallen: the event is over.");
+                        Utility.Monitor.WriteLine("The Pumpkin King has fallen: the event is over.");
                     }
 
                 if (m_CrierEntry != null)
@@ -5803,8 +5805,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("The Pumpkin King shutdown: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("The Pumpkin King shutdown: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
 
@@ -5832,7 +5834,7 @@ namespace Server.Engines.CronScheduler
                         patch.Running = on;
                         if (on)
                             patch.ScheduleRespawn = true;       // grow now (1-15 seconds), not at the next respawn
-                        System.Console.WriteLine("The Pumpkin King: pumpkin patch {0} on {1}.", on ? "started" : "stopped", map);
+                        Utility.Monitor.WriteLineFormat("The Pumpkin King: pumpkin patch {0} on {1}.", on ? "started" : "stopped", map);
                     }
             }
         }
@@ -5847,15 +5849,15 @@ namespace Server.Engines.CronScheduler
         {
             if (!Core.RuleSets.SeasonsRules())
             {
-                System.Console.Write($"Seasonal wipe not available on {Core.Server}...\n");
+                Utility.Monitor.Write($"Seasonal wipe not available on {Core.Server}...\n");
                 return;
             }
-            System.Console.Write("Wiping shard...\n");
+            Utility.Monitor.Write("Wiping shard...\n");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             SeasonalWipeWorker();
             tc.End();
-            System.Console.WriteLine("Seasonal shard wipe complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Seasonal shard wipe complete : {0}.", tc.TimeTaken);
         }
 
         private void RespawnTick(object state)
@@ -5863,11 +5865,11 @@ namespace Server.Engines.CronScheduler
             // Unpack and validate the start time
             if (state is not DateTime utcStart)
             {
-                Console.WriteLine("RespawnTick: Invalid state object (expected DateTime).");
+                Utility.Monitor.WriteLine("RespawnTick: Invalid state object (expected DateTime).");
                 return;
             }
 
-            Console.WriteLine("Seasonal respawn started.");
+            Utility.Monitor.WriteLine("Seasonal respawn started.");
 
             // Run the actual respawn work
             var respawnResult = TotalRespawnCommand.TotalRespawnWorker(null);
@@ -5878,41 +5880,41 @@ namespace Server.Engines.CronScheduler
             string elapsedFormatted = $"{(int)elapsed.TotalMinutes}m {elapsed.Seconds:D2}s";
 
             // Output respawn results
-            Console.WriteLine("Seasonal respawn finished.");
-            Console.WriteLine($" - Objects processed: {respawnResult.TotalCount:N0}");
-            Console.WriteLine($" - Spawners:          {respawnResult.SpawnerCount:N0}");
-            Console.WriteLine($" - Fillables:         {respawnResult.FillableCount:N0}");
-            Console.WriteLine($" - Duration:          {elapsedFormatted} ({elapsed.TotalSeconds:F2} seconds total)");
-            Console.WriteLine();
+            Utility.Monitor.WriteLine("Seasonal respawn finished.");
+            Utility.Monitor.WriteLine($" - Objects processed: {respawnResult.TotalCount:N0}");
+            Utility.Monitor.WriteLine($" - Spawners:          {respawnResult.SpawnerCount:N0}");
+            Utility.Monitor.WriteLine($" - Fillables:         {respawnResult.FillableCount:N0}");
+            Utility.Monitor.WriteLine($" - Duration:          {elapsedFormatted} ({elapsed.TotalSeconds:F2} seconds total)");
+            Utility.Monitor.WriteLine();
 
             if (Core.Developing)
             {
                 // === SAFETY PROMPT BEFORE FINAL SAVE + RESTART ===
-                Console.WriteLine("=== FINAL STEP ===");
-                Console.WriteLine("The server is about to SAVE the world and RESTART.");
-                Console.WriteLine("This will lock in all changes from the seasonal wipe.");
-                Console.Write("Type 'yes' to continue (or anything else to abort): ");
+                Utility.Monitor.WriteLine("=== FINAL STEP ===");
+                Utility.Monitor.WriteLine("The server is about to SAVE the world and RESTART.");
+                Utility.Monitor.WriteLine("This will lock in all changes from the seasonal wipe.");
+                Utility.Monitor.Write("Type 'yes' to continue (or anything else to abort): ");
 
                 string? response = Console.ReadLine()?.Trim().ToLowerInvariant();
 
                 if (response != "yes")
                 {
-                    Console.WriteLine();
-                    Console.WriteLine("Aborted by user. Server will NOT save or restart.");
-                    Console.WriteLine("You can manually save and restart later if desired.");
+                    Utility.Monitor.WriteLine();
+                    Utility.Monitor.WriteLine("Aborted by user. Server will NOT save or restart.");
+                    Utility.Monitor.WriteLine("You can manually save and restart later if desired.");
                     return;
                 }
 
-                Console.WriteLine();
-                Console.WriteLine("User confirmed. Saving world and restarting server...");
+                Utility.Monitor.WriteLine();
+                Utility.Monitor.WriteLine("User confirmed. Saving world and restarting server...");
             }
 
             // Final save and restart
             World.Save();
             /* Must be run again after final save - it was done previously for reporting reasons */
-            Console.WriteLine("PreLaunch: Initializing resource pool (final)...");
+            Utility.Monitor.WriteLine("PreLaunch: Initializing resource pool (final)...");
             OwnerTools.InitializeResourcePool();
-            Console.WriteLine("PreLaunch: Wiping leaderboards (final) ...");
+            Utility.Monitor.WriteLine("PreLaunch: Wiping leaderboards (final) ...");
             OwnerTools.WipeLeaderboards();
             Core.Kill(restart: true);
         }
@@ -5925,21 +5927,21 @@ namespace Server.Engines.CronScheduler
                 // ───────────────────────────────────────────────
                 // Seasonal Wipe Results (Programmatic)
                 // ───────────────────────────────────────────────
-                Console.WriteLine("Seasonal Wipe completed successfully.");
-                Console.WriteLine("----------------------------------------");
-                Console.WriteLine($"Boats deleted:                  {result.BoatsCount,6:N0}");
-                Console.WriteLine($"Player vendors deleted:         {result.VendorsCount,6:N0}");
-                Console.WriteLine($"Player-owned pets deleted:      {result.PlayerPetsCount,6:N0}");
-                Console.WriteLine($"Accounts deleted (non-owners):  {result.AccountsDeletedCount,6:N0}");
-                Console.WriteLine($"Items deleted from containers:  {result.ItemsEmptiedCount,6:N0}");
-                Console.WriteLine($"Items decayed:                  {result.ItemsDecayedCount,6:N0}");
-                Console.WriteLine($"Doppelganger corpses deleted:   {result.DoppelgangerCorpsesCount,6:N0}");
-                Console.WriteLine($"Quest givers deactivated:       {result.QuestGiversDeactivatedCount,6:N0}");
-                Console.WriteLine($"Custom house deeds repriced:    {result.HousingDeedsRepriced,6:N0}");
+                Utility.Monitor.WriteLine("Seasonal Wipe completed successfully.");
+                Utility.Monitor.WriteLine("----------------------------------------");
+                Utility.Monitor.WriteLine($"Boats deleted:                  {result.BoatsCount,6:N0}");
+                Utility.Monitor.WriteLine($"Player vendors deleted:         {result.VendorsCount,6:N0}");
+                Utility.Monitor.WriteLine($"Player-owned pets deleted:      {result.PlayerPetsCount,6:N0}");
+                Utility.Monitor.WriteLine($"Accounts deleted (non-owners):  {result.AccountsDeletedCount,6:N0}");
+                Utility.Monitor.WriteLine($"Items deleted from containers:  {result.ItemsEmptiedCount,6:N0}");
+                Utility.Monitor.WriteLine($"Items decayed:                  {result.ItemsDecayedCount,6:N0}");
+                Utility.Monitor.WriteLine($"Doppelganger corpses deleted:   {result.DoppelgangerCorpsesCount,6:N0}");
+                Utility.Monitor.WriteLine($"Quest givers deactivated:       {result.QuestGiversDeactivatedCount,6:N0}");
+                Utility.Monitor.WriteLine($"Custom house deeds repriced:    {result.HousingDeedsRepriced,6:N0}");
                 /* Must be run again after final save - it's really only done here for reporting purposes */
-                Console.WriteLine($"Resource consignments deleted:  {result.ResourcePoolConsignmentsDeleted,6:N0}");
-                Console.WriteLine($"Leaderboards wiped:             {result.LeaderboardsWiped}");
-                Console.WriteLine("----------------------------------------");
+                Utility.Monitor.WriteLine($"Resource consignments deleted:  {result.ResourcePoolConsignmentsDeleted,6:N0}");
+                Utility.Monitor.WriteLine($"Leaderboards wiped:             {result.LeaderboardsWiped}");
+                Utility.Monitor.WriteLine("----------------------------------------");
 
                 int totalDeleted =
                     result.BoatsCount +
@@ -5953,35 +5955,35 @@ namespace Server.Engines.CronScheduler
                     result.ResourcePoolConsignmentsDeleted +
                     result.HousingDeedsRepriced;
 
-                Console.WriteLine($"TOTAL ITEMS / ENTITIES DELETED: {totalDeleted,6:N0}");
-                Console.WriteLine("Wipe finished at: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                Console.WriteLine();
+                Utility.Monitor.WriteLine($"TOTAL ITEMS / ENTITIES DELETED: {totalDeleted,6:N0}");
+                Utility.Monitor.WriteLine("Wipe finished at: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                Utility.Monitor.WriteLine();
 
                 // Reset seasonal accounts and earning baselines,
                 // then advance to the next season.
-                Console.WriteLine("SeasonEnding: begin");
+                Utility.Monitor.WriteLine("SeasonEnding: begin");
 
                 int oldSeason = SeasonManager.Season;
                 int accountsReset = SeasonManager.SeasonEnding();
 
-                Console.WriteLine($"SeasonEnding: advanced Season {oldSeason} -> {SeasonManager.Season}.");
-                Console.WriteLine($"SeasonEnding: reset {accountsReset} seasonal accounts.");
-                Console.WriteLine("SeasonEnding: reset all seasonal earning baselines.");
-                Console.WriteLine("SeasonEnding: complete");
+                Utility.Monitor.WriteLine($"SeasonEnding: advanced Season {oldSeason} -> {SeasonManager.Season}.");
+                Utility.Monitor.WriteLine($"SeasonEnding: reset {accountsReset} seasonal accounts.");
+                Utility.Monitor.WriteLine("SeasonEnding: reset all seasonal earning baselines.");
+                Utility.Monitor.WriteLine("SeasonEnding: complete");
 
                 World.Broadcast(0x35, true, $"The {Core.Server} world is respawning, please wait...");
-                Console.WriteLine($"The {Core.Server} world is respawning, please wait...");
+                Utility.Monitor.WriteLine($"The {Core.Server} world is respawning, please wait...");
 
                 Timer.DelayCall(TimeSpan.Zero, new TimerStateCallback(RespawnTick), DateTime.UtcNow);
             }
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Seasonal wipe FAILED");
-                Console.WriteLine("Error: " + e.Message);
-                Console.WriteLine("StackTrace:");
-                Console.WriteLine(e.StackTrace);
-                Console.WriteLine();
+                Utility.Monitor.WriteLine("Seasonal wipe FAILED");
+                Utility.Monitor.WriteLine("Error: " + e.Message);
+                Utility.Monitor.WriteLine("StackTrace:");
+                Utility.Monitor.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine();
             }
         }
     }
@@ -5993,12 +5995,12 @@ namespace Server.Engines.CronScheduler
     {
         public void CheckChamps()           // turn on winter champ / turn off autumn champ()
         {
-            System.Console.Write("Checking seasonal Champs....");
+            Utility.Monitor.Write("Checking seasonal Champs....");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             CheckChampsWorker();
             tc.End();
-            System.Console.WriteLine("Seasonal champ processing complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Seasonal champ processing complete : {0}.", tc.TimeTaken);
         }
 
         private void CheckChampsWorker()
@@ -6006,13 +6008,13 @@ namespace Server.Engines.CronScheduler
             Serial[] toCheck = new[] { ChampHelpers.Summer_Pirate, ChampHelpers.Autumn_Bob, ChampHelpers.Winter_FrozenHost, ChampHelpers.Spring_Vampire };
             try
             {
-                Console.WriteLine();
+                Utility.Monitor.WriteLine();
                 foreach (Serial serial in toCheck)
                 {
                     if (World.FindItem(serial) as ChampEngine != null)
                     {
                         ChampEngine? champ = World.FindItem(serial) as ChampEngine;
-                        Console.WriteLine("{0} seasonal champ found.", champ.Name);
+                        Utility.Monitor.WriteLineFormat("{0} seasonal champ found.", champ.Name);
                         if (champ.RestartTimer == true)
                             Utility.Monitor.WriteLine("{0} seasonal champ is running.", ConsoleColor.Green, champ.Name);
                         else
@@ -6026,8 +6028,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ checking code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ checking code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -6039,12 +6041,12 @@ namespace Server.Engines.CronScheduler
     {
         public void ResetChamps()           // turn on winter champ / turn off autumn champ()
         {
-            System.Console.Write("Resetting seasonal Champs....");
+            Utility.Monitor.Write("Resetting seasonal Champs....");
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             ResetChampsWorker();
             tc.End();
-            System.Console.WriteLine("Seasonal champ reset complete : {0}.", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Seasonal champ reset complete : {0}.", tc.TimeTaken);
         }
 
         private void ResetChampsWorker()
@@ -6053,7 +6055,7 @@ namespace Server.Engines.CronScheduler
             Serial[] ids = new[] { ChampHelpers.Summer_Pirate, ChampHelpers.Autumn_Bob, ChampHelpers.Winter_FrozenHost, ChampHelpers.Spring_Vampire };
             try
             {
-                Console.WriteLine();
+                Utility.Monitor.WriteLine();
                 int index = 0;
                 foreach (Serial serial in ids)
                 {
@@ -6061,7 +6063,7 @@ namespace Server.Engines.CronScheduler
                     {
                         ChampEngine? champ = World.FindItem(serial) as ChampEngine;
                         champ.Name = names[index++];
-                        Console.WriteLine("Resetting seasonal champ {0}.", champ.Name);
+                        Utility.Monitor.WriteLineFormat("Resetting seasonal champ {0}.", champ.Name);
                         ChampHelpers.ToggleChamp(serial, false);
                     }
                     else
@@ -6074,8 +6076,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ ResetChamps code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ ResetChamps code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }
@@ -6173,8 +6175,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
         }

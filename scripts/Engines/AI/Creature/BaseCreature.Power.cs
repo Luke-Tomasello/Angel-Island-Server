@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/AI/Creature/BaseCreature.Power.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/16/25, Adam
  *      Created.
  */
@@ -201,7 +203,7 @@ namespace Server.Commands
             catch (Exception ex)
             {
                 e.Mobile.SendMessage(0x22, $"[DumpPowers] ERROR: {ex.Message}");
-                Console.WriteLine(ex);
+                Utility.Monitor.WriteLineValue(ex);
             }
         }
 
@@ -272,7 +274,7 @@ namespace Server.Commands
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"[DumpPowers] Skipped {m} ({m.GetType().Name}): {ex.Message}");
+                    Utility.Monitor.WriteLine($"[DumpPowers] Skipped {m} ({m.GetType().Name}): {ex.Message}");
                 }
             }
 

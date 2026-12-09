@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/AngelIsland/CoreAI.cs
  * ChangeLog
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *
  * 12/3/26, Adam (FacetTestCenter / [ftc)
  * Persist the facet-wide Test Center's configured facets (FacetTestCenterFacets) in OnSave/OnLoad. An absent element
@@ -887,7 +889,7 @@ namespace Server
 
         public static void OnSave(WorldSaveEventArgs e)
         {
-            Console.WriteLine("CoreAI Saving...");
+            Utility.Monitor.WriteLine("CoreAI Saving...");
 
             string saveDirectory = Path.Combine(Core.SavesDirectory, Core.Server);
 
@@ -1244,13 +1246,13 @@ namespace Server
 
         public static void OnLoadCliloc()
         {
-            Console.WriteLine("Cliloc Loading... ");
+            Utility.Monitor.WriteLine("Cliloc Loading... ");
             string temp = Server.Text.Cliloc.Lookup[500000];
         }
 
         public static void OnLoad()
         {
-            Console.WriteLine("CoreAI Loading...");
+            Utility.Monitor.WriteLine("CoreAI Loading...");
 
             string filePath = Path.Combine(
                 Core.SavesDirectory,
@@ -1901,7 +1903,7 @@ namespace Server
 
             int version = GetVersion(filePath);
 
-            Console.WriteLine(
+            Utility.Monitor.WriteLineFormat(
                 "CoreAIPatcher: CoreAI.xml version {0}, current version {1}.",
                 version,
                 CoreAI.ConfigVersion);
@@ -1920,7 +1922,7 @@ namespace Server
                         CoreAI.ConfigVersion));
             }
 
-            Console.WriteLine("CoreAIPatcher: CoreAI.xml requires upgrading.");
+            Utility.Monitor.WriteLine("CoreAIPatcher: CoreAI.xml requires upgrading.");
 
             if (version == 0)
                 UpgradeV0ToV1(filePath);
@@ -1977,7 +1979,7 @@ namespace Server
 
             SaveUpgrade(doc, filePath);
 
-            Console.WriteLine("CoreAIPatcher: CoreAI.xml upgraded to version 1.");
+            Utility.Monitor.WriteLine("CoreAIPatcher: CoreAI.xml upgraded to version 1.");
         }
         private static void SaveUpgrade(XmlDocument doc, string filePath)
         {

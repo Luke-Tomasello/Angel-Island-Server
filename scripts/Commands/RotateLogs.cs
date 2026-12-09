@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/RotateLogs.cs
  * 	CHANGELOG:
+  *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
   *  8/1/2026, Adam
  *      Refactored monthly log rotation to detach the complete active Logs
  *      directory into a timestamped snapshot. Logging now resumes immediately,
@@ -73,7 +75,7 @@ namespace Server.Commands
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine(ex.ToString());
                 e.Mobile.SendMessage("Log rotation failed.");
             }
         }
@@ -145,13 +147,13 @@ namespace Server.Commands
                     else
                     {
                         LogHelper.LogException(ex);
-                        Console.WriteLine(ex.ToString());
+                        Utility.Monitor.WriteLine(ex.ToString());
                     }
                 }
                 catch (UnauthorizedAccessException ex)
                 {
                     LogHelper.LogException(ex);
-                    Console.WriteLine(ex.ToString());
+                    Utility.Monitor.WriteLine(ex.ToString());
                 }
                 finally
                 {
@@ -168,7 +170,7 @@ namespace Server.Commands
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine(ex.ToString());
             }
             finally
             {
@@ -334,7 +336,7 @@ namespace Server.Commands
                         snapshotDirectory),
                     ConsoleColor.Red);
 
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine(ex.ToString());
 
                 try
                 {

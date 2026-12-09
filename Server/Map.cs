@@ -21,6 +21,8 @@
 
 /* Server/Map.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/7/22, Adam
  *      Port to RunUO 2.6
  *	10/21/08, Adam
@@ -2635,7 +2637,7 @@ namespace Server
             }
             else
             {
-                Console.WriteLine("Warning: Invalid object ({0}) in line of sight", o);
+                Utility.Monitor.WriteLineFormat("Warning: Invalid object ({0}) in line of sight", o);
                 p = Point3D.Zero;
             }
 

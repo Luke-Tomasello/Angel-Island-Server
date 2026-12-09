@@ -21,6 +21,8 @@
 
 /* Accounting/Firewall.cs
  * CHANGELOG:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 11/18/26, Adam (account restrictions)
  *  The firewall is Engines/Restrictions: IsBlocked, Add, Remove and GetAllIPs ask it (every shard). firewall.cfg is
  *  read at world load only for PatchV276 and never written again; the database master's push is gone.
@@ -114,11 +116,11 @@ namespace Server
         {
             try
             {
-                Console.Write("Loading firewalled IPs from '{0}'...", m_FileName);
+                Utility.Monitor.WriteFormat("Loading firewalled IPs from '{0}'...", m_FileName);
 
                 if (!File.Exists(m_FileName))
                 {
-                    Console.WriteLine(" Aborting, file doesn't exist.");
+                    Utility.Monitor.WriteLine(" Aborting, file doesn't exist.");
                     return;
                 }
 
@@ -140,7 +142,7 @@ namespace Server
                     }
                 }
 
-                Console.WriteLine(" Done, loaded {0} firewalled IPs.", count);
+                Utility.Monitor.WriteLineFormat(" Done, loaded {0} firewalled IPs.", count);
             }
             catch (Exception ex)
             {
@@ -397,7 +399,7 @@ namespace Server
         private static void VerboseMessage(string format, params object[] args)
         {
             if (Verbose)
-                Console.WriteLine(format, args);
+                Utility.Monitor.WriteLineFormat(format, args);
         }
     }
 }

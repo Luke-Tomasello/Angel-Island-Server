@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Townfolk/BaseEscortable.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/2026, Adam (Legacy escort saves)
  *      SeaGypsy Island Siege destination. Read the 32-byte version 0 named destination and dock tail.
  *      Skara Brae escort destination. Read the 14-byte version 0 named destination record on BaseEscortable.
@@ -734,7 +736,7 @@ namespace Server.Mobiles
             // sanity
             if (item == null)
             {
-                Console.WriteLine("Warning: Null item generated in BaseEscortable.PackItem");
+                Utility.Monitor.WriteLine("Warning: Null item generated in BaseEscortable.PackItem");
                 return;
             }
 

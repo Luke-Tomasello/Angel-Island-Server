@@ -21,6 +21,8 @@
 
 /* Server\Skills.cs
  * CHANGELOG
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 9/28/21, Adam: (OnAfterUseSkill)
  * Add a call to from.OnAfterUseSkill() to inform the mobile what skill they used.
  * PlayerMobile now enumerates their pets and informs them of the skill used. By default, there is no action.
@@ -172,7 +174,7 @@ namespace Server
 
             if (m_Lock < SkillLock.Up || m_Lock > SkillLock.Locked)
             {
-                Console.WriteLine("Bad skill lock -> {0}.{1}", owner.Owner, m_Lock);
+                Utility.Monitor.WriteLineFormat("Bad skill lock -> {0}.{1}", owner.Owner, m_Lock);
                 m_Lock = SkillLock.Up;
             }
         }

@@ -21,6 +21,8 @@
 
 /* Server\Serialization.cs
  * Changelog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/2026, Adam (Legacy save loading)
  *      Expose remaining bytes in a world item record or standalone serialized stream.
  *  12/2/2026, Adam (Spawner definitions)
@@ -1288,7 +1290,7 @@ namespace Server
             {
                 // trap encoding error
                 // http://forums.microsoft.com/MSDN/ShowPost.aspx?PostID=127647&SiteID=1
-                Console.WriteLine(ae.Message);
+                Utility.Monitor.WriteLine(ae.Message);
                 return false;
             }
             catch { return true; }

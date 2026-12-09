@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Spawner/Spawner.cs
  * Changelog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/27/2026, Adam (Spawner definitions)
  *      Use self-contained mobile and item definitions when creating spawns, preserving explicit event links.
  *  11/23/26, Adam (spawn placement)
@@ -457,8 +459,8 @@ namespace Server.Mobiles
             {
                 Failed = true;
                 Failure = $"No valid object to spawn at selector {selector}.";
-                Console.WriteLine(Failure);
-                Console.WriteLine($"\tLocation: {this.Location}, Map: {this.Map}, Serial: {this.Serial}.");
+                Utility.Monitor.WriteLine(Failure);
+                Utility.Monitor.WriteLine($"\tLocation: {this.Location}, Map: {this.Map}, Serial: {this.Serial}.");
                 return;
             }
             else
@@ -508,17 +510,17 @@ namespace Server.Mobiles
                             //	which can lead to excessive item generation.
                             if (InHouse(item) == true)
                             {
-                                Console.WriteLine("Warning: House spawn: Item({0}, {1}, {2}), Spawner({3}, {4}, {5})", item.Location.X, item.Location.Y, item.Location.Z, this.Location.X, this.Location.Y, this.Location.Z);
+                                Utility.Monitor.WriteLineFormat("Warning: House spawn: Item({0}, {1}, {2}), Spawner({3}, {4}, {5})", item.Location.X, item.Location.Y, item.Location.Z, this.Location.X, this.Location.Y, this.Location.Z);
                             }
                         }
                     }
                     catch
                     {
-                        Console.WriteLine("Warning: Spawner({0}, {1}, {2}) generating object not template compatible", this.Location.X, this.Location.Y, this.Location.Z);
+                        Utility.Monitor.WriteLineFormat("Warning: Spawner({0}, {1}, {2}) generating object not template compatible", this.Location.X, this.Location.Y, this.Location.Z);
                     }
                 }
                 else
-                    Console.WriteLine("Warning: Spawner({0}, {1}, {2}, {3}) generating object that does not exist: {4}", this.Location.X, this.Location.Y, this.Location.Z, this.Map, thingToSpawn);
+                    Utility.Monitor.WriteLineFormat("Warning: Spawner({0}, {1}, {2}, {3}) generating object that does not exist: {4}", this.Location.X, this.Location.Y, this.Location.Z, this.Map, thingToSpawn);
             }
             catch (Exception ex)
             {
@@ -701,8 +703,8 @@ namespace Server.Mobiles
                     }
                     SendMessageNearby("Incompatible types");
                     SendMessageNearby("You may not mix template types, for example Items and Mobiles");
-                    Console.WriteLine("Warning: Spawner({0}, {1}, {2}) generating object not template compatible", this.Location.X, this.Location.Y, this.Location.Z);
-                    Console.WriteLine("{0}", ex);
+                    Utility.Monitor.WriteLineFormat("Warning: Spawner({0}, {1}, {2}) generating object not template compatible", this.Location.X, this.Location.Y, this.Location.Z);
+                    Utility.Monitor.WriteLineFormat("{0}", ex);
                     LogHelper.LogException(ex);
                 }
             }

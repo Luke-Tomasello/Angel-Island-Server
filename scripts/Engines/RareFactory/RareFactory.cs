@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/RareFactory/RareFactory.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/27/2026, Adam (Spawner definitions)
  *      Preserve sheet music composer identity when copying portable loot.
  *  6/13/07, Adam
@@ -199,7 +201,7 @@ namespace Server.Engines
 
         public static void OnLoad()
         {
-            Console.WriteLine("RareFactory Loading...");
+            Utility.Monitor.WriteLine("RareFactory Loading...");
 
             // Read in our DODs and last saved instance counts
             short result = FactoryLoad();
@@ -217,7 +219,7 @@ namespace Server.Engines
                         break;
                 }
 
-                Console.WriteLine(emsg);
+                Utility.Monitor.WriteLine(emsg);
             }
             else
             {
@@ -229,11 +231,11 @@ namespace Server.Engines
         {
             if (!m_Available)
             {
-                Console.WriteLine("RareFactory unavailable for saving!");
+                Utility.Monitor.WriteLine("RareFactory unavailable for saving!");
                 return;
             }
 
-            Console.WriteLine("RareFactory Saving..");
+            Utility.Monitor.WriteLine("RareFactory Saving..");
 
             // Save the instance counts for each
             FactorySave();
@@ -258,7 +260,7 @@ namespace Server.Engines
 
             if (!File.Exists(filePath))
             {
-                Console.WriteLine("FactoryLoad() : RareFactory.dat does not exist, assuming new factory");
+                Utility.Monitor.WriteLine("FactoryLoad() : RareFactory.dat does not exist, assuming new factory");
                 return 1;                   // Assume new factory
             }
 
@@ -266,7 +268,7 @@ namespace Server.Engines
             {
                 if (!sr.CanRead)
                 {
-                    Console.WriteLine("FactoryLoad() : {0} is not readable but exists!!", filePath);
+                    Utility.Monitor.WriteLineFormat("FactoryLoad() : {0} is not readable but exists!!", filePath);
                     return 0;
                 }
 
@@ -281,7 +283,7 @@ namespace Server.Engines
                     short version = ((GenericReader)bfr).ReadShort();
 
                     int numtoload = ((GenericReader)bfr).ReadShort();
-                    Console.WriteLine("FactoryLoad() : Loading {0} Dynamic Object Definition{1}...", numtoload, (numtoload != 1 ? "s" : ""));
+                    Utility.Monitor.WriteLineFormat("FactoryLoad() : Loading {0} Dynamic Object Definition{1}...", numtoload, (numtoload != 1 ? "s" : ""));
 
                     // Instance the DODs with the bfr pointer (the object constructor handles in file input)
                     for (int i = 0; i < numtoload; i++)
@@ -289,7 +291,7 @@ namespace Server.Engines
 
                     numtoload = ((GenericReader)bfr).ReadShort();
 
-                    Console.WriteLine("FactoryLoad() : Loading {0} DOD Group{1}...", numtoload, (numtoload != 1 ? "s" : ""));
+                    Utility.Monitor.WriteLineFormat("FactoryLoad() : Loading {0} DOD Group{1}...", numtoload, (numtoload != 1 ? "s" : ""));
 
                     for (int i = 0; i < numtoload; i++)
                     {
@@ -302,7 +304,7 @@ namespace Server.Engines
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("FactoryLoad() : Caught exception trying to load DODs : {0}", e);
+                    Utility.Monitor.WriteLineFormat("FactoryLoad() : Caught exception trying to load DODs : {0}", e);
                     LogHelper.LogException(e);
                 }
 
@@ -310,7 +312,7 @@ namespace Server.Engines
 
             } // 'using' closes sr
 
-            Console.WriteLine("FactoryLoad() : Complete.");
+            Utility.Monitor.WriteLine("FactoryLoad() : Complete.");
 
             return 1;
         }
@@ -319,13 +321,13 @@ namespace Server.Engines
         {
             if (RareFactory.InUse)
             {
-                Console.WriteLine("FactorySave() : Rare Factory busy, cannot save");
+                Utility.Monitor.WriteLine("FactorySave() : Rare Factory busy, cannot save");
                 return 1;
             }
 
             // Save DOD information
 
-            Console.WriteLine("FactorySave() : Saving DOD instance definitions");
+            Utility.Monitor.WriteLine("FactorySave() : Saving DOD instance definitions");
 
             string saveDirectory = Path.Combine(Core.SavesDirectory, Core.Server);
 
@@ -350,11 +352,11 @@ namespace Server.Engines
                 ((DODInstance)m_DODInst[i]).Save(bfw);
             }
 
-            Console.WriteLine("FactorySave() : Saved {0} instance definitions", m_DODInst.Count);
+            Utility.Monitor.WriteLineFormat("FactorySave() : Saved {0} instance definitions", m_DODInst.Count);
 
 
             // Write out our group definitions
-            Console.WriteLine("FactorySave() : Saving DOD group definitions");
+            Utility.Monitor.WriteLine("FactorySave() : Saving DOD group definitions");
 
             // Number of groups
             ((GenericWriter)bfw).Write((short)m_DODGroup.Count);
@@ -367,7 +369,7 @@ namespace Server.Engines
                 }
             }
 
-            Console.WriteLine("FactorySave() : Saved {0} group definitions", m_DODGroup.Count);
+            Utility.Monitor.WriteLineFormat("FactorySave() : Saved {0} group definitions", m_DODGroup.Count);
 
             ((GenericWriter)bfw).Close();
 

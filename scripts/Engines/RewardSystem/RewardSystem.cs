@@ -22,6 +22,8 @@
 /* Scripts/Engines/Reward System/RewardSystem.cs
  * Created 5/23/04 by mith
  * ChangeLog
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 3/10/10, Adam
  *		Turned off Rewards system
  * 6/19/04, adam
@@ -65,7 +67,7 @@ namespace Server.Engines.RewardSystem
 
         private static void OnLoad()
         {
-            Console.WriteLine("Rewards Loading...");
+            Utility.Monitor.WriteLine("Rewards Loading...");
 
             try
             {
@@ -81,16 +83,16 @@ namespace Server.Engines.RewardSystem
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("Error Loading Rewards.");
-                Console.WriteLine("Exception Message :  {0}", ex.ToString());
-                Console.WriteLine("Rewards system has been disabled.");
+                Utility.Monitor.WriteLine("Error Loading Rewards.");
+                Utility.Monitor.WriteLineFormat("Exception Message :  {0}", ex.ToString());
+                Utility.Monitor.WriteLine("Rewards system has been disabled.");
                 Enabled = false;
             }
         }
 
         private static void OnSave(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Rewards Saving...");
+            Utility.Monitor.WriteLine("Rewards Saving...");
 
             try
             {
@@ -99,9 +101,9 @@ namespace Server.Engines.RewardSystem
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("Error Saving Rewards.");
-                Console.WriteLine("Exception Message :  {0}", ex.ToString());
-                Console.WriteLine("Rewards system has been disabled.");
+                Utility.Monitor.WriteLine("Error Saving Rewards.");
+                Utility.Monitor.WriteLineFormat("Exception Message :  {0}", ex.ToString());
+                Utility.Monitor.WriteLine("Rewards system has been disabled.");
                 Enabled = false;
             }
         }

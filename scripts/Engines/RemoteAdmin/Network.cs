@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/RemoteAdmin/Network.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  6/5/04, Pix
  *		Merged in 1.0RC0 code.
  */
@@ -129,7 +131,7 @@ namespace Server.Admin
             }
             else if (!IsAuth(state))
             {
-                Console.WriteLine("ADMIN: Unauthorized packet from {0}, disconnecting", state);
+                Utility.Monitor.WriteLineFormat("ADMIN: Unauthorized packet from {0}, disconnecting", state);
                 Disconnect(state);
             }
             else
@@ -159,30 +161,30 @@ namespace Server.Admin
             if (a == null)
             {
                 state.Send(new Login(LoginResponse.NoUser));
-                Console.WriteLine("ADMIN: Invalid username '{0}' from {1}", user, state);
+                Utility.Monitor.WriteLineFormat("ADMIN: Invalid username '{0}' from {1}", user, state);
                 DelayedDisconnect(state);
             }
             else if (!a.HasAccess(state))
             {
                 state.Send(new Login(LoginResponse.BadIP));
-                Console.WriteLine("ADMIN: Access to '{0}' from {1} denied.", user, state);
+                Utility.Monitor.WriteLineFormat("ADMIN: Access to '{0}' from {1} denied.", user, state);
                 DelayedDisconnect(state);
             }
             else if (!a.CheckPassword(pw))
             {
                 state.Send(new Login(LoginResponse.BadPass));
-                Console.WriteLine("ADMIN: Invalid password '{0}' for user '{1}' from {2}", pw, user, state);
+                Utility.Monitor.WriteLineFormat("ADMIN: Invalid password '{0}' for user '{1}' from {2}", pw, user, state);
                 DelayedDisconnect(state);
             }
             else if (a.AccessLevel != AccessLevel.Administrator || a.Banned)
             {
-                Console.WriteLine("ADMIN: Account '{0}' does not have admin access. Connection Denied.", user);
+                Utility.Monitor.WriteLineFormat("ADMIN: Account '{0}' does not have admin access. Connection Denied.", user);
                 state.Send(new Login(LoginResponse.NoAccess));
                 DelayedDisconnect(state);
             }
             else
             {
-                Console.WriteLine("ADMIN: Access granted to '{0}' from {1}", user, state);
+                Utility.Monitor.WriteLineFormat("ADMIN: Access granted to '{0}' from {1}", user, state);
                 state.Account = a;
                 a.LogAccess(state);
                 a.LastLogin = DateTime.UtcNow;
@@ -225,7 +227,7 @@ namespace Server.Admin
 
                 if (error != ZLibError.Okay)
                 {
-                    Console.WriteLine("WARNING: Unable to compress admin packet, zlib error: {0}", error);
+                    Utility.Monitor.WriteLineFormat("WARNING: Unable to compress admin packet, zlib error: {0}", error);
                     return p;
                 }
                 else

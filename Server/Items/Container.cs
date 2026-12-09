@@ -21,6 +21,8 @@
 
 /* Server/Items/Container.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/21/2026, Adam (StoreBought provenance)
  *      OnDragDrop: a dropped item placed beside a stack it may not join only because of starter binding or merchant
  *      provenance tells the player why (Item.NotifyStackBlocked). StackItem: the merged stack keeps the StoreBought mark.
@@ -2154,7 +2156,7 @@ namespace Server.Items
 
                                     if (m_Table.ContainsKey(id))
                                     {
-                                        Console.WriteLine(@"Warning: double ItemID entry in Data\containers.cfg");
+                                        Utility.Monitor.WriteLine(@"Warning: double ItemID entry in Data\containers.cfg");
                                     }
                                     else
                                     {

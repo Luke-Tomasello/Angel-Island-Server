@@ -22,6 +22,8 @@
 /*
  * /Scripts/Items/Weapons/Ranged/BaseRanged.cs
  * CHANGE LOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  6/13/23, Yoar
  *      Magic accurate bows now give a archery skill bonus instead of a tactics skill bonus
  *      https://web.archive.org/web/20010801154352fw_/http://uo.stratics.com/content/arms-armor/magicarmsarmor.shtml
@@ -300,10 +302,10 @@ namespace Server.Items
                 if (from is PlayerMobile)
                 {
                     PlayerMobile pm = (PlayerMobile)from;
-                    Console.WriteLine("Exception" + ex + from.Name);
+                    Utility.Monitor.WriteLine("Exception" + ex + from.Name);
                 }
                 else
-                    Console.WriteLine("Exception" + ex);
+                    Utility.Monitor.WriteLine("Exception" + ex);
             }
 
             return base.OnEquip(from);

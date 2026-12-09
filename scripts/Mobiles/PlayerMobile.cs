@@ -21,6 +21,10 @@
 
 /* Scripts/Mobiles/PlayerMobile.cs
  * ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ *  12/9/2026, Adam (Admin event subscriptions)
+ *      Move staff alert preferences to the connection and reserve the former save bit.
  *  12/4/2026, Adam (JumpList)
  *      Reset the cursor when a list is replaced and persist valid entries, including facet-aware locations.
  *  11/17/2026, Adam (title change)
@@ -695,7 +699,7 @@ namespace Server.Mobiles
         OneYearVeteranReward = 1u << 30,        // player has already received the One Year Veteran Reward
         SuppressNextWelcomeMessage = 1u << 31,  // A player clone returning from test center doesn't get the welcome message
         PlayerDisconnectedWithPets = 1ul << 32, // a player disconnected and his pets were stashed on the internal map (was 1u << 32 = bit 0, Glassblowing)
-        ServerAlerts = 1ul << 33,               // Adam - staff who hear the Herald's alerts (exceptions); UOAdmin sets it at login
+        ServerAlerts = 1ul << 33,               // Reserved save bit from the former ServerAlerts property.
     }
 
     public enum NpcGuild
@@ -835,16 +839,6 @@ namespace Server.Mobiles
         //  the death announcement. Not saved: it's only for the moment of death.
         public Mobile? DeathKiller { get; private set; }
         #endregion Death Killer
-        #region Server Alerts
-        // staff who asked to hear server alerts (exceptions...) as System Messages: UOAdmin sets it at login
-        // ([self set serveralerts true). Kept in the player bool table, so it's saved with the character.
-        [CommandProperty(AccessLevel.GameMaster)]
-        public bool ServerAlerts
-        {
-            get { return GetPlayerBool(PlayerBoolTable.ServerAlerts); }
-            set { SetPlayerBool(PlayerBoolTable.ServerAlerts, value); }
-        }
-        #endregion Server Alerts
         #region Ghost Blindness
         private DateTime m_SightExpire = DateTime.MaxValue;
         private bool m_Blind = false;
@@ -1953,7 +1947,7 @@ namespace Server.Mobiles
             }
             catch (Exception e)
             {
-                Console.WriteLine("Logging exception");
+                Utility.Monitor.WriteLine("Logging exception");
                 LogHelper.LogException(e);
             }
 
@@ -2653,8 +2647,8 @@ namespace Server.Mobiles
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
             #endregion
@@ -2688,14 +2682,14 @@ namespace Server.Mobiles
                             }
                         }
                         else
-                            System.Console.WriteLine("Player logged in with -null- backpack. Serial: " + pm.Serial.ToString());
+                            Utility.Monitor.WriteLine("Player logged in with -null- backpack. Serial: " + pm.Serial.ToString());
                     }
                 }
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
             #endregion
@@ -2719,8 +2713,8 @@ namespace Server.Mobiles
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
             #endregion
@@ -2774,8 +2768,8 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Caught non-fatal exception in PlayerMobile.OnLogin: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
             #endregion Recalculate follower control slots
 
@@ -3173,7 +3167,7 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLineValue(e);
             }
             finally
             {
@@ -5310,9 +5304,9 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Problem with PM.OnBeneficialAction - Tell PIXIE:");
-                Console.WriteLine(e.Message);
-                Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Problem with PM.OnBeneficialAction - Tell PIXIE:");
+                Utility.Monitor.WriteLine(e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             //Deal with faction-healers
@@ -5968,9 +5962,9 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Error in DoGlobalDecayKills");
-                System.Console.WriteLine(e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Error in DoGlobalDecayKills");
+                Utility.Monitor.WriteLine(e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             return count;
         }
@@ -8160,7 +8154,7 @@ namespace Server.Mobiles
         private static Memory TrapMemory = new Memory();
         private static bool CheckTrap(TimeSpan ts, PlayerMobile pm)
         {
-            Console.WriteLine("checking");
+            Utility.Monitor.WriteLine("checking");
             if (ts > FastwalkThreshold * CoreAI.FastwalkTrapFactor)
             {
                 // if the player exceeds N throttles in Y time, trigger trap

@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -74,7 +79,7 @@ namespace Server.Commands
                 NetState.ProcessDisposedQueue();
                 World.Save();
 
-                Console.WriteLine("{0} players have been converted to PlayerMobile.  Please restart the server.", count);
+                Utility.Monitor.WriteLineFormat("{0} players have been converted to PlayerMobile.  Please restart the server.", count);
                 while (true)
                     Console.ReadLine();
             }

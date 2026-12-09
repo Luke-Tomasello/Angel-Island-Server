@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Vendors/BaseVendor.cs 
  * Changelog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/10/2026, Adam (vendors who fight)
  *      FightsBack: whether an attacked vendor fights (VendorAI goes to combat) or flees; the default is the rule as it
  *      was (not under Angel Island or Mortalis-style rules). OnFightBegins / OnFightEnds: called as the vendor switches
@@ -880,9 +882,9 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Error with Restock.GetBuyInfo()");
-                System.Console.WriteLine(exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Error with Restock.GetBuyInfo()");
+                Utility.Monitor.WriteLine(exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 
@@ -934,9 +936,9 @@ namespace Server.Mobiles
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Error with GetBuyInfo() :: Please send output to Taran:");
-                    System.Console.WriteLine(exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("Error with GetBuyInfo() :: Please send output to Taran:");
+                    Utility.Monitor.WriteLine(exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                     // if buyInfo is null, we can't continue
                     throw new ApplicationException("Error with GetBuyInfo()");
                 }
@@ -998,7 +1000,7 @@ namespace Server.Mobiles
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine(ex.Message);
+                    Utility.Monitor.WriteLine(ex.Message);
                 }
                 List<Item> playerItems = cont.Items;
 
@@ -1257,9 +1259,9 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Error with LookupDisplayObject.GetBuyInfo()");
-                System.Console.WriteLine(exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Error with LookupDisplayObject.GetBuyInfo()");
+                Utility.Monitor.WriteLine(exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
 
             return null;
@@ -2820,7 +2822,7 @@ namespace Server.Mobiles
         public static void Load()
         {
             PricingVersion++;
-            Console.Write("Standard Pricing Database Loading...");
+            Utility.Monitor.Write("Standard Pricing Database Loading...");
             try
             {
                 string pathName = Path.Combine(Core.DataDirectory, "vendor pricing.txt");
@@ -2871,7 +2873,7 @@ namespace Server.Mobiles
                     }
                 }
 
-                Console.WriteLine(" {0} rules loaded.", StandardPricingDictionary.Count);
+                Utility.Monitor.WriteLineFormat(" {0} rules loaded.", StandardPricingDictionary.Count);
 
             }
             catch

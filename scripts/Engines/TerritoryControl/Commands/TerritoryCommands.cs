@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\TerritoryControl\Commands\TerritoryCommands.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   11/4/2026, Adam:
  *      - [DistrictInfo: an unconquered district's MiniBosses line notes the conquest bonus Warlord (+1, not counted in
  *        MiniBossesSpawned; see TerritoryDistrict).
@@ -87,7 +89,7 @@ namespace Server.Engines.TerritoryControl
 
             if (TerritoryConfig.Enabled)
             {
-                Console.WriteLine("[TerritoryControl] System is ENABLED and will auto-load on world load.");
+                Utility.Monitor.WriteLine("[TerritoryControl] System is ENABLED and will auto-load on world load.");
             }
         }
 
@@ -212,7 +214,7 @@ namespace Server.Engines.TerritoryControl
                 }
             }
 
-            Console.WriteLine($"[TerritoryControl] Added district '{district.Name}' with {district.Zones.Count} zones and {websSpawned} webs.");
+            Utility.Monitor.WriteLine($"[TerritoryControl] Added district '{district.Name}' with {district.Zones.Count} zones and {websSpawned} webs.");
 
             return true;
         }
@@ -297,7 +299,7 @@ namespace Server.Engines.TerritoryControl
                 return;
             }
 
-            Console.WriteLine($"[Territory Setup] Preflight passed. {conquerableRegions.Count} conquerable regions found.");
+            Utility.Monitor.WriteLine($"[Territory Setup] Preflight passed. {conquerableRegions.Count} conquerable regions found.");
 
             TerritoryZone.ResetZoneSerial(); // start counting zones at 1
             OrcSpawnGenerator.ResetClanSerial();
@@ -373,13 +375,13 @@ namespace Server.Engines.TerritoryControl
         private static void SendMessage(Mobile? m, string message)
         {
             m?.SendMessage(message);
-            Console.WriteLine(message);
+            Utility.Monitor.WriteLine(message);
         }
 
         private static void SendMessage(Mobile? m, int hue, string message)
         {
             m?.SendMessage(hue, message);
-            Console.WriteLine(message);
+            Utility.Monitor.WriteLine(message);
         }
 
         [Usage("ListDistricts")]

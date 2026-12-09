@@ -21,6 +21,8 @@
 
 /* Scripts\Misc\DataPath.cs
  * CHANGELOG:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	8/21/22, Adam
  *	Check both 
  *	    SOFTWARE\Angel Island
@@ -75,8 +77,8 @@ namespace Server.Misc
 
             if (Core.DataDirectories.Count == 0)
             {
-                Console.WriteLine("Enter the Ultima Online directory:");
-                Console.Write("> ");
+                Utility.Monitor.WriteLine("Enter the Ultima Online directory:");
+                Utility.Monitor.Write("> ");
 
                 Core.DataDirectories.Add(Console.ReadLine());
             }

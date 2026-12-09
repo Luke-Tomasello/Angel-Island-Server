@@ -21,6 +21,8 @@
 
 /* Scripts\Items\Maps\TreasureMap.Locations.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/23/2026, Adam (placement results)
  *      Distinguish a rejected spawn-position search from a point found at the anchor.
  *  10/21/2026, Adam
@@ -166,7 +168,7 @@ namespace Server.Commands
 
                     tc.End();
                     string s = string.Format("Done. {0} locations loaded in: {1}", lcount, tc.TimeTaken);
-                    Console.WriteLine(s);
+                    Utility.Monitor.WriteLine(s);
                     from.SendMessage(s);
                 }
                 catch (Exception ex)

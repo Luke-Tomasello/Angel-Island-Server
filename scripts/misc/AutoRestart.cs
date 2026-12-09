@@ -29,6 +29,8 @@
 
 /* Scripts/Misc/AutoRestart.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/22/26, Adam (one source of truth for saves)
  *      The last save before Server Wars asks AutoSave.SavesEnabled, like every other automatic save, and the restart no
  *      longer turns saves off: Restarting already holds the automatic save (CronTasks), and the scripts that asked
@@ -292,9 +294,9 @@ namespace Server.Misc
                 LogHelper.LogException(exc);
                 m_enabled = false;
                 e.Mobile.SendMessage("There was a problem with the [restart command!!  See console log");
-                System.Console.WriteLine("Error with [RESTART!");
-                System.Console.WriteLine(exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Error with [RESTART!");
+                Utility.Monitor.WriteLine(exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 
@@ -343,9 +345,9 @@ namespace Server.Misc
 
             // if World.SaveOption.NoSaves is on, don't call AutoSave.Save() as it will still move the directories around
             if (World.SaveType == World.SaveOption.NoSaves)
-                Console.WriteLine("Note: AutoSave.Save() skipped because: World.SaveOption.NoSaves");
+                Utility.Monitor.WriteLine("Note: AutoSave.Save() skipped because: World.SaveOption.NoSaves");
             else if (!AutoSave.SavesEnabled)
-                Console.WriteLine("Note: AutoSave.Save() skipped because: saves are disabled");
+                Utility.Monitor.WriteLine("Note: AutoSave.Save() skipped because: saves are disabled");
             else
                 AutoSave.Save();            // last save before "Server Wars"
             m_Restarting = true;            // okay, all set (holds the automatic save: CronTasks)

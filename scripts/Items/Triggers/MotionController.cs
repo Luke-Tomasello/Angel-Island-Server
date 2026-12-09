@@ -21,6 +21,8 @@
 
 /* Items/Triggers/MotionController.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/25/2026, Adam (FreezeDry packages)
  *     - Resolve serialized entity references through the active reader.
  *  5/25/2024, Adam
@@ -490,7 +492,7 @@ namespace Server.Items.Triggers
             }
             catch (Exception e)
             {
-                Console.WriteLine(e.ToString());
+                Utility.Monitor.WriteLine(e.ToString());
             }
         }
 
@@ -539,7 +541,7 @@ namespace Server.Items.Triggers
             }
             catch (Exception e)
             {
-                Console.WriteLine(e.ToString());
+                Utility.Monitor.WriteLine(e.ToString());
             }
         }
 
@@ -583,7 +585,7 @@ namespace Server.Items.Triggers
             }
             catch (Exception e)
             {
-                Console.WriteLine(e.ToString());
+                Utility.Monitor.WriteLine(e.ToString());
             }
         }
 

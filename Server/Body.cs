@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -164,7 +169,7 @@ namespace Server
             }
             else
             {
-                Console.WriteLine("Warning: {0} does not exist", Path.Combine(Core.DataDirectory, "Binary", "BodyTypes.bin"));
+                Utility.Monitor.WriteLineFormat("Warning: {0} does not exist", Path.Combine(Core.DataDirectory, "Binary", "BodyTypes.bin"));
 
                 m_Types = new BodyType[0];
             }

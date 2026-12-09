@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/Jail.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/18/26, Adam (confinement Stage 5)
  *      First confinement wins: an automated (System profile) jailing of someone already confined (in a jail, or in a
  *      prison as an inmate: ConfinementBookkeeping.IsConfined) changes nothing and moves no one; the offense is recorded
@@ -458,7 +460,7 @@ namespace Server.Commands
 
         private static void ReportJailing(Mobile? m, string text)
         {
-            Console.WriteLine("Jail: {0}: {1}", m, text);
+            Utility.Monitor.WriteLineFormat("Jail: {0}: {1}", m, text);
             try
             {
                 LogHelper logger = new LogHelper("jail.log", overwrite: false, sline: true);

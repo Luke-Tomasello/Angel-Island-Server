@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Townfolk/TownCrier.cs
  * ChangeLog
+ * 12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 10/28/2023, Adam (CanBeDamaged/IsInvulnerable)
  *  We are moving towards an Invulnerable TownCrier for Siege since players have found they can sneak them out of town to
  *  train their pets. Currently on Siege, BaseVendors are vulnerable with the exception of Animal Trainers and now Town Criers
@@ -112,7 +114,7 @@ namespace Server.Mobiles
         // plasma : save town crier global list
         public static void OnSave(WorldSaveEventArgs e)
         {
-            System.Console.WriteLine("Town Crier Global Saving...");
+            Utility.Monitor.WriteLine("Town Crier Global Saving...");
 
             if (Instance.Entries == null)
                 return;
@@ -151,15 +153,15 @@ namespace Server.Mobiles
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                System.Console.WriteLine("Error in GlobalTownCrierEntryList.OnSave(): " + ex.Message);
-                System.Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Error in GlobalTownCrierEntryList.OnSave(): " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
         }
 
         // plasma : Load global town crier entry list
         public static void OnLoad()
         {
-            System.Console.WriteLine("TCGL Loading...");
+            Utility.Monitor.WriteLine("TCGL Loading...");
 
             string filePath = Path.Combine(
                 Core.SavesDirectory,
@@ -195,15 +197,15 @@ namespace Server.Mobiles
                     }
                     catch
                     {
-                        Console.WriteLine("Warning: A TCGL entry load failed");
+                        Utility.Monitor.WriteLine("Warning: A TCGL entry load failed");
                     }
                 }
             }
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception caught loading TCGL.xml");
-                Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception caught loading TCGL.xml");
+                Utility.Monitor.WriteLine(e.StackTrace);
 
             }
         }
@@ -380,7 +382,7 @@ namespace Server.Mobiles
             }
             catch
             {
-                Console.WriteLine("Error saving a town crier global entry!");
+                Utility.Monitor.WriteLine("Error saving a town crier global entry!");
             }
         }
 
@@ -402,7 +404,7 @@ namespace Server.Mobiles
             }
             catch
             {
-                Console.WriteLine("Warning!  A Town Crier global entry failed to load");
+                Utility.Monitor.WriteLine("Warning!  A Town Crier global entry failed to load");
             }
         }
     }
@@ -1041,7 +1043,7 @@ namespace Server.Mobiles
                     }
                 default:
                     {
-                        Console.WriteLine("Error while deserializing Town Crier: Invalid save version.");
+                        Utility.Monitor.WriteLine("Error while deserializing Town Crier: Invalid save version.");
                         break;
                     }
             }

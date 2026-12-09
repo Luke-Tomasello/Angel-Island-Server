@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\TerritoryControl\TerritoryConfig.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   5/22/2026, Adam:
  *      - Initial checkin
  *      - See TerritorySystem for an architectural overview
@@ -117,7 +119,7 @@ namespace Server.Engines.TerritoryControl
 
         public static void Save()
         {
-            Console.WriteLine("[TerritoryConfig] Saving...");
+            Utility.Monitor.WriteLine("[TerritoryConfig] Saving...");
             Utility.EnsurePath(FilePath);
 
             BinaryFileWriter? writer = null;
@@ -141,7 +143,7 @@ namespace Server.Engines.TerritoryControl
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[TerritoryConfig] Error saving TerritoryConfig.bin");
+                Utility.Monitor.WriteLine("[TerritoryConfig] Error saving TerritoryConfig.bin");
                 LogHelper.LogException(ex);
             }
             finally
@@ -156,12 +158,12 @@ namespace Server.Engines.TerritoryControl
 
             if (!File.Exists(FilePath))
             {
-                Console.WriteLine("[TerritoryConfig] No save file found. Using defaults.");
+                Utility.Monitor.WriteLine("[TerritoryConfig] No save file found. Using defaults.");
                 _isLoaded = true;                 // Defaults are valid
                 return;
             }
 
-            Console.WriteLine("[TerritoryConfig] Loading...");
+            Utility.Monitor.WriteLine("[TerritoryConfig] Loading...");
 
             BinaryFileReader? reader = null;
             try
@@ -190,7 +192,7 @@ namespace Server.Engines.TerritoryControl
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[TerritoryConfig] Error loading TerritoryConfig.bin");
+                Utility.Monitor.WriteLine("[TerritoryConfig] Error loading TerritoryConfig.bin");
                 LogHelper.LogException(ex);
             }
             finally
@@ -201,7 +203,7 @@ namespace Server.Engines.TerritoryControl
 
         public static void Initialize()
         {
-            Console.WriteLine($"[TerritoryConfig] Enabled = {Enabled}, Intensity = {InvasionIntensity:F2}x");
+            Utility.Monitor.WriteLine($"[TerritoryConfig] Enabled = {Enabled}, Intensity = {InvasionIntensity:F2}x");
         }
     }
 }

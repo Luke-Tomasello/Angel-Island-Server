@@ -21,6 +21,8 @@
 
 /* scripts\Engines\CoreManagement\GameSystemsConsole.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  1/10/23, Yoar
  *      Initial commit.
  */
@@ -315,7 +317,7 @@ namespace Server.Engines.Consoles
                         {
                             if (sp == null) continue;
                             if (sp.Serial == 0x400025e9)
-                                Console.WriteLine();
+                                Utility.Monitor.WriteLine();
                             if (sp.ObjectNames == null) continue;
                             foreach (string name in sp.ObjectNames)
                             {

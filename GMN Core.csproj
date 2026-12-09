@@ -1,10 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+	<!-- ChangeLog
+	     12/9/26, Adam (Project cleanup)
+	         Remove the retired project's exclusions and exclude generated files by type and folder.
+	-->
+
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
 		<TargetFramework>net8.0</TargetFramework>
 		<RootNamespace>GMN_Core</RootNamespace>
 		<BaseOutputPath></BaseOutputPath>
+		<!-- Keep output from nested projects out of the default item globs. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);**\bin\**;**\obj\**</DefaultItemExcludes>
 		<PlatformTarget>AnyCPU</PlatformTarget>
 		<Nullable>annotations</Nullable>
 		<Configurations>Debug;Release;Nullable</Configurations>
@@ -75,7 +82,6 @@
 <ItemGroup>
   	<Compile Remove="AIPlayerHistory\**" />
   	<Compile Remove="Backups\**" />
-  	<Compile Remove="BuildInfo\**" />
   	<Compile Remove="data\**" />
   	<Compile Remove="Development\**" />
   	<Compile Remove="data\FreezeDry\**" />
@@ -104,8 +110,6 @@
 	<Compile Remove="PotionCapacityAudit\**" />
 	<EmbeddedResource Remove="AIPlayerHistory\**" />
 	<EmbeddedResource Remove="Backups\**" />
-
-	<EmbeddedResource Remove="BuildInfo\**" />
 
 	<EmbeddedResource Remove="data\**" />
 	<EmbeddedResource Remove="Development\**" />
@@ -142,8 +146,6 @@
 	<None Remove="AIPlayerHistory\**" />
 	<None Remove="Backups\**" />
 
-  	<None Remove="BuildInfo\**" />
-
   	<None Remove="data\**" />
   	<None Remove="Development\**" />
 
@@ -179,57 +181,17 @@
 </ItemGroup>
 
 	<ItemGroup>
-	  <None Remove="BuildInfo.deps.json" />
-	  <None Remove="BuildInfo.dll" />
-	  <None Remove="BuildInfo.exe" />
-	  <None Remove="BuildInfo.pdb" />
-	  <None Remove="BuildInfo.runtimeconfig.json" />
+	  <None Remove="*.deps.json;*.dll;*.exe;*.pdb;*.runtimeconfig.json" />
 	  <None Remove="delta-recursion.log" />
-	  <None Remove="GMN Core.deps.json" />
-	  <None Remove="GMN Core.dll" />
 	  <None Remove="GMN Core.dll.config" />
-	  <None Remove="GMN Core.exe" />
-	  <None Remove="GMN Core.pdb" />
-	  <None Remove="GMN Core.runtimeconfig.json" />
 	  <None Remove="grep.exe.stackdump" />
 	  <None Remove="Logs 6-30-2026.zip" />
-	  <None Remove="MaxMind.Db.dll" />
-	  <None Remove="MaxMind.GeoIP2.dll" />
-	  <None Remove="Microsoft.Extensions.DependencyInjection.Abstractions.dll" />
-	  <None Remove="Microsoft.Extensions.Options.dll" />
-	  <None Remove="Microsoft.Extensions.Primitives.dll" />
 	  <None Remove="network-errors.log" />
 	  <None Remove="net_opt.log" />
-	  <None Remove="Newtonsoft.Json.dll" />
-	  <None Remove="Nito.AsyncEx.Context.dll" />
-	  <None Remove="Nito.AsyncEx.Coordination.dll" />
-	  <None Remove="Nito.AsyncEx.Interop.WaitHandles.dll" />
-	  <None Remove="Nito.AsyncEx.Oop.dll" />
-	  <None Remove="Nito.AsyncEx.Tasks.dll" />
-	  <None Remove="Nito.Cancellation.dll" />
-	  <None Remove="Nito.Collections.Deque.dll" />
-	  <None Remove="Nito.Disposables.dll" />
 	  <None Remove="Packets.log" />
-	  <None Remove="Patches001_100.deps.json" />
-	  <None Remove="Patches001_100.dll" />
-	  <None Remove="Patches001_100.pdb" />
-	  <None Remove="Patches101_200.deps.json" />
-	  <None Remove="Patches101_200.dll" />
-	  <None Remove="Patches101_200.pdb" />
-	  <None Remove="Patches201_300.deps.json" />
-	  <None Remove="Patches201_300.dll" />
-	  <None Remove="Patches201_300.pdb" />
-	  <None Remove="Pluralize.NET.dll" />
 	  <None Remove="Ports.json" />
-	  <None Remove="System.Data.SQLite.dll" />
-	  <None Remove="TextCopy.dll" />
-	  <None Remove="zlib32.dll" />
-	  <None Remove="zlib64.dll" />
 	  <None Remove="zlr-logo.png" />
 	  <None Remove="ZLR.VM.0.9.0-pre-03.nupkg" />
-	  <None Remove="ZLR.VM.deps.json" />
-	  <None Remove="ZLR.VM.dll" />
-	  <None Remove="ZLR.VM.pdb" />
 	  <None Remove="ZLR.VM.xml" />
 	  <None Remove="_Launch Test Center.lnk" />
 	</ItemGroup>

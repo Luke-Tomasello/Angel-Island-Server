@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 using System;
 using System.Xml;
 
@@ -39,7 +44,7 @@ namespace Server.Accounting
 
                     Server.Engines.Seasons.SeasonalEarningBaselineState.Reset(AccountGUID);
 
-                    Console.WriteLine($"SeasonalAccount for GUID {AccountGUID} has been season-reset.");
+                    Utility.Monitor.WriteLine($"SeasonalAccount for GUID {AccountGUID} has been season-reset.");
                 }
             }
         }
@@ -60,7 +65,7 @@ namespace Server.Accounting
 
                     Server.Engines.Seasons.SeasonalEarningBaselineState.Reset(AccountGUID);
 
-                    Console.WriteLine($"SeasonalAccount for GUID {AccountGUID} has been fully reset.");
+                    Utility.Monitor.WriteLine($"SeasonalAccount for GUID {AccountGUID} has been fully reset.");
                 }
             }
         }

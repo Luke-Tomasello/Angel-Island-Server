@@ -21,6 +21,10 @@
 
 /* Scripts/Commands/Add.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ *  12/8/2026, Adam (Admin events)
+ *      Report items placed by the staff Add commands to the console monitor.
  *  12/1/2026, Adam (Event building)
  *      - Share item construction with EditEvent and remind staff about tracked event placement.
  *  11/30/2026, Adam (Staff item remapping)
@@ -385,11 +389,12 @@ namespace Server.Commands
                         object built = Build(from, ctor, values, props, realProps, ref sendError);
                         BuiltList.Add(built);
 
-                        if (built is Item)
+                        if (built is Item item)
                         {
                             Container? pack = (Container?)packs[i];
 
-                            pack.DropItem((Item)built);
+                            pack.DropItem(item);
+                            ReportAddedItem(from, item);
                         }
                         else if (built is Mobile)
                         {
@@ -411,7 +416,10 @@ namespace Server.Commands
                             if (built is Item item)
                             {
                                 if (placeItem == null)
+                                {
                                     item.MoveToWorld(new Point3D(x, y, start.Z), map);
+                                    ReportAddedItem(from, item);
+                                }
                                 else
                                     placeItem(item);
                                 AddItemEventArgs e = new AddItemEventArgs(built as Item, from);
@@ -437,7 +445,7 @@ namespace Server.Commands
             catch (Exception ex) when (placeItem == null)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine(ex);
+                Utility.Monitor.WriteLineValue(ex);
                 return 0;
             }
             finally
@@ -459,6 +467,13 @@ namespace Server.Commands
                     }
                 }
             }
+        }
+
+        private static void ReportAddedItem(Mobile from, Item item)
+        {
+            if (from.AccessLevel >= AccessLevel.GameMaster && !item.Deleted)
+                Utility.Monitor.WriteLine($"{from.AccessLevel} {CommandLogging.Format(from)} added {CommandLogging.Format(item)} at {item.GetWorldLocation()} on {item.Map}.",
+                    adminEvent: AdminEvent.Commands);
         }
 
         public static void SendUsage(Type type, Mobile from)

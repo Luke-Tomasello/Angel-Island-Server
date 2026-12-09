@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Alignment\AlignmentConfig.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  4/14/23, Yoar
  *      Initial version.
  */
@@ -56,7 +58,7 @@ namespace Server.Engines.Alignment
         {
             try
             {
-                Console.WriteLine("AlignmentConfig Saving...");
+                Utility.Monitor.WriteLine("AlignmentConfig Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -109,7 +111,7 @@ namespace Server.Engines.Alignment
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("AlignmentConfig Loading...");
+                Utility.Monitor.WriteLine("AlignmentConfig Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

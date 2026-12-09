@@ -21,6 +21,8 @@
 
 /* Server\Network\Listener.cs
  * CHANGELOG:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	7/3/22, Yoar
  *		Merge with RunUO 2.3. For some reason, the 4-parameter overload of 'Socket.BeginAccept'
  *		threw an error since the move to .net6. Using the 2-parameter overload seems the work.
@@ -118,16 +120,16 @@ namespace Server.Network
 
                     if (se.ErrorCode == 10048)
                     { // WSAEADDRINUSE
-                        Console.WriteLine("Listener Failed: {0}:{1} (In Use)", ipep.Address, ipep.Port);
+                        Utility.Monitor.WriteLineFormat("Listener Failed: {0}:{1} (In Use)", ipep.Address, ipep.Port);
                     }
                     else if (se.ErrorCode == 10049)
                     { // WSAEADDRNOTAVAIL
-                        Console.WriteLine("Listener Failed: {0}:{1} (Unavailable)", ipep.Address, ipep.Port);
+                        Utility.Monitor.WriteLineFormat("Listener Failed: {0}:{1} (Unavailable)", ipep.Address, ipep.Port);
                     }
                     else
                     {
-                        Console.WriteLine("Listener Exception:");
-                        Console.WriteLine(e);
+                        Utility.Monitor.WriteLine("Listener Exception:");
+                        Utility.Monitor.WriteLineValue(e);
                     }
                 }
 
@@ -151,7 +153,7 @@ namespace Server.Network
                     foreach (IPAddressInformation unicast in properties.UnicastAddresses)
                     {
                         if (ipep.AddressFamily == unicast.Address.AddressFamily)
-                            Console.WriteLine("Listening: {0}:{1}", unicast.Address, ipep.Port);
+                            Utility.Monitor.WriteLineFormat("Listening: {0}:{1}", unicast.Address, ipep.Port);
                     }
                 }
                 /*
@@ -167,7 +169,7 @@ namespace Server.Network
             }
             else
             {
-                Console.WriteLine("Listening: {0}:{1}", ipep.Address, ipep.Port);
+                Utility.Monitor.WriteLineFormat("Listening: {0}:{1}", ipep.Address, ipep.Port);
             }
         }
 

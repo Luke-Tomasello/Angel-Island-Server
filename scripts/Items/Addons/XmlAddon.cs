@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/XmlAddon.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/28/2026, Adam
  *      Let derived XML addons construct a copy before rebuilding their placed components.
  *  11/25/2026, Adam (F2T)
@@ -392,7 +394,7 @@ namespace Server.Items
             }
             catch (Exception e)
             {
-                Console.WriteLine("XmlAddon Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("XmlAddon Error: {0}", e);
             }
             finally
             {
@@ -423,7 +425,7 @@ namespace Server.Items
             }
             catch (Exception e)
             {
-                Console.WriteLine("XmlAddon Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("XmlAddon Error: {0}", e);
             }
             finally
             {

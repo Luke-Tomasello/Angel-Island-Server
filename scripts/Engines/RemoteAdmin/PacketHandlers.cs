@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/RemoteAdmin/PacketHandler.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/21/26, Adam (shared bans)
  *      UpdateAccount sets Banned only when it changes: clearing it lifts every shard's bans (Engines/Restrictions), and an
  *      account update repeating "not banned here" lifted a ban another shard held.
@@ -63,7 +65,7 @@ namespace Server.Admin
         {
             if (m_Handlers[command] == null)
             {
-                Console.WriteLine("ADMIN: Invalid packet 0x{0:X2} from {1}, disconnecting", command, state);
+                Utility.Monitor.WriteLineFormat("ADMIN: Invalid packet 0x{0:X2} from {1}, disconnecting", command, state);
                 return false;
             }
             else

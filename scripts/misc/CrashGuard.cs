@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/CrashGuard.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/16/26, Adam (-uomc)
  *      A crash report from the Music Conservatory says so in its subject.
  *  3/10/07, Adam
@@ -95,7 +97,7 @@ namespace Server.Misc
 
         private static void SendEmail(string filePath)
         {
-            Console.Write("Crash: Sending email...");
+            Utility.Monitor.Write("Crash: Sending email...");
 
             try
             {
@@ -115,11 +117,11 @@ namespace Server.Misc
                 message.Attachments.Add(SmtpDirect.MailAttachment(filePath));
 
                 bool result = new SmtpDirect().SendEmail(message);
-                Console.WriteLine("done: {0}", result.ToString());
+                Utility.Monitor.WriteLineFormat("done: {0}", result.ToString());
             }
             catch
             {
-                Console.WriteLine("failed");
+                Utility.Monitor.WriteLine("failed");
             }
         }
 
@@ -144,7 +146,7 @@ namespace Server.Misc
         }
         private static void Restart(CrashedEventArgs e)
         {
-            Console.Write("Crash: Restarting...");
+            Utility.Monitor.Write("Crash: Restarting...");
 
             try
             {
@@ -174,7 +176,7 @@ namespace Server.Misc
 
                 Process.Start(psi);
 
-                Console.WriteLine("done");
+                Utility.Monitor.WriteLine("done");
 
                 // Mirror RunUO intent: close crash UI automatically only when running as a service.
                 if (Core.Service)
@@ -186,7 +188,7 @@ namespace Server.Misc
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("failed");
+                Utility.Monitor.WriteLine("failed");
             }
         }
         private static void CreateDirectory(string path)
@@ -215,7 +217,7 @@ namespace Server.Misc
 
         private static void Backup()
         {
-            Console.Write("Crash: Backing up...");
+            Utility.Monitor.Write("Crash: Backing up...");
 
             try
             {
@@ -250,17 +252,17 @@ namespace Server.Misc
                 CopyFile(rootOrigin, rootBackup, "Regions/Regions.bin");
                 CopyFile(rootOrigin, rootBackup, "Regions/Regions.idx");
 
-                Console.WriteLine("done");
+                Utility.Monitor.WriteLine("done");
             }
             catch
             {
-                Console.WriteLine("failed");
+                Utility.Monitor.WriteLine("failed");
             }
         }
 
         private static void GenerateCrashReport(CrashedEventArgs e)
         {
-            Console.Write("Crash: Generating report...");
+            Utility.Monitor.Write("Crash: Generating report...");
 
             try
             {
@@ -324,7 +326,7 @@ namespace Server.Misc
                     op.WriteLine(e.Exception);
                 }
 
-                Console.WriteLine("done");
+                Utility.Monitor.WriteLine("done");
 
                 // don't send email from some random developer's computer
                 if (Emails != null && Utility.IsHostPrivate(Utility.GetHost()) == false)
@@ -332,7 +334,7 @@ namespace Server.Misc
             }
             catch
             {
-                Console.WriteLine("failed");
+                Utility.Monitor.WriteLine("failed");
             }
         }
 

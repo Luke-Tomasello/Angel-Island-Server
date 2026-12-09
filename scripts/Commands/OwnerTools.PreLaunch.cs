@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /* Changelog
  *  11/27/2026, Adam (Spawner definitions)
  *      Protect retained legacy storage during the pre-launch container wipe.
@@ -41,7 +46,7 @@ namespace Server.Commands
             try
             {
                 string msg = "Beginning pre-launch wipe...";
-                Console.WriteLine(msg);
+                Utility.Monitor.WriteLine(msg);
                 e.Mobile?.SendMessage(msg);
 
                 // Pre-launch wipe (Beta → Live transition only)
@@ -59,7 +64,7 @@ namespace Server.Commands
 
                 msg = $"[PreLaunch] Cleared {accountsCleared} seasonal accounts and {baselinesCleared} baseline entries.";
 
-                Console.WriteLine(msg);
+                Utility.Monitor.WriteLine(msg);
                 e.Mobile?.SendMessage(msg);
 
                 // alright wipe the world!
@@ -101,23 +106,23 @@ namespace Server.Commands
                     m.SendMessage(0x3B2, "Type 'yes' in the console to continue, or anything else to abort.");
                 }
 
-                Console.WriteLine();
-                Console.WriteLine("=== FINAL STEP ===");
-                Console.WriteLine("The server is about to SAVE the world and RESTART.");
-                Console.WriteLine("This will lock in all changes from the pre-launch wipe.");
-                Console.Write("Type 'yes' to continue (or anything else to abort): ");
+                Utility.Monitor.WriteLine();
+                Utility.Monitor.WriteLine("=== FINAL STEP ===");
+                Utility.Monitor.WriteLine("The server is about to SAVE the world and RESTART.");
+                Utility.Monitor.WriteLine("This will lock in all changes from the pre-launch wipe.");
+                Utility.Monitor.Write("Type 'yes' to continue (or anything else to abort): ");
 
                 string? response = Console.ReadLine()?.Trim().ToLowerInvariant();
 
                 if (response != "yes")
                 {
-                    Console.WriteLine("Aborted by user. Server will NOT save or restart.");
+                    Utility.Monitor.WriteLine("Aborted by user. Server will NOT save or restart.");
                     if (m != null)
                         m.SendMessage(0x25, "Aborted by user. Server will NOT save or restart.");
                     return;
                 }
 
-                Console.WriteLine("User confirmed. Saving world and restarting server...");
+                Utility.Monitor.WriteLine("User confirmed. Saving world and restarting server...");
 
                 if (m != null)
                     m.SendMessage(0x3B2, "User confirmed. Saving world and restarting server...");
@@ -125,9 +130,9 @@ namespace Server.Commands
                 // Final save and restart
                 World.Save();
                 /* Must be run again after final save - it was done previously for reporting reasons */
-                Console.WriteLine("PreLaunch: Initializing resource pool (final)...");
+                Utility.Monitor.WriteLine("PreLaunch: Initializing resource pool (final)...");
                 OwnerTools.InitializeResourcePool();
-                Console.WriteLine("PreLaunch: Wiping leaderboards (final) ...");
+                Utility.Monitor.WriteLine("PreLaunch: Wiping leaderboards (final) ...");
                 OwnerTools.WipeLeaderboards();
                 Core.Kill(restart: true);
             }
@@ -143,38 +148,38 @@ namespace Server.Commands
         {
             var result = new PreLaunchWipeResult();
 
-            Console.WriteLine("PreLaunch: Deleting player vendors...");
+            Utility.Monitor.WriteLine("PreLaunch: Deleting player vendors...");
             result.VendorsCount = DeletePlayerVendors();
 
-            Console.WriteLine("PreLaunch: Deleting boats...");
+            Utility.Monitor.WriteLine("PreLaunch: Deleting boats...");
             result.BoatsCount = DeleteBoats();
 
-            Console.WriteLine("PreLaunch: Deleting player-owned pets...");
+            Utility.Monitor.WriteLine("PreLaunch: Deleting player-owned pets...");
             result.PlayerPetsCount = DeletePlayerOwnedPets();
 
-            Console.WriteLine("PreLaunch: Deleting non-owner accounts...");
+            Utility.Monitor.WriteLine("PreLaunch: Deleting non-owner accounts...");
             result.AccountsDeletedCount = DeleteAccounts();
 
-            Console.WriteLine("PreLaunch: Emptying containers...");
+            Utility.Monitor.WriteLine("PreLaunch: Emptying containers...");
             result.ItemsEmptiedCount = EmptyContainers();
 
-            Console.WriteLine("PreLaunch: Deleting doppelganger corpses...");
+            Utility.Monitor.WriteLine("PreLaunch: Deleting doppelganger corpses...");
             result.DoppelgangerCorpsesCount = DeleteDoppelgangerCorpses();
 
-            Console.WriteLine("PreLaunch: Deactivating quest givers...");
+            Utility.Monitor.WriteLine("PreLaunch: Deactivating quest givers...");
             result.QuestGiversDeactivatedCount = DeactivateQuestGivers();
 
-            Console.WriteLine("PreLaunch: Forcing item decay...");
+            Utility.Monitor.WriteLine("PreLaunch: Forcing item decay...");
             result.ItemsDecayedCount = ForceItemDecayNow();
 
-            Console.WriteLine("PreLaunch: Repricing custom housing deeds...");
+            Utility.Monitor.WriteLine("PreLaunch: Repricing custom housing deeds...");
             result.HousingDeedsRepriced = RepriceCustomHousingDeeds();
 
             /* Must be run again after final save - it's really only done here for reporting purposes */
-            Console.WriteLine("PreLaunch: Initializing resource pool...");
+            Utility.Monitor.WriteLine("PreLaunch: Initializing resource pool...");
             result.ResourcePoolConsignmentsDeleted = InitializeResourcePool();
 
-            Console.WriteLine("PreLaunch: Wiping leaderboards...");
+            Utility.Monitor.WriteLine("PreLaunch: Wiping leaderboards...");
             result.LeaderboardsWiped = WipeLeaderboards();
 
             return result;

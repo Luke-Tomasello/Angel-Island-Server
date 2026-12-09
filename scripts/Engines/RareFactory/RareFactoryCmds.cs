@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/RareFactoryCmd.cs
  * ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  6/12/07, Adam
  *      The system uses static indexes to address the gump pages. This system crashes when the indexes
  *      no longer reflect the actual number of elements in the arrays. While I address that issue, I will also 
@@ -354,7 +356,7 @@ namespace Server.Commands
                 catch (Exception ex)
                 {
                     LogHelper.LogException(ex);
-                    Console.WriteLine(ex.Message);
+                    Utility.Monitor.WriteLine(ex.Message);
                 }
 
                 return match;

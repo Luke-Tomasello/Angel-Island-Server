@@ -44,6 +44,8 @@
 
 /* Patches101_200/PatchLibrary.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/26, Adam (ScrubUndefinedRegions)
  *      PatchV199's inline "Custom Region" cleanup moved to MirrorFelucca.ScrubUndefinedRegions(); the patch now calls
  *      it (same behavior). The [F2T command calls it too, so the command and the patch now match.
@@ -8525,7 +8527,7 @@ namespace Patches101_200
                         patched++;
                     }
 
-                    Console.WriteLine(
+                    Utility.Monitor.WriteLine(
                         $"SP MusicInfo OwnerGUID backfill: scanned={scanned}, patched={patchedMI}, skipped(already set)={skippedMI}, unresolved(no RSM guid)={unresolved}");
                 }
                 #endregion
@@ -8593,7 +8595,7 @@ namespace Patches101_200
                     // Sanity check: persistent identity must match resolved runtime identity
                     if (mi.OwnerGUID != pm.AcctGUID)
                     {
-                        Console.WriteLine(
+                        Utility.Monitor.WriteLine(
                             $"[MUSIC RELINK ERROR] GUID mismatch: DB={mi.OwnerGUID}, PM={pm.AcctGUID}, Player={pm.Name}");
                     }
 
@@ -8608,7 +8610,7 @@ namespace Patches101_200
                     patched++;
                 }
 
-                Console.WriteLine(
+                Utility.Monitor.WriteLine(
                     $"Mortalis music relink (db-driven): scanned={scanned}, linked={linked}, skipped(no db guid)={skipped}, unresolved(no account/player)={unresolved}");
 
                 #endregion Mortalis: Relink music ownership from MusicInfo.OwnerGUID (database-driven)
@@ -8701,9 +8703,9 @@ namespace Patches101_200
                     }
                 }
 
-                Console.WriteLine(
+                Utility.Monitor.WriteLine(
                     $"Mortalis wild RSM backfill: dbScanned={dbScanned}, dbMissingOwner={dbMissingOwner}, dbHashCollisions={dbHashCollisions}");
-                Console.WriteLine(
+                Utility.Monitor.WriteLine(
                     $"Mortalis wild RSM backfill: scanned={scanned}, skippedLibrary={skippedLibrary}, skippedAlreadySet={skippedAlreadySet}, patchedOwnerGuid={patchedOwnerGuid}, patchedOwnerMobile={patchedOwnerMobile}, unresolvedNoDbMatch={unresolvedNoDbMatch}");
 
                 #endregion Mortalis: Backfill wild RSM OwnerGUID from music database (skip library masters)
@@ -8854,7 +8856,7 @@ namespace Patches101_200
                     patched++;
                 }
 
-                Console.WriteLine("Patched {0} doors for StaticHouse blueprint HIDC35B4 (SouthCW -> SouthCCW).", patched);
+                Utility.Monitor.WriteLineFormat("Patched {0} doors for StaticHouse blueprint HIDC35B4 (SouthCW -> SouthCCW).", patched);
 
                 #endregion Patch doors for small marble workshop
 
@@ -8949,11 +8951,11 @@ namespace Patches101_200
                         }
                     }
 
-                    Console.WriteLine($"Song Distribution: '{song}' | given={given}, backpack={backpack}, bank={bank}, failed={failed}");
+                    Utility.Monitor.WriteLine($"Song Distribution: '{song}' | given={given}, backpack={backpack}, bank={bank}, failed={failed}");
                 }
                 else
                 {
-                    Console.WriteLine($"Song Distribution: template not found for '{song}'");
+                    Utility.Monitor.WriteLine($"Song Distribution: template not found for '{song}'");
                 }
 
                 #endregion Distribute a song to each player

@@ -21,6 +21,8 @@
 
 /* Scripts/Multis/StaticHousing/StaticHouseHelper.cs
  *  Changelog:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 11/16/26, Adam (-uomc)
  *      House foundations on the Music Conservatory too (ComposerConveniences); the test blueprint database stays Test Center only.
  *  8/16/22, Adam
@@ -624,7 +626,7 @@ namespace Server.Multis.StaticHousing
             {
                 m_Table.Clear();
 
-                Console.WriteLine("Loading static housing blueprints from \"{0}\"...", Utility.GetShortPath(m_FileName));
+                Utility.Monitor.WriteLineFormat("Loading static housing blueprints from \"{0}\"...", Utility.GetShortPath(m_FileName));
 
                 List<string> fileNames = new List<string>();
 
@@ -1275,7 +1277,7 @@ namespace Server.Multis.StaticHousing
                                 }
                             default:
                                 {
-                                    Console.WriteLine("Unrecognized XML node \"{0}\".", xmlElem.Name.ToLower());
+                                    Utility.Monitor.WriteLineFormat("Unrecognized XML node \"{0}\".", xmlElem.Name.ToLower());
                                     break;
                                 }
                         }

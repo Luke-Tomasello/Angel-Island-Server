@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Help/PageQueueGump.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/24/06, Rhiannon
  *		Changed to use Mobile.GetHueForNameInList() instead of GetHueFor().
  *  7/24/06, Rhiannon
@@ -209,7 +211,7 @@ namespace Server.Engines.Help
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLineValue(e);
             }
         }
 
@@ -248,7 +250,7 @@ namespace Server.Engines.Help
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine(e);
+                    Utility.Monitor.WriteLineValue(e);
                 }
             }
 

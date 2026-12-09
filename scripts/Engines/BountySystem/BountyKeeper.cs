@@ -21,6 +21,8 @@
 
 /* Engines/BountySystem/BountyKeeper.cs
  * CHANGELOG:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 8/18/22, Adam(Utc)
  * Convert all read/write of times to handle UTC (the server format.)
  *  All DateTime objects are written as UTC.
@@ -550,8 +552,8 @@ namespace Server.Engines
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Error (nonfatal) in BaseGuard.OnDragDrop(): " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Error (nonfatal) in BaseGuard.OnDragDrop(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
 
             return bReturn;
@@ -597,7 +599,7 @@ namespace Server.Engines
 
         public static void OnSave(WorldSaveEventArgs e)
         {
-            if (DEBUG) Console.WriteLine("Bounty Saving...");
+            if (DEBUG) Utility.Monitor.WriteLine("Bounty Saving...");
 
             //Get rid of stale bounties
             RemoveOldBounties();
@@ -637,14 +639,14 @@ namespace Server.Engines
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Error in BountyKeeper.OnSave(): " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Error in BountyKeeper.OnSave(): " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 
         public static void OnLoad()
         {
-            if (DEBUG) Console.WriteLine("Bounty Loading...");
+            if (DEBUG) Utility.Monitor.WriteLine("Bounty Loading...");
 
             string filePath = Path.Combine("Saves/BountySystem", "Bounty.xml");
 
@@ -686,7 +688,7 @@ namespace Server.Engines
                     }
                     catch
                     {
-                        Console.WriteLine("Warning: A bounty instance load failed");
+                        Utility.Monitor.WriteLine("Warning: A bounty instance load failed");
                     }
                 }
             }

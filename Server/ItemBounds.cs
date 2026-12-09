@@ -21,6 +21,8 @@
 
 /* Server\ItemBounds.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/4/2024, Adam
  *		Upgrade ItemBounds and Date/Binary/Bounds.bin modules to RunUO 2.6
  */
@@ -71,7 +73,7 @@ namespace Server
             }
             else
             {
-                Console.WriteLine($"Warning: {Path.Combine(Core.DataDirectory, "Binary", "Bounds.bin")} does not exist");
+                Utility.Monitor.WriteLine($"Warning: {Path.Combine(Core.DataDirectory, "Binary", "Bounds.bin")} does not exist");
             }
         }
     }

@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Containers/TrapableContainer.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/2026, Adam (Legacy save loading)
  *      Let the hold loader detect its old BaseContainer layout before reading traps.
  *      Read trap save flags only for versions that wrote them.
@@ -923,7 +925,7 @@ namespace Server.Items
             if (!File.Exists("Saves/AutoResetTrapRegistry.bin"))
                 return;
 
-            Console.WriteLine("AutoResetTrapRegistry...");
+            Utility.Monitor.WriteLine("AutoResetTrapRegistry...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/AutoResetTrapRegistry.bin", FileMode.Open, FileAccess.Read)));
@@ -970,7 +972,7 @@ namespace Server.Items
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("AutoResetTrapRegistry Saving...");
+            Utility.Monitor.WriteLine("AutoResetTrapRegistry Saving...");
 
             // cleanup AutoResetTrapRegistry
             Defrag();
@@ -1005,8 +1007,8 @@ namespace Server.Items
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing AutoResetTrapRegistry.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing AutoResetTrapRegistry.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

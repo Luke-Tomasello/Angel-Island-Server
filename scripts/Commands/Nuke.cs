@@ -22,6 +22,8 @@
 
 /* Scripts/Commands/Nuke.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  History before 11/21/2026 (the one-time patches, reports and tests Nuke carried since 2005): svn r1428 and earlier,
  *      or this file's GitHub history.
  *  11/22/2026, Adam (DressAdam: already dressed)
@@ -596,7 +598,7 @@ namespace Server.Commands
             }
 
             string[] args = e.Arguments.Skip(2).ToArray();
-            Console.WriteLine("Nuke Run: {0} invoked {1} with [{2}]", e.Mobile, path, string.Join(", ", args));
+            Utility.Monitor.WriteLineFormat("Nuke Run: {0} invoked {1} with [{2}]", e.Mobile, path, string.Join(", ", args));
 
             System.Reflection.MethodInfo method;
             // a fresh copy each run, from its bytes: GMN Core and the other assemblies it uses resolve to the server's own
@@ -617,7 +619,7 @@ namespace Server.Commands
                 {
                     foreach (Exception le in ex.LoaderExceptions)
                         if (le != null)
-                            Console.WriteLine("Nuke Run: {0} loader exception: {1}", name, le.Message);
+                            Utility.Monitor.WriteLineFormat("Nuke Run: {0} loader exception: {1}", name, le.Message);
                     types = ex.Types.Where(t => t != null).ToArray();
                 }
 
@@ -655,7 +657,7 @@ namespace Server.Commands
             catch (Exception ex)
             {
                 e.Mobile.SendMessage("Nuke Run: cannot load {0}: {1}", path, ex.Message);
-                Console.WriteLine("Nuke Run: cannot load {0}", path);
+                Utility.Monitor.WriteLineFormat("Nuke Run: cannot load {0}", path);
                 LogHelper.LogException(ex);
                 context.Unload();
                 return false;
@@ -670,8 +672,8 @@ namespace Server.Commands
             {
                 Exception inner = (ex is System.Reflection.TargetInvocationException && ex.InnerException != null) ? ex.InnerException : ex;
                 e.Mobile.SendMessage("Nuke Run: {0}.Run threw {1}: {2}", method.DeclaringType.FullName, inner.GetType().Name, inner.Message);
-                Console.WriteLine("Nuke Run: {0}.Run ({1}) threw:", method.DeclaringType.FullName, path);
-                Console.WriteLine(inner);
+                Utility.Monitor.WriteLineFormat("Nuke Run: {0}.Run ({1}) threw:", method.DeclaringType.FullName, path);
+                Utility.Monitor.WriteLineValue(inner);
                 LogHelper.LogException(inner);
                 return false;
             }
@@ -686,7 +688,7 @@ namespace Server.Commands
                 ? string.Format("Nuke Run: {0} patched with {1} objects updated", name, result.Value)
                 : string.Format("Nuke Run: {0} did not apply to this shard/server", name);
             e.Mobile.SendMessage(outcome);
-            Console.WriteLine(outcome);
+            Utility.Monitor.WriteLine(outcome);
             return true;
         }
         #endregion Load DLL

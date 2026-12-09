@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -268,7 +273,7 @@ namespace {namespace}
             catch (Exception err)
             {
                 LogHelper.LogException(err);
-                Console.WriteLine(err.ToString());
+                Utility.Monitor.WriteLine(err.ToString());
                 from.SendMessage(0x40, "The targeted items have been modified. Please retry.");
                 fail = true;
             }

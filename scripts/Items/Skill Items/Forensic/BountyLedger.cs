@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Skill Items/Forensic/BountyLedger.cs
  *	ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	03/14/07, weaver
  *		Added additional safety in PackEntries() function.
  *  02/15/05, Pixie
@@ -231,7 +233,7 @@ namespace Server.Items
         //	Not sure, but null mobs may happen when a char is deleted?
         public void PackEntries()
         {
-            Console.WriteLine("BountyLedger: Packing...");
+            Utility.Monitor.WriteLine("BountyLedger: Packing...");
 
             while (m_Entries.Count > 0)
             {
@@ -248,7 +250,7 @@ namespace Server.Items
                     {
                         m_Entries.RemoveAt(ix);
                         found = true;
-                        Console.WriteLine("BountyLedger: Removing stale entry");
+                        Utility.Monitor.WriteLine("BountyLedger: Removing stale entry");
                         break;
                     }
                     Mobile mob = (Mobile)e.Mob;
@@ -256,7 +258,7 @@ namespace Server.Items
                     {
                         m_Entries.RemoveAt(ix);
                         found = true;
-                        Console.WriteLine("BountyLedger: Removing stale mob");
+                        Utility.Monitor.WriteLine("BountyLedger: Removing stale mob");
                         break;
                     }
                 }

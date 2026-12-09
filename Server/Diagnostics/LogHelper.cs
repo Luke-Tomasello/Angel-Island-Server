@@ -21,6 +21,9 @@
 
 /* Scripts/Commands/LogHelper.cs
  * ChangeLog
+ *  12/9/2026, Adam (Admin events)
+ *      Publish exception summaries for session subscribers.
+ *      Route console output through Utility.Monitor.
  *  11/11/2026, Adam
  *      LogException (both overloads) also tells the Herald (Interest.Exception, Audience.Staff), so staff who asked
  *      for server alerts see a one-line summary in game or in UOAdmin. Told before the 100-exception cap, so the
@@ -252,7 +255,7 @@ namespace Server.Diagnostics
         public static void LogException(Exception ex)
         {
             // staff hear of it even after the log's cap below (the Herald merges repeats; it never throws)
-            Herald.Publish(Interest.Exception, Audience.Staff, Herald.Describe(ex), ex);
+            Herald.Publish(AdminEvent.Exception, Herald.Describe(ex), ex);
 
             if (m_LogExceptionCount++ > 100)
                 return;
@@ -276,7 +279,7 @@ namespace Server.Diagnostics
 
         public static void LogException(Exception ex, string additionalMessage)
         {
-            Herald.Publish(Interest.Exception, Audience.Staff, Herald.Describe(ex, additionalMessage), ex);
+            Herald.Publish(AdminEvent.Exception, Herald.Describe(ex, additionalMessage), ex);
 
             try
             {
@@ -284,7 +287,7 @@ namespace Server.Diagnostics
                 string text = string.Format("{0}\r\n{1}\r\n{2}", additionalMessage, ex.Message, ex.StackTrace);
                 Logger.Log(LogType.Text, text);
                 Logger.Finish();
-                Console.WriteLine(text);
+                Utility.Monitor.WriteLine(text);
             }
             catch
             {
@@ -447,7 +450,7 @@ namespace Server.Diagnostics
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("Failed to open logfile '{0}' for writing : {1}", sFilename, e);
+                    Utility.Monitor.WriteLineFormat("Failed to open logfile '{0}' for writing : {1}", sFilename, e);
                 }
 
                 // Loop through the list stored and log
@@ -757,7 +760,7 @@ namespace Server.Diagnostics
         private static void EventSink_LogException(LogExceptionEventArgs e)
         {   // exception passed up from the server core
             try { LogException(e.Exception); }
-            catch { Console.WriteLine("Nested exception while processing: {0}", e.Exception.Message); } // do not call LogException
+            catch { Utility.Monitor.WriteLineFormat("Nested exception while processing: {0}", e.Exception.Message); } // do not call LogException
         }
 
         //public static void BroadcastMessage(AccessLevel ac, int hue, string message)

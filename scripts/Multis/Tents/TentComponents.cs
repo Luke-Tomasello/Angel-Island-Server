@@ -21,6 +21,8 @@
 
 /* Scripts/Multis/Tent/TentComponents.cs
  * ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	8/1/22, Yoar
  *	    - Cleaned up TentBedRoll.OnDoubleClick handler; no longer need the try-catch
  *		- Mortalis: Added inheritance mechanism that allows a new character to inherit the tent
@@ -430,8 +432,8 @@ namespace Server.Items
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in TentBackpack.OnDoubleClick() code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in TentBackpack.OnDoubleClick() code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
 

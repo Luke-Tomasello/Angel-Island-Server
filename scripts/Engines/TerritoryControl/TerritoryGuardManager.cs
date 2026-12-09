@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\TerritoryControl\TerritoryGuardManager.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   5/22/2026, Adam:
  *      - Initial checkin
  *      - See TerritorySystem for an architectural overview
@@ -107,7 +109,7 @@ namespace Server.Engines.TerritoryControl
 
             if (stats.GuardsDitched == 0)
             {
-                Console.WriteLine("[TerritoryGuardManager] No guards found to ditch in conquerable regions.");
+                Utility.Monitor.WriteLine("[TerritoryGuardManager] No guards found to ditch in conquerable regions.");
             }
 
             return stats;
@@ -183,7 +185,7 @@ namespace Server.Engines.TerritoryControl
 
                 if (region == null)
                 {
-                    Console.WriteLine(
+                    Utility.Monitor.WriteLine(
                         $"[TerritoryGuardManager] Unable to find StaticRegion '{regionName}' on {map}.");
 
                     continue;
@@ -194,7 +196,7 @@ namespace Server.Engines.TerritoryControl
                 count++;
             }
 
-            Console.WriteLine(
+            Utility.Monitor.WriteLine(
                 $"[TerritoryGuardManager] Guards disabled in {count} regions. " +
                 "These regions are now conquerable.");
         }
@@ -217,7 +219,7 @@ namespace Server.Engines.TerritoryControl
                 count++;
             }
 
-            Console.WriteLine(
+            Utility.Monitor.WriteLine(
                 $"[TerritoryGuardManager] Restored {count} conquerable regions to their original guard state.");
         }
         public static int DitchGuardsForRegion(StaticRegion region)

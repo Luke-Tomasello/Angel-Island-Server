@@ -17,6 +17,8 @@
 
 /* Scripts/Misc/DiscordHerald.cs
  * ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/29/26, Adam
  *      A development machine no longer posts to Discord at all: no exception, announcement, conquest or test from
  *      a local shard reaches any channel (live or Staff). Only production posts. (Earlier that day a dev machine
@@ -169,7 +171,7 @@ namespace Server.Misc
                 m_LoadResult = "discord.json couldn't be read: " + ex.Message;   // nothing is posted until it can
                 m_Webhooks = new(StringComparer.OrdinalIgnoreCase);
             }
-            Console.WriteLine("Discord: {0}", m_LoadResult);
+            Utility.Monitor.WriteLineFormat("Discord: {0}", m_LoadResult);
         }
 
         private static void WriteTemplate()
@@ -248,7 +250,7 @@ namespace Server.Misc
                 {
                     // never LogException here: that would tell the Herald, which would post again
                     m_LastResult[channel] = DateTime.Now.ToString("HH:mm:ss") + " failed: " + ex.Message;
-                    Console.WriteLine("Discord: post to {0} failed: {1}", channel, ex.Message);
+                    Utility.Monitor.WriteLineFormat("Discord: post to {0} failed: {1}", channel, ex.Message);
                 }
             }
         }

@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Vendors/PlayerVendor.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/15/2026, Adam (RefreshDefaultPrices)
  *      Staff vendors: synchronize StaticDeed listings in place (price and description from GetDefaultPrice and
  *      GetDefaultDescription) instead of removing and re-adding every house deed. Classic house deeds are no longer
@@ -2176,16 +2178,16 @@ namespace Server.Mobiles
             Titles.AwardFame(pm, (int)(FamePoints) / 100, true);
             Titles.AwardKarma(pm, (int)(KarmaPoints) / 100, true);
 #if DEBUG
-            Console.WriteLine("Awarding {0} shopkeeper points to {1}", awardPoints, pm);
+            Utility.Monitor.WriteLineFormat("Awarding {0} shopkeeper points to {1}", awardPoints, pm);
 
             if (saveFame != pm.Fame)
-                Console.WriteLine("Awarding {0} fame points to {1}", FamePoints / 100, pm);
+                Utility.Monitor.WriteLineFormat("Awarding {0} fame points to {1}", FamePoints / 100, pm);
             else
-                Console.WriteLine("Awarding NO fame points to {0}", pm);
+                Utility.Monitor.WriteLineFormat("Awarding NO fame points to {0}", pm);
             if (saveKarma != pm.Karma)
-                Console.WriteLine("Awarding {0} karma points to {1}", KarmaPoints / 100, pm);
+                Utility.Monitor.WriteLineFormat("Awarding {0} karma points to {1}", KarmaPoints / 100, pm);
             else
-                Console.WriteLine("Awarding NO karma points to {0}", pm);
+                Utility.Monitor.WriteLineFormat("Awarding NO karma points to {0}", pm);
 #endif
         }
 

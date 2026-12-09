@@ -21,6 +21,8 @@
 
 /* Scripts\Mobiles\Special\Zora.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/7/22, Adam (CanOverrideAI)
  *      Add a new CanOverrideAI property to BaseCreature which tells at least the 'Exhibit' Spawner
  *      if this creature may have its AI overridden. By default, the Exhibit spawner
@@ -1323,12 +1325,12 @@ namespace Server.Mobiles
         {
             if (text == lastText && DateTime.UtcNow >= nextMessage)
             {
-                Console.WriteLine(text);
+                Utility.Monitor.WriteLine(text);
                 this.Logger(TargetMob, text);
                 nextMessage = DateTime.UtcNow + TimeSpan.FromSeconds(5);
             }
             else if (text != lastText)
-                Console.WriteLine(text);
+                Utility.Monitor.WriteLine(text);
 
             lastText = text;
         }
@@ -1445,7 +1447,7 @@ namespace Server.Mobiles
                 return;
             }
             m_databaseLoaded = true;
-            Console.WriteLine("Zora Database Loading...");
+            Utility.Monitor.WriteLine("Zora Database Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/Zora.bin", FileMode.Open, FileAccess.Read)));
@@ -1534,7 +1536,7 @@ namespace Server.Mobiles
                 Utility.Monitor.WriteLine("This copy of Zora may not access the Zora database.", ConsoleColor.Red);
                 return;
             }
-            Console.WriteLine("Zora Database Saving...");
+            Utility.Monitor.WriteLine("Zora Database Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/Zora.bin", true);
@@ -1586,8 +1588,8 @@ namespace Server.Mobiles
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Zora.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Zora.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

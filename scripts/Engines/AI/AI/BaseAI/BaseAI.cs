@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\AI\AI\BaseAI\BaseAI.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/10/2026, Adam (CanReequip)
  *      A creature that keeps its weapon packed (BaseCreature.KeepsWeaponPacked: Upheaval's bankers while they're
  *      bankers) isn't re-armed from its pack while it wanders.
@@ -1370,7 +1372,7 @@ namespace Server.Mobiles
             // adam: sanity
             if (from == null)
             {
-                Console.WriteLine("(from == null) in BaseAI::EndPickTarget");
+                Utility.Monitor.WriteLine("(from == null) in BaseAI::EndPickTarget");
                 return;
             }
 
@@ -1456,12 +1458,12 @@ namespace Server.Mobiles
                         {   // they are asking about cotton, show them where the cotton fields are.
                             e.Handled = true;
                             Type type = typeof(Server.Items.CottonPlant);
-                            System.Console.WriteLine("DoItemLocate... ");
+                            Utility.Monitor.WriteLine("DoItemLocate... ");
                             Utility.TimeCheck tc = new Utility.TimeCheck();
                             tc.Start();
                             IntelligentDialogue.DoItemLocate(m_Mobile, e, type, "Thou might find {0} fields near ");
                             tc.End();
-                            System.Console.WriteLine("DoItemLocate finished in {0} seconds (main thread).", tc.TimeTaken);
+                            Utility.Monitor.WriteLineFormat("DoItemLocate finished in {0} seconds (main thread).", tc.TimeTaken);
                         }
                         else if (e.Speech.ToLower().Contains("make") && e.Speech.ToLower().Contains("cloth") && e.Handled == false)
                         {   // they are asking how to make cloth, tell them how!
@@ -1486,12 +1488,12 @@ namespace Server.Mobiles
                                 AnimalTrainer.FindMyPet(m_Mobile, e);
                             else
                             {
-                                System.Console.WriteLine("DoMobileLocate... ");
+                                Utility.Monitor.WriteLine("DoMobileLocate... ");
                                 Utility.TimeCheck tc = new Utility.TimeCheck();
                                 tc.Start();
                                 IntelligentDialogue.DoMobileLocate(m_Mobile, e, "Thou might find {0} near ");
                                 tc.End();
-                                System.Console.WriteLine("DoMobileLocate finished in {0} seconds (main thread).", tc.TimeTaken);
+                                Utility.Monitor.WriteLineFormat("DoMobileLocate finished in {0} seconds (main thread).", tc.TimeTaken);
                             }
                         }
                         break;
@@ -1501,7 +1503,7 @@ namespace Server.Mobiles
                         else if (e.Handled == false && IntelligentDialogue.WhenToSpeakRules(m_Mobile, e))
                         {   // they are asking about X, show them where the X is/are.
                             e.Handled = true;
-                            System.Console.WriteLine("DoGenericLocate... ");
+                            Utility.Monitor.WriteLine("DoGenericLocate... ");
                             Utility.TimeCheck tc = new Utility.TimeCheck();
                             tc.Start();
                             IntelligentDialogue.LoadPlayerCache(m_Mobile.Location);
@@ -1509,7 +1511,7 @@ namespace Server.Mobiles
                             Console.Out.Flush();
                             Task.Factory.StartNew(() => IntelligentDialogue.DoGenericLocate(m_Mobile, e, true));
                             tc.End();
-                            System.Console.WriteLine("DoGenericLocate finished in {0} seconds (main thread).", tc.TimeTaken);
+                            Utility.Monitor.WriteLineFormat("DoGenericLocate finished in {0} seconds (main thread).", tc.TimeTaken);
                         }
                         break;
 

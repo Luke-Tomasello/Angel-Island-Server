@@ -21,6 +21,8 @@
 
 /* Items/Skill Items/Camping/CampHelper.cs
  * ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/21/06, plasma
  *      Initial creation      
  */
@@ -48,7 +50,7 @@ namespace Server.Items
         public static void OnLoad()
         {
             // LOAD, GLORIOUS LOAD!
-            System.Console.WriteLine("CampHelper Loading...");
+            Utility.Monitor.WriteLine("CampHelper Loading...");
 
             string filePath = Path.Combine(
                 Core.SavesDirectory,
@@ -86,15 +88,15 @@ namespace Server.Items
                     }
                     catch
                     {
-                        Console.WriteLine("Warning: A CampHelper rect entry load failed");
+                        Utility.Monitor.WriteLine("Warning: A CampHelper rect entry load failed");
                     }
                 }
             }
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception caught loading CampHelper.xml");
-                Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception caught loading CampHelper.xml");
+                Utility.Monitor.WriteLine(e.StackTrace);
 
             }
 
@@ -102,7 +104,7 @@ namespace Server.Items
 
         public static void OnSave(WorldSaveEventArgs e)
         {
-            System.Console.WriteLine("CampHelper Saving...");
+            Utility.Monitor.WriteLine("CampHelper Saving...");
 
             if (m_RestrictedAreas == null)
                 return;
@@ -156,8 +158,8 @@ namespace Server.Items
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                System.Console.WriteLine("Error in CampHelper.OnSave(): " + ex.Message);
-                System.Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Error in CampHelper.OnSave(): " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
         }
 

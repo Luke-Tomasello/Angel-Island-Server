@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Monsters/Humanoid/Melee/AngryMiner.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/28/21, Adam
  *		First time checkin
  *		AngryMiners is an expieriment in two areas. 
@@ -858,7 +860,7 @@ namespace Server.Mobiles
             // see if this context is already being handled
             if (TeamCheckHandled(InstanceMessage.CombatantKilled) == true)
             {
-                Console.WriteLine("{0}: This CombatantKilled is already being handled for {1}.", Name, killed.Name);
+                Utility.Monitor.WriteLineFormat("{0}: This CombatantKilled is already being handled for {1}.", Name, killed.Name);
                 // it's being handled
                 return;
             }
@@ -1006,7 +1008,7 @@ namespace Server.Mobiles
                     // check with our team to see if anyone else is handling this
                     if (TeamCheckHandled(InstanceMessage.NewCompadreInfo) == true)
                     {
-                        Console.WriteLine("{0}: This NewCompadreInfo is already being handled for {1}.", Name, new_miner.Name);
+                        Utility.Monitor.WriteLineFormat("{0}: This NewCompadreInfo is already being handled for {1}.", Name, new_miner.Name);
                         // it's being handled
                         return;
                     }
@@ -1242,7 +1244,7 @@ namespace Server.Mobiles
             // check with our team to see if anyone else is handling this
             if (TeamCheckHandled(InstanceMessage.Tracking) == true)
             {
-                Console.WriteLine("{0}: This tracking is already being handled.", Name);
+                Utility.Monitor.WriteLineFormat("{0}: This tracking is already being handled.", Name);
                 // it's being handled
                 return;
             }

@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Misc\MirrorFelucca.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/2026, Adam (ScrubUndefinedRegions)
  *      Extract PatchV199's "Custom Region" cleanup into MirrorFelucca.ScrubUndefinedRegions(): delete and unregister
  *      any still-default-named "Custom Region" controllers and regions, world-wide (not just one facet). PatchV199
@@ -138,7 +140,7 @@ namespace Server.Engines
                 throw new InvalidOperationException("Felucca has already been mirrored. Run [F2T -format first.");
             }
 
-            Console.WriteLine("MirrorFelucca: starting Felucca -> Trammel mirror...");
+            Utility.Monitor.WriteLine("MirrorFelucca: starting Felucca -> Trammel mirror...");
 
             CustomHousingAreaSnapshot housing = CaptureCustomHousingArea();
             var displays = housing.Houses.Select(house => (house.HouseLocation, house.HouseBlueprintID)).ToHashSet();
@@ -356,7 +358,7 @@ namespace Server.Engines
             {
                 foreach (string line in BuildLines(setup, mirror))
                 {
-                    Console.WriteLine("MirrorFelucca: {0}", line);
+                    Utility.Monitor.WriteLineFormat("MirrorFelucca: {0}", line);
 
                     if (m != null)
                         m.SendMessage(line);
@@ -489,7 +491,7 @@ namespace Server.Engines
                 if (!File.Exists(fileName))
                     return 0;
 
-                Console.Write("Loading Trammel static regions from \"{0}\"...\n", Utility.GetShortPath(fileName));
+                Utility.Monitor.WriteFormat("Loading Trammel static regions from \"{0}\"...\n", Utility.GetShortPath(fileName));
 
                 XmlDocument xmlDoc = new XmlDocument();
                 xmlDoc.Load(fileName);
@@ -534,7 +536,7 @@ namespace Server.Engines
                     count++;
                 }
 
-                Console.WriteLine("Done! Loaded {0} Trammel static region(s).", count);
+                Utility.Monitor.WriteLineFormat("Done! Loaded {0} Trammel static region(s).", count);
             }
             catch (Exception ex)
             {
@@ -634,7 +636,7 @@ namespace Server.Engines
 
                     if (seenNullDupes.Add(t))
                     {
-                        Console.WriteLine(
+                        Utility.Monitor.WriteLineFormat(
                             "MirrorFelucca ERROR: Dupe returned null for {0} (Serial: {1}, Map: {2}, Location: {3})",
                             item.GetType().FullName,
                             item.Serial,
@@ -658,9 +660,9 @@ namespace Server.Engines
             }
 
             // --- Phase 2a: Rebuild Custom Housing Area ---
-            Console.WriteLine("MirrorFelucca: rebuilding Custom Housing Area...");
+            Utility.Monitor.WriteLine("MirrorFelucca: rebuilding Custom Housing Area...");
             result.CustomHousesRebuilt = RebuildCustomHousingArea(cha);
-            Console.WriteLine(
+            Utility.Monitor.WriteLineFormat(
                 "MirrorFelucca: rebuilt {0} custom house display(s).",
                 result.CustomHousesRebuilt);
 
@@ -1259,7 +1261,7 @@ namespace Server.Engines
 
             if (missing.Count > 0)
             {
-                Console.WriteLine(
+                Utility.Monitor.WriteLineFormat(
                     "MirrorFelucca WARNING: {0} house(s) missing vendor location.",
                     missing.Count);
             }

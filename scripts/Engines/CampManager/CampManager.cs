@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\CampManager\CampManager.cs
  * CHANGELOG:
+ *	12/9/2026, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	11/23/2026, Adam (camp placement)
  *		Skip a search result when no location passes the spawn and return-path rules.
  *	8/12/2023, Adam
@@ -202,7 +204,7 @@ namespace Server.Engines
             if (!File.Exists(CMFileName))
                 return;
 
-            Console.WriteLine("Camp Manager Loading...");
+            Utility.Monitor.WriteLine("Camp Manager Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream(CMFileName, FileMode.Open, FileAccess.Read)));
@@ -240,7 +242,7 @@ namespace Server.Engines
             if (m_database.Count == 0)
                 return;
 
-            Console.WriteLine("CampManager Saving...");
+            Utility.Monitor.WriteLine("CampManager Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter(CMFileName, true);
@@ -266,8 +268,8 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Data/CampManager.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Data/CampManager.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

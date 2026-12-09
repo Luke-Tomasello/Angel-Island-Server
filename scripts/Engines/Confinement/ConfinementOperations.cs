@@ -52,6 +52,8 @@
  *      against the account comments; discrete events are always recorded.
  *      PrisonOperations.KeepLongerMinimumSentence: an inmate's minimum sentence becomes the later of the two (never
  *      shortened, nothing added); a jail has none.
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  */
 
 using Server.Accounting;
@@ -211,7 +213,7 @@ namespace Server.Engines.ConfinementSystem
             Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482, "Staff message from SYSTEM:");
             Server.Commands.CommandHandlers.BroadcastMessage(AccessLevel.Counselor, 0x482,
                 string.Format("{0} is already confined in {1}: additional offense recorded, not moved. ({2}: {3})", pm, where, source, reason));
-            Console.WriteLine("Confinement: {0}: {1}", pm, text);
+            Utility.Monitor.WriteLineFormat("Confinement: {0}: {1}", pm, text);
             return true;
         }
 

@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/BulkOrders/BulkOrderSystem.cs
  * CHANGELOG:
+ * 12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 1/23/2026, Adam
  * Gold Economy Integrity Policy
  * -----------------------------
@@ -1541,7 +1543,7 @@ namespace Server.Engines.BulkOrders
 
         private static void SaveConfig()
         {
-            Console.WriteLine("Bulk Order Config Saving...");
+            Utility.Monitor.WriteLine("Bulk Order Config Saving...");
 
             try
             {
@@ -1584,14 +1586,14 @@ namespace Server.Engines.BulkOrders
             }
             catch (Exception e)
             {
-                Console.WriteLine("BulkOrderSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("BulkOrderSystem Error: {0}", e);
             }
         }
 
 
         private static void LoadConfig()
         {
-            Console.WriteLine("Bulk Order Config Loading...");
+            Utility.Monitor.WriteLine("Bulk Order Config Loading...");
 
             try
             {
@@ -1685,7 +1687,7 @@ namespace Server.Engines.BulkOrders
 
         private static void SaveContexts()
         {
-            Console.WriteLine("Bulk Order Contexts Saving...");
+            Utility.Monitor.WriteLine("Bulk Order Contexts Saving...");
 
             try
             {
@@ -1711,13 +1713,13 @@ namespace Server.Engines.BulkOrders
             }
             catch (Exception e)
             {
-                Console.WriteLine("BulkOrderSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("BulkOrderSystem Error: {0}", e);
             }
         }
 
         private static void LoadContexts()
         {
-            Console.WriteLine("Bulk Order Contexts Loading...");
+            Utility.Monitor.WriteLine("Bulk Order Contexts Loading...");
 
             try
             {
@@ -1775,7 +1777,7 @@ namespace Server.Engines.BulkOrders
             }
             catch (Exception e)
             {
-                Console.WriteLine("BulkOrderSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("BulkOrderSystem Error: {0}", e);
             }
         }
 

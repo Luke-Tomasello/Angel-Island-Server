@@ -21,6 +21,8 @@
 
 /* Scripts\Accounting\SeasonalAccounts.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/27/2026, Adam
  *      First time checkin.
  */
@@ -144,7 +146,7 @@ namespace Server.Accounting
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("SeasonalAccounts Saving...");
+            Utility.Monitor.WriteLine("SeasonalAccounts Saving...");
 
             if (!Directory.Exists("Saves/Accounts"))
                 Directory.CreateDirectory("Saves/Accounts");
@@ -177,7 +179,7 @@ namespace Server.Accounting
 
             if (!File.Exists(filePath))
             {
-                Console.WriteLine("No SeasonalAccounts database. Creating...");
+                Utility.Monitor.WriteLine("No SeasonalAccounts database. Creating...");
                 Directory.CreateDirectory("Saves/Accounts");
 
                 using (StreamWriter sw = new StreamWriter(filePath))
@@ -196,7 +198,7 @@ namespace Server.Accounting
 
             if (root == null)
             {
-                Console.WriteLine("Warning: seasonalAccounts root not found.");
+                Utility.Monitor.WriteLine("Warning: seasonalAccounts root not found.");
                 return;
             }
 
@@ -209,11 +211,11 @@ namespace Server.Accounting
                 }
                 catch
                 {
-                    Console.WriteLine("Warning: SeasonalAccount load failed");
+                    Utility.Monitor.WriteLine("Warning: SeasonalAccount load failed");
                 }
             }
 
-            Console.WriteLine($"Loaded {m_Accounts.Count} seasonal accounts");
+            Utility.Monitor.WriteLine($"Loaded {m_Accounts.Count} seasonal accounts");
         }
 
         private class SeasonalAccountCommand : BaseCommand

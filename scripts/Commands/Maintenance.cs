@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/Maintenance.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/22/26, Adam (the saves-disabled warning)
  *      Scheduling a maintenance while saves are disabled says how to save: cancel it, [AutoSave on, schedule it again. It
  *      said "[AutoSave on before it ends", which is refused: [AutoSave is locked while a maintenance is scheduled. The
@@ -473,9 +475,9 @@ namespace Server.Misc
             {
                 LogHelper.LogException(exc);
                 e.Mobile.SendMessage("There was a problem with the [Maintenance command!!  See console log");
-                Console.WriteLine("Error with [Maintenance!");
-                Console.WriteLine(exc.Message);
-                Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Error with [Maintenance!");
+                Utility.Monitor.WriteLine(exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 

@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/ChampionSpawn/ChampGraphics.cs
  *	ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  02/11/2007, Plasma
  *      -Changed altar to private and added public IsHealthy function
  *       that checks the altar and platform have not been deleted.
@@ -256,9 +258,9 @@ namespace Server.Engines.ChampionSpawn
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine("Exception caught in ChampGraphics.Update.  Please send to plasma");
-                    Console.WriteLine(e.Message);
-                    Console.WriteLine(e.StackTrace);
+                    Utility.Monitor.WriteLine("Exception caught in ChampGraphics.Update.  Please send to plasma");
+                    Utility.Monitor.WriteLine(e.Message);
+                    Utility.Monitor.WriteLine(e.StackTrace);
                 }
 
 

@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\TerritoryControl\TerritoryDistrict.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   11/5/2026, Adam:
  *      - Warlord placement fallback: the first anchor (strongest first) whose own tile passes the two-axis rule, not
  *        simply the strongest; if no anchor's tile passes, the strongest anyway (a Warlord is never given up: the
@@ -469,7 +471,7 @@ namespace Server.Engines.TerritoryControl
 
             if (anchors.Count == 0)
             {
-                Console.WriteLine("[TerritoryControl] No miniboss spawned in district {0}: no running mobile spawner on walkable land in zone {1}.", Name, zone.Name);
+                Utility.Monitor.WriteLineFormat("[TerritoryControl] No miniboss spawned in district {0}: no running mobile spawner on walkable land in zone {1}.", Name, zone.Name);
                 TerritoryJournal.Write(CampaignID, string.Format("Warlord not placed ({0}): no running mobile spawner on walkable land in zone {1} {2}", kind, zone.ZoneID, zone.Bounds));
                 return false;
             }
@@ -479,7 +481,7 @@ namespace Server.Engines.TerritoryControl
             if (!TryPlaceMiniBoss(miniboss, anchors, out Spawner? anchor, out Point3D loc) || anchor == null)
             {
                 miniboss.Delete();
-                Console.WriteLine("[TerritoryControl] No miniboss spawned in district {0}: no reachable spot near the {1} spawner(s) in zone {2}.", Name, anchors.Count, zone.Name);
+                Utility.Monitor.WriteLineFormat("[TerritoryControl] No miniboss spawned in district {0}: no reachable spot near the {1} spawner(s) in zone {2}.", Name, anchors.Count, zone.Name);
                 TerritoryJournal.Write(CampaignID, string.Format("Warlord not placed ({0}): no reachable spot near the {1} spawner(s) in zone {2} {3}: {4}", kind, anchors.Count, zone.ZoneID, zone.Bounds,
                     string.Join(", ", anchors.Take(8).Select(s => string.Format("0x{0:X8} at {1}", s.Serial.Value, s.Location))) + (anchors.Count > 8 ? ", ..." : "")));
                 return false;
@@ -516,7 +518,7 @@ namespace Server.Engines.TerritoryControl
             if (first)
                 MiniBossMessage(miniboss, loc, Map, 40, message);
 
-            Console.WriteLine(
+            Utility.Monitor.WriteLineFormat(
                 "[TerritoryControl] Spawned miniboss {0} in district {1} at {2} ({3}).",
                 miniboss.Name,
                 Name,

@@ -21,6 +21,8 @@
 
 /* Scripts\misc\RazorNegotiator.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/23/2026, Adam (client enforcement enum; staff see the dialog; Razor 'Code' test keyed to the Razor policy)
  *      The Force/Warn bool pairs are one CoreAI.ClientEnforcement enum now (GMNCUOPolicy / GMNRZRPolicy). The CUO and
  *      Razor 'Code' tests share one routine, RazorFeatureControl.EnforceClientCodeTest. Two fixes fall out of it:
@@ -521,7 +523,7 @@ namespace Server.Misc
                     m.NetState.Dispose();
                 m_Table.Remove(m);
 
-                Console.WriteLine("Player {0} kicked (Failed Razor handshake)", m);
+                Utility.Monitor.WriteLineFormat("Player {0} kicked (Failed Razor handshake)", m);
             }
         }
         private sealed class BeginRazorHandshake : ProtocolExtension

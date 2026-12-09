@@ -21,6 +21,8 @@
 
 /* Scripts/Accounting/AccountsDatabase.cs
  * CHANGELOG
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 11/18/26, Adam (one account, any capitalisation)
  *  A username's row was matched case-sensitively, so 'Bram' and 'bram' became two rows with their own passwords (81 accounts
  *  in production's database), and a shard read whichever its own spelling hit. Now: a new table is NOCASE; every lookup and
@@ -427,7 +429,7 @@ namespace Server.Accounting
                 return;
             }
 
-            Console.WriteLine("Seeding accounts and syncing passwords from accounts.db.  Total accounts in accounts table: {0}.", Accounts.Table.Count);
+            Utility.Monitor.WriteLineFormat("Seeding accounts and syncing passwords from accounts.db.  Total accounts in accounts table: {0}.", Accounts.Table.Count);
 
             int count = 0;
 
@@ -468,13 +470,13 @@ namespace Server.Accounting
                 }
             }
 
-            Console.WriteLine("Seeded {0} accounts from accounts.db.  Total accounts in accounts table: {1}.", count, Accounts.Table.Count);
+            Utility.Monitor.WriteLineFormat("Seeded {0} accounts from accounts.db.  Total accounts in accounts table: {1}.", count, Accounts.Table.Count);
         }
 
         private static void VerboseMessage(string format, params object[] args)
         {
             if (Verbose)
-                Console.WriteLine(format, args);
+                Utility.Monitor.WriteLineFormat(format, args);
         }
     }
 

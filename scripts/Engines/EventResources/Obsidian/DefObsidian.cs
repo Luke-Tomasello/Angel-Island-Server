@@ -21,6 +21,8 @@
 
 /* Server/Engines/EventResources/Obsidian/DefObsidian.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/18/23, Yoar
  *      Initial version.
  */
@@ -148,7 +150,7 @@ namespace Server.Engines.EventResources
         {
             try
             {
-                Console.WriteLine("ObsidianSystem Saving...");
+                Utility.Monitor.WriteLine("ObsidianSystem Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -220,7 +222,7 @@ namespace Server.Engines.EventResources
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("ObsidianSystem Loading...");
+                Utility.Monitor.WriteLine("ObsidianSystem Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

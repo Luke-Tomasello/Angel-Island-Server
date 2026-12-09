@@ -21,6 +21,8 @@
 
 /* Misc/ClassNameTranslator.cs
  * ChangeLog :
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	7/20/05, erlein
  *		Initial creation.
  */
@@ -78,7 +80,7 @@ namespace Server.Misc
             string filePath = Path.Combine(Core.DataDirectory, "ClassTranslator.xml");
             if (!File.Exists(filePath))
             {
-                Console.WriteLine("ClassTranslator::LoadTranslator() - ClassTranslator.xml not found");
+                Utility.Monitor.WriteLine("ClassTranslator::LoadTranslator() - ClassTranslator.xml not found");
                 throw (new FileNotFoundException());
             }
 
@@ -101,7 +103,7 @@ namespace Server.Misc
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("ClassNameTranslator::LoadTranslator : Exception reading XML - {0}", e);
+                    Utility.Monitor.WriteLineFormat("ClassNameTranslator::LoadTranslator : Exception reading XML - {0}", e);
                 }
 
                 cur_trans++;

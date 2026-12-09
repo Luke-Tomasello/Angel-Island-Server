@@ -104,6 +104,11 @@ The server reports its version at startup: `Version 6.1.1360`. The first two num
 `Directory.Build.targets` explains how. A clone of this repository has no SVN to ask, so it builds as `6.1.0` (with a
 warning) unless you name the revision: `dotnet build "GMN Core.sln" -p:AppRevision=1360`.
 
+## Console output
+
+Use `Utility.Monitor` for shard console messages. The [console event guide](Docs/Wiki/Server_Console_Events.wiki)
+covers event categories, staff subscriptions, and the System Message format.
+
 ## World files
 
 A new server starts with a new world. To start from ours instead, the fully spawned worlds are in their own

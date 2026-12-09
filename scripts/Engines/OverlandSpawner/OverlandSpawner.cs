@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/OverlandSpawner/OverlandSpawner.cs
  * Changelog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	10/21/26, Adam
  *		OverlandSpawnerSpawn: when no valid treasure map location is available, abort (never place at 0,0),
  *		delete the unplaced mobile and its mount, and log the error on every failed attempt.
@@ -96,7 +98,7 @@ namespace Server.Engines.OverlandSpawner
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Server.Engines.OverlandSpawner : Exception {0}", e);
+                Utility.Monitor.WriteLineFormat("Server.Engines.OverlandSpawner : Exception {0}", e);
             }
 
             return null;
@@ -123,7 +125,7 @@ namespace Server.Engines.OverlandSpawner
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Server.Engines.OverlandSpawner : Exception {0}", e);
+                Utility.Monitor.WriteLineFormat("Server.Engines.OverlandSpawner : Exception {0}", e);
             }
 
             return null;

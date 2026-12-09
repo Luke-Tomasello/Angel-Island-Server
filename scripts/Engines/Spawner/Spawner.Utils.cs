@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\Spawner.Utils.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   5/22/2026, Adam:
  *      - New Module checkin
  */
@@ -132,7 +134,7 @@ namespace Server.Mobiles
         {
             if (Spawner.Instances.Count > 0)
             {
-                Console.WriteLine("Spawner maintenance running on {0} spawners...", Instances.Count.ToString());
+                Utility.Monitor.WriteLineFormat("Spawner maintenance running on {0} spawners...", Instances.Count.ToString());
                 // Look for broken template spawners
                 int bcount = Commands.FindSpawner.LogBrokenTemplateSpawners();
                 if (bcount > 0)

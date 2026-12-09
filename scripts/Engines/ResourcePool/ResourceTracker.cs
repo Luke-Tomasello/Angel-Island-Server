@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/ResourcePool/ResourcePool.cs
  * ChangeLog
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 11/16/21, Yoar
  *      BBS overhaul.
  *  04/27/05 Taran Kain
@@ -136,7 +138,7 @@ namespace Server.Engines.ResourcePool
 
             try
             {
-                Console.Write("ResourceTracker running...");
+                Utility.Monitor.Write("ResourceTracker running...");
 
                 sw.WriteLine("<html>");
                 sw.WriteLine("<head>");
@@ -216,9 +218,9 @@ namespace Server.Engines.ResourcePool
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("Error!");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Error!");
+                Utility.Monitor.WriteLine(ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
                 return;
             }
             finally
@@ -228,7 +230,7 @@ namespace Server.Engines.ResourcePool
             }
 
             TimeSpan ts = DateTime.UtcNow - begin;
-            Console.WriteLine("finished in {0} seconds.", (double)ts.Milliseconds / (double)1000);
+            Utility.Monitor.WriteLineFormat("finished in {0} seconds.", (double)ts.Milliseconds / (double)1000);
         }
     }
 }

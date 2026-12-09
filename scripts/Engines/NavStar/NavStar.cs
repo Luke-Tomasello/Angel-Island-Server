@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/NavStar/Navstar.cs
  * CHANGELOG
+ * 12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 3/26/2024, Adam,
  *    Complete rewrite. of the NavStar system. Smaller (works,) and easier to understand
  * 9/12/21, Adam:
@@ -132,7 +134,7 @@ namespace Server.Engines
         #region Serialization
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("NavStarContexts Saving...");
+            Utility.Monitor.WriteLine("NavStarContexts Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/NavStarContexts.bin", true);
@@ -168,17 +170,17 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Saves/NavStarContexts.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Saves/NavStarContexts.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         public static void Load()
         {
             if (File.Exists("Saves/NavStarContexts.bin"))
-                Console.WriteLine("NavStar Contexts Loading...");
+                Utility.Monitor.WriteLine("NavStar Contexts Loading...");
             else
             {
-                Console.WriteLine("No NavStar Contexts to Load.");
+                Utility.Monitor.WriteLine("No NavStar Contexts to Load.");
                 return;
             }
             try

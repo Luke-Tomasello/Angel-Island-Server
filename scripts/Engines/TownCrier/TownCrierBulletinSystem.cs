@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/TownCrierBulletinSystem/TownCrierBulletinSystem.cs
  * ChangeLog
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 8/18/22, Adam(Utc)
  * Convert all read/write of times to handle UTC (the server format.)
  *  All DateTime objects are written as UTC.
@@ -354,9 +356,9 @@ namespace Server.Engines
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Exception caught in tcbs_OnCommand: {0}", exc.Message);
-                System.Console.WriteLine("Command was: {0}", e.Command);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLineFormat("Exception caught in tcbs_OnCommand: {0}", exc.Message);
+                Utility.Monitor.WriteLineFormat("Command was: {0}", e.Command);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 
@@ -532,7 +534,7 @@ namespace Server.Engines
 
         public static void OnSave(WorldSaveEventArgs e)
         {
-            System.Console.WriteLine("TownCrierBulletinSystem Saving...");
+            Utility.Monitor.WriteLine("TownCrierBulletinSystem Saving...");
 
             try
             {
@@ -572,14 +574,14 @@ namespace Server.Engines
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Error in TownCrierBulletinSystem.OnSave(): " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Error in TownCrierBulletinSystem.OnSave(): " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 
         public static void OnLoad()
         {
-            System.Console.WriteLine("TownCrierBulletinSystem Loading...");
+            Utility.Monitor.WriteLine("TownCrierBulletinSystem Loading...");
 
             string filePath = Path.Combine(
                 Core.SavesDirectory,
@@ -608,7 +610,7 @@ namespace Server.Engines
                     }
                     catch
                     {
-                        Console.WriteLine("Warning: A TownCrierBulletinSystem ListEntry instance load failed");
+                        Utility.Monitor.WriteLine("Warning: A TownCrierBulletinSystem ListEntry instance load failed");
                     }
                 }
             }

@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\Spawn.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  9/3/22, Adam
  *  9/3/22 Created by Adam
  *  Create spawners from a database of spawner descriptions stored in:
@@ -176,7 +178,7 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Spawn: {0}", ex);
+                Utility.Monitor.WriteLineFormat("Spawn: {0}", ex);
                 LogHelper.LogException(ex);
             }
         }

@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/PlayerJusticeSystem/MacroerCommand.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  5/10/23, Yoar (PJUMBountyCap)
  *      Capped macroer bounty
  *	5/17/10, adam
@@ -201,8 +203,8 @@ namespace Server.Engines
                     catch (Exception except)
                     {
                         LogHelper.LogException(except);
-                        System.Console.WriteLine("Caught exception in [macroer command: {0}", except.Message);
-                        System.Console.WriteLine(except.StackTrace);
+                        Utility.Monitor.WriteLineFormat("Caught exception in [macroer command: {0}", except.Message);
+                        Utility.Monitor.WriteLine(except.StackTrace);
                     }
                 }
                 else

@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Pathing/SectorPathAlgorithm.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/14/06, Kit
  *      Add ( ) around bitshifts in for loops, for vc2005 comptability.
  *	7/03/06, Adam
@@ -113,7 +115,7 @@ namespace Server.PathAlgorithms.Sector
         {
             if (m_Nodes != null)
             {
-                Console.WriteLine("Deleting SectorNodes...");
+                Utility.Monitor.WriteLine("Deleting SectorNodes...");
                 m_Nodes = null;
             }
 
@@ -121,7 +123,7 @@ namespace Server.PathAlgorithms.Sector
             {
                 try
                 {
-                    Console.Write("Initializing SectorNodes...");
+                    Utility.Monitor.Write("Initializing SectorNodes...");
                     DateTime dt = DateTime.UtcNow;
 
                     m_Nodes = new SectorNode[Map.Felucca.Width >> Map.SectorShift, Map.Felucca.Height >> Map.SectorShift];
@@ -154,8 +156,8 @@ namespace Server.PathAlgorithms.Sector
                         }
                     }
 
-                    Console.WriteLine("done in {0} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
-                    Console.Write("Computing SectorNode network...");
+                    Utility.Monitor.WriteLineFormat("done in {0} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
+                    Utility.Monitor.Write("Computing SectorNode network...");
                     dt = DateTime.UtcNow;
                     MovementPath? mp = null;
 
@@ -220,8 +222,8 @@ namespace Server.PathAlgorithms.Sector
                         }
                     }
 
-                    Console.WriteLine("done in {0} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
-                    Console.Write("Finding islands...");
+                    Utility.Monitor.WriteLineFormat("done in {0} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
+                    Utility.Monitor.Write("Finding islands...");
                     dt = DateTime.UtcNow;
 
                     int nextIsland = 0;
@@ -260,13 +262,13 @@ namespace Server.PathAlgorithms.Sector
                         }
                     }
 
-                    Console.WriteLine("done in {0} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
+                    Utility.Monitor.WriteLineFormat("done in {0} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
                 }
                 catch (Exception ex)
                 {
                     LogHelper.LogException(ex);
-                    Console.WriteLine("error!");
-                    Console.WriteLine(ex);
+                    Utility.Monitor.WriteLine("error!");
+                    Utility.Monitor.WriteLineValue(ex);
                 }
             }
         }
@@ -282,7 +284,7 @@ namespace Server.PathAlgorithms.Sector
                     Core.LoggerShortcuts.BootError(string.Format("Error while reading SectorNode data from \"{0}\".", filename));
                     return;
                 }
-                Console.Write("Loading SectorNodes...");
+                Utility.Monitor.Write("Loading SectorNodes...");
                 DateTime dt = DateTime.UtcNow;
                 using (FileStream fs = new FileStream(filename, FileMode.Open))
                 {
@@ -316,14 +318,14 @@ namespace Server.PathAlgorithms.Sector
                         reader.Close();
                     }
                 }
-                Console.WriteLine("done in {0}ms.", (DateTime.UtcNow - dt).TotalMilliseconds);
+                Utility.Monitor.WriteLineFormat("done in {0}ms.", (DateTime.UtcNow - dt).TotalMilliseconds);
             }
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("error:");
-                Console.WriteLine(e.Message);
-                Console.WriteLine("SectorNode data must be recomputed.");
+                Utility.Monitor.WriteLine("error:");
+                Utility.Monitor.WriteLine(e.Message);
+                Utility.Monitor.WriteLine("SectorNode data must be recomputed.");
                 m_Nodes = null;
             }
         }
@@ -332,7 +334,7 @@ namespace Server.PathAlgorithms.Sector
         {
             try
             {
-                Console.Write("Saving SectorNodes...");
+                Utility.Monitor.Write("Saving SectorNodes...");
                 DateTime dt = DateTime.UtcNow;
                 if (!Directory.Exists(Core.DataDirectory))
                     Directory.CreateDirectory("Data");
@@ -354,13 +356,13 @@ namespace Server.PathAlgorithms.Sector
 
                     writer.Close();
                 }
-                Console.WriteLine("done in {0}ms.", (DateTime.UtcNow - dt).TotalMilliseconds);
+                Utility.Monitor.WriteLineFormat("done in {0}ms.", (DateTime.UtcNow - dt).TotalMilliseconds);
             }
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("error:");
-                Console.WriteLine(ex);
+                Utility.Monitor.WriteLine("error:");
+                Utility.Monitor.WriteLineValue(ex);
             }
         }
 
@@ -380,7 +382,7 @@ namespace Server.PathAlgorithms.Sector
             }
             catch
             {
-                Console.WriteLine("WARNING: SectorNode network corrupted.");
+                Utility.Monitor.WriteLine("WARNING: SectorNode network corrupted.");
                 return false;
             }
         }

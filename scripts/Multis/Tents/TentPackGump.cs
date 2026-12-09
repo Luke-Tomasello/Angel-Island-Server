@@ -21,6 +21,8 @@
 
 /* Scripts/Multis/Tent/TentPackGump.cs
  * ChangeLog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	8/03/06, weaver
  *		Fixed minor spelling + wording errors.
  *	5/23/06, weaver
@@ -128,7 +130,7 @@ namespace Server.Gumps
                     }
                     else
                     {
-                        Console.WriteLine("Invalid type detected");
+                        Utility.Monitor.WriteLine("Invalid type detected");
                         return;
                     }
 

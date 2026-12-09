@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/TourneyStoneAddon.cs
  * ChangeLog :
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/25/26, Adam
  *      Copy saved tourney stone components and keep each copy's rules independent.
  *  02/28/07, weaver
@@ -758,7 +760,7 @@ namespace Server.Items
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("TourneyStoneaddon : Exception reading XML - {0}", e);
+                    Utility.Monitor.WriteLineFormat("TourneyStoneaddon : Exception reading XML - {0}", e);
                 }
             }
         }

@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/ResourcePool/ResourceLogger.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  04/27/05 TK
  *		Removed annoying "Logging!" message each time a transaction was logged.
  *  02/11/05 Taran Kain
@@ -112,7 +114,7 @@ namespace Server.Engines.ResourcePool
                     }
                 default:
                     {
-                        Console.WriteLine("Error: Invalid save version for Resource Transaction.");
+                        Utility.Monitor.WriteLine("Error: Invalid save version for Resource Transaction.");
                         break;
                     }
             }
@@ -180,7 +182,7 @@ namespace Server.Engines.ResourcePool
 
         public static void OnSave(WorldSaveEventArgs e)
         {
-            Console.WriteLine("ResourceLogger saving...");
+            Utility.Monitor.WriteLine("ResourceLogger saving...");
 
             if (!Directory.Exists("Saves/ResourcePool"))
                 Directory.CreateDirectory("Saves/ResourcePool");
@@ -210,7 +212,7 @@ namespace Server.Engines.ResourcePool
 
         public static void OnLoad()
         {
-            Console.WriteLine("ResourceLogger loading...");
+            Utility.Monitor.WriteLine("ResourceLogger loading...");
             try
             {
                 if (!Directory.Exists("Saves/ResourcePool"))
@@ -241,7 +243,7 @@ namespace Server.Engines.ResourcePool
             }
             catch (FileNotFoundException)
             {
-                Console.WriteLine("Warning: ResourceLogger savefile not found. Reverting to defaults.");
+                Utility.Monitor.WriteLine("Warning: ResourceLogger savefile not found. Reverting to defaults.");
             }
         }
 
@@ -293,8 +295,8 @@ namespace Server.Engines.ResourcePool
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine("ResourceLogger error: Failed to open MasterHistory.dat for writing.");
-                    Console.WriteLine(e.ToString());
+                    Utility.Monitor.WriteLine("ResourceLogger error: Failed to open MasterHistory.dat for writing.");
+                    Utility.Monitor.WriteLine(e.ToString());
                 }
             }
 

@@ -1,5 +1,7 @@
 /*
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/30/26, Adam (PatchV283)
  *      Adopt both reviewed versions of the legacy Felucca Wrong installation in place.
  */
@@ -63,13 +65,13 @@ internal static class LegacyWrongAdoption
         if (result.AlreadyAdopted)
             return Defer("The existing Wrong receipt does not cover all reviewed items.");
 
-        Console.WriteLine($"PatchV283 adopted Wrong on Felucca. {adopted.Members.Count} existing items, restore ID {adopted.RestoreId}.");
+        Utility.Monitor.WriteLine($"PatchV283 adopted Wrong on Felucca. {adopted.Members.Count} existing items, restore ID {adopted.RestoreId}.");
         return adopted.Members.Count;
     }
 
     private static int? Defer(string reason)
     {
-        Console.WriteLine($"PatchV283 deferred Wrong adoption. {reason}");
+        Utility.Monitor.WriteLine($"PatchV283 deferred Wrong adoption. {reason}");
         return null;
     }
 }

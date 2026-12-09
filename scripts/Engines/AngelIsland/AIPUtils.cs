@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\AngelIsland\AIPUtils.cs
  * ChangeLog
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 8/31/21 Adam
  *	moved from CoreAI
  */
@@ -83,9 +85,9 @@ namespace Server
                 }
                 catch (Exception exc)
                 {
-                    System.Console.WriteLine("Send to Zen please: ");
-                    System.Console.WriteLine("Exception caught in Mobile.WipeLayers: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("Send to Zen please: ");
+                    Utility.Monitor.WriteLine("Exception caught in Mobile.WipeLayers: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
         }
 

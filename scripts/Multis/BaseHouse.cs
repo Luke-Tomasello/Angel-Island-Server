@@ -21,6 +21,8 @@
 
 /* Scripts/Multis/BaseHouse.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/15/2026, Adam (PermitLockboxes)
  *      Add PermitLockboxes: how many of the bonus lockboxes came from building permits (a subset of BonusLockboxes).
  *      Storage upgrade contracts exclude these when computing their lockbox gap, so permits stack on top of the storage tier
@@ -1113,8 +1115,8 @@ namespace Server.Multis
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Error in BaseHouse.SetSecurity(): " + e.Message);
-                Console.WriteLine(e.StackTrace.ToString());
+                Utility.Monitor.WriteLine("Error in BaseHouse.SetSecurity(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace.ToString());
             }
             return numberchecked;
         }

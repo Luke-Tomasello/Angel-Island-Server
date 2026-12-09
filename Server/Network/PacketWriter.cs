@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -81,7 +86,7 @@ namespace Server.Network
                     }
                     catch
                     {
-                        Console.WriteLine("net error");
+                        Utility.Monitor.WriteLine("net error");
                     }
                 }
             }
@@ -204,7 +209,7 @@ namespace Server.Network
         {
             if (value == null)
             {
-                Console.WriteLine("Network: Attempted to WriteAsciiFixed() with null value");
+                Utility.Monitor.WriteLine("Network: Attempted to WriteAsciiFixed() with null value");
                 value = string.Empty;
             }
 
@@ -240,7 +245,7 @@ namespace Server.Network
         {
             if (value == null)
             {
-                Console.WriteLine("Network: Attempted to WriteAsciiNull() with null value");
+                Utility.Monitor.WriteLine("Network: Attempted to WriteAsciiNull() with null value");
                 value = string.Empty;
             }
 
@@ -264,7 +269,7 @@ namespace Server.Network
         {
             if (value == null)
             {
-                Console.WriteLine("Network: Attempted to WriteLittleUniNull() with null value");
+                Utility.Monitor.WriteLine("Network: Attempted to WriteLittleUniNull() with null value");
                 value = string.Empty;
             }
 
@@ -291,7 +296,7 @@ namespace Server.Network
         {
             if (value == null)
             {
-                Console.WriteLine("Network: Attempted to WriteLittleUniFixed() with null value");
+                Utility.Monitor.WriteLine("Network: Attempted to WriteLittleUniFixed() with null value");
                 value = string.Empty;
             }
 
@@ -331,7 +336,7 @@ namespace Server.Network
         {
             if (value == null)
             {
-                Console.WriteLine("Network: Attempted to WriteBigUniNull() with null value");
+                Utility.Monitor.WriteLine("Network: Attempted to WriteBigUniNull() with null value");
                 value = string.Empty;
             }
 
@@ -358,7 +363,7 @@ namespace Server.Network
         {
             if (value == null)
             {
-                Console.WriteLine("Network: Attempted to WriteBigUniFixed() with null value");
+                Utility.Monitor.WriteLine("Network: Attempted to WriteBigUniFixed() with null value");
                 value = string.Empty;
             }
 

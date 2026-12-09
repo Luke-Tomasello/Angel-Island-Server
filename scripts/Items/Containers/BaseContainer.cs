@@ -21,6 +21,8 @@
 
 /* Scripts\Items\Containers\BaseContainer.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/11/2023, Adam
  *      Don't generate Enchanted Scrolls if we are in Angel Island Prison
  *  11/29/2023, Adam (StrongResourceBackpack)
@@ -196,8 +198,8 @@ namespace Server.Items
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Error in Container.OnItemLifted(): " + e.Message);
-                Console.WriteLine(e.StackTrace.ToString());
+                Utility.Monitor.WriteLine("Error in Container.OnItemLifted(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace.ToString());
             }
 
             base.OnItemLifted(from, item);

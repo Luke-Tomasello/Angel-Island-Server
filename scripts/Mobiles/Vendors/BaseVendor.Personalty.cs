@@ -21,6 +21,8 @@
 
 /* Scripts\Mobiles\Vendors\BaseVendor.Personalty.cs
  * Changelog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/21/2026, Adam
  *  Created.
  */
@@ -846,7 +848,7 @@ namespace Server.Mobiles
             {
                 SayTo(from, "Something is wrong. The promised payment is not here.");
 
-                Console.WriteLine(
+                Utility.Monitor.WriteLineFormat(
                     "Courier reward missing: courier item {0}, player {1} ({2}), destination {3} ({4}), reward serial {5}",
                     courier.Serial,
                     from,

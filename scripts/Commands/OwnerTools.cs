@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/OwnerTools.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/1/2026, Adam (ControlDebugger)
  *      Select nodes in the visualizer and find or blink the corresponding world items.
  *      Pass the displayed links to the visualizer for branch comparisons.
@@ -769,7 +771,7 @@ namespace Server.Commands
                 AddResponse($"Final Average (with scalars): {avgFinal:N2} gp");
                 AddResponse($"GlobalGoldScalar = {BulkOrderSystem.GlobalGoldScalar:F3} | System Scalar = {system.GoldScalar:F3}");
 
-                Console.WriteLine($"[TestBODValue] Vendor: {vendor.Name} | Count: {validBODs} | RawAvg: {avgRaw:F2} | FinalAvg: {avgFinal:F2}");
+                Utility.Monitor.WriteLine($"[TestBODValue] Vendor: {vendor.Name} | Count: {validBODs} | RawAvg: {avgRaw:F2} | FinalAvg: {avgFinal:F2}");
             }
         }
         public class TestBODValueAll
@@ -1390,7 +1392,7 @@ namespace Server.Commands
                 }
 
                 Map facet = facets[0];
-                Console.WriteLine("Spawnable Points Compiling...");
+                Utility.Monitor.WriteLine("Spawnable Points Compiling...");
                 Utility.TimeCheck tc = new Utility.TimeCheck();
                 tc.Start();
                 List<Point2D> candidates = capture.Areas.SelectMany(area => area.Bounds.PointsInRect2D()).Distinct().ToList();
@@ -1399,12 +1401,12 @@ namespace Server.Commands
                     .ToList();
                 SaveSpawnablePoints(capture.CaptureName, points);
                 tc.End();
-                Console.WriteLine("Compiled {0} points with {1} usable in {2}", candidates.Count, points.Count, tc.TimeTaken);
+                Utility.Monitor.WriteLineFormat("Compiled {0} points with {1} usable in {2}", candidates.Count, points.Count, tc.TimeTaken);
             }
 
             public static void SaveSpawnablePoints(string filename, List<Point2D> points)
             {
-                Console.WriteLine(string.Format("Saves/{0}.bin Saving...", filename));
+                Utility.Monitor.WriteLine(string.Format("Saves/{0}.bin Saving...", filename));
                 try
                 {
                     BinaryFileWriter writer = new BinaryFileWriter(string.Format("Saves/{0}.bin", filename), true);
@@ -1418,12 +1420,12 @@ namespace Server.Commands
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine(string.Format("Error writing Saves/{0}.bin", filename));
-                    Console.WriteLine(ex.ToString());
+                    Utility.Monitor.WriteLine(string.Format("Error writing Saves/{0}.bin", filename));
+                    Utility.Monitor.WriteLine(ex.ToString());
                     return;
                 }
 
-                Console.WriteLine(string.Format("Done writing Saves/{0}.bin", filename));
+                Utility.Monitor.WriteLine(string.Format("Done writing Saves/{0}.bin", filename));
             }
         }
         #endregion Compile Spawnable Points
@@ -2708,7 +2710,7 @@ namespace Server.Commands
                     foreach (Item item in mt.Items)
                     {
                         from.SendMessage("{0}", item.ToString());
-                        Console.WriteLine("{0}", item.ToString());
+                        Utility.Monitor.WriteLineFormat("{0}", item.ToString());
                         if (m_copy)
                             clipboard += item.ToString() + "\n";
                     }
@@ -2717,14 +2719,14 @@ namespace Server.Commands
                         ClipboardService.SetText(clipboard);
 
                     from.SendMessage("Total items: {0}", mt.Items.Count);
-                    Console.WriteLine("Total items: {0}", mt.Items.Count);
+                    Utility.Monitor.WriteLineFormat("Total items: {0}", mt.Items.Count);
                 }
                 else if (it != null)
                 {
                     foreach (Item item in it.Items)
                     {
                         from.SendMessage("{0}", item.ToString());
-                        Console.WriteLine("{0}", item.ToString());
+                        Utility.Monitor.WriteLineFormat("{0}", item.ToString());
                         if (m_copy)
                             clipboard += item.ToString() + "\n";
                     }
@@ -2733,7 +2735,7 @@ namespace Server.Commands
                         ClipboardService.SetText(clipboard);
 
                     from.SendMessage("Total items: {0}", it.Items.Count);
-                    Console.WriteLine("Total items: {0}", it.Items.Count);
+                    Utility.Monitor.WriteLineFormat("Total items: {0}", it.Items.Count);
                 }
                 else
                     from.SendMessage("That is neither a mobile or item.");
@@ -2903,8 +2905,8 @@ namespace Server.Commands
             LogHelper logger = new LogHelper("FindBuggedMap.log", true, true, true);
             try
             {
-                Console.WriteLine("Calculating bugged map tiles.");
-                Console.WriteLine("This will take 3-5 minutes...");
+                Utility.Monitor.WriteLine("Calculating bugged map tiles.");
+                Utility.Monitor.WriteLine("This will take 3-5 minutes...");
                 DateTime dt = DateTime.UtcNow;
                 Point2D last = new Point2D(0, 0);               // last point seen
                 Rectangle2D fel = Utility.WorldMap.BritWrap[0];    // our world
@@ -2943,7 +2945,7 @@ namespace Server.Commands
                         {
                             records.Add(new int[] { x, y, bd });
                             last = new Point2D(X, y);
-                            Console.Write(".");
+                            Utility.Monitor.Write(".");
                         }
                         continue;
                     }
@@ -2970,8 +2972,8 @@ namespace Server.Commands
                     logger.Log(LogType.Text, string.Format("Hole located at {0} {1} depth is {2}", records[ix][0], records[ix][1], records[ix][2]));
                 }
 
-                Console.WriteLine();
-                Console.WriteLine("done in {0:0.00} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
+                Utility.Monitor.WriteLine();
+                Utility.Monitor.WriteLineFormat("done in {0:0.00} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
                 e.Mobile.SendMessage("done in {0:0.00} seconds.", (DateTime.UtcNow - dt).TotalSeconds);
                 logger.Finish();
             }
@@ -3505,7 +3507,7 @@ namespace Server.Commands
                             break;                      // no more characters on this account
 
                         clobbered = true;
-                        Console.WriteLine("Clobbering character {0}.", acct[charndx].Name);
+                        Utility.Monitor.WriteLineFormat("Clobbering character {0}.", acct[charndx].Name);
                         ClobberMobile(acct[charndx]);
                     }
                 }
@@ -3516,9 +3518,9 @@ namespace Server.Commands
             }
 
             if (clobbered == true)
-                Console.WriteLine("Clobbering complete.");
+                Utility.Monitor.WriteLine("Clobbering complete.");
             else
-                Console.WriteLine("{0} not found.", e.ArgString);
+                Utility.Monitor.WriteLineFormat("{0} not found.", e.ArgString);
         }
         private static void ClobberMobile(Mobile m)
         {
@@ -4306,7 +4308,7 @@ namespace Server.Commands
         private static Dictionary<PlayerMobile, List<Item>> BackpackRecovery = new();
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("BackpackRecovery Saving...");
+            Utility.Monitor.WriteLine("BackpackRecovery Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/BackpackRecovery.bin", true);
@@ -4336,17 +4338,17 @@ namespace Server.Commands
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Saves/BackpackRecovery.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Saves/BackpackRecovery.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         public static void Load()
         {
             if (File.Exists("Saves/BackpackRecovery.bin"))
-                Console.WriteLine("Backpack Recovery Loading...");
+                Utility.Monitor.WriteLine("Backpack Recovery Loading...");
             else
             {
-                Console.WriteLine("No Backpack Recovery elements to Load.");
+                Utility.Monitor.WriteLine("No Backpack Recovery elements to Load.");
                 return;
             }
             try

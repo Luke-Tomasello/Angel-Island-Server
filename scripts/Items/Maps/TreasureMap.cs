@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Maps/TreasureMap.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/21/2026, Adam
  *  OnLoad: when there is no Angel Island Treasure.json, the generator prints the progress message
  *  ("Generating Treasure Map Locations. This may take a while...") instead of OnLoad. Loading is unchanged.
@@ -124,14 +126,14 @@ namespace Server.Items
             // No database: LoadLocations generates one, and the generator prints its own progress message
             bool generating = !File.Exists(Path.Combine(Core.DataDirectory, "Angel Island Treasure.json"));
             if (!generating)
-                Console.Write("Loading treasure map locations...");
+                Utility.Monitor.Write("Loading treasure map locations...");
 
             Utility.TimeCheck tc = new Utility.TimeCheck();
             tc.Start();
             int lcount = TreasureMapLocations.LoadLocations();
             tc.End();
             string s = string.Format("{0} Done. {1} locations {2} in: {3}", generating ? "Treasure map locations:" : "", lcount, generating ? "generated" : "loaded", tc.TimeTaken);
-            Console.WriteLine(s);
+            Utility.Monitor.WriteLine(s);
         }
         #endregion SETUP
 
@@ -944,10 +946,10 @@ namespace Server.Items
         {
             List<Point2D> list = new();
             if (File.Exists(pathname))
-                Console.WriteLine("Spawnable points Loading...");
+                Utility.Monitor.WriteLine("Spawnable points Loading...");
             else
             {
-                Console.WriteLine("No spawnable points to Load.");
+                Utility.Monitor.WriteLine("No spawnable points to Load.");
                 return list;
             }
             try
@@ -962,9 +964,9 @@ namespace Server.Items
 
                 reader.Close();
                 tc.End();
-                Console.WriteLine($"Loaded {list.Count} points in {tc.TimeTaken}");
+                Utility.Monitor.WriteLine($"Loaded {list.Count} points in {tc.TimeTaken}");
 
-                Console.WriteLine("Cleaning up points database...");
+                Utility.Monitor.WriteLine("Cleaning up points database...");
                 tc.Start();
                 List<Point2D> bad = new();
                 foreach (var p2d in list)
@@ -975,7 +977,7 @@ namespace Server.Items
                     list.Remove(p2d);
 
                 tc.End();
-                Console.WriteLine($"Removed {bad.Count} points, leaving in {list.Count} valid in {tc.TimeTaken}");
+                Utility.Monitor.WriteLine($"Removed {bad.Count} points, leaving in {list.Count} valid in {tc.TimeTaken}");
             }
             catch
             {

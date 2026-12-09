@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/LargeSouthForgeAddon.cs
 * ChangeLog
+*  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
 *  7/30/06, Kit
 *		Add Forge Bellows, Rise of the animated forges!
 */
@@ -72,9 +74,9 @@ namespace Server.Items
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                Console.WriteLine("Exception caught in LargeSouthforge addon Deserialization");
-                System.Console.WriteLine(exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Exception caught in LargeSouthforge addon Deserialization");
+                Utility.Monitor.WriteLine(exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
     }

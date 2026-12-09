@@ -21,6 +21,8 @@
 
 /* Server/World.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/26, Adam (Legacy save loading)
  *      Set the mobile record boundary for legacy Noble deserialization.
  *  12/3/26, Adam (Legacy save loading)
@@ -480,7 +482,7 @@ namespace Server
             m_Loaded = true;
             m_LoadingType = null;
 
-            Console.WriteLine("World: Loading...");
+            Utility.Monitor.WriteLine("World: Loading...");
 
             DateTime start = DateTime.UtcNow;
 
@@ -522,17 +524,17 @@ namespace Server
 
                             if (t == null)
                             {
-                                Console.WriteLine("failed");
-                                Console.WriteLine("Error: Type '{0}' was not found. Delete all of those types? (y/n)", typeName);
+                                Utility.Monitor.WriteLine("failed");
+                                Utility.Monitor.WriteLineFormat("Error: Type '{0}' was not found. Delete all of those types? (y/n)", typeName);
 
                                 if (Console.ReadLine() == "y")
                                 {
                                     types.Add(null);
-                                    Console.Write("World: Loading...");
+                                    Utility.Monitor.Write("World: Loading...");
                                     continue;
                                 }
 
-                                Console.WriteLine("Types will not be deleted. An exception will be thrown when you press return");
+                                Utility.Monitor.WriteLine("Types will not be deleted. An exception will be thrown when you press return");
 
                                 throw new Exception(string.Format("Bad type '{0}'", typeName));
                             }
@@ -616,17 +618,17 @@ namespace Server
 
                             if (t == null)
                             {
-                                Console.WriteLine("failed");
-                                Console.WriteLine("Error: Type '{0}' was not found. Delete all of those types? (y/n)", typeName);
+                                Utility.Monitor.WriteLine("failed");
+                                Utility.Monitor.WriteLineFormat("Error: Type '{0}' was not found. Delete all of those types? (y/n)", typeName);
 
                                 if (Console.ReadLine() == "y")
                                 {
                                     types.Add(null);
-                                    Console.Write("World: Loading...");
+                                    Utility.Monitor.Write("World: Loading...");
                                     continue;
                                 }
 
-                                Console.WriteLine("Types will not be deleted. An exception will be thrown when you press return");
+                                Utility.Monitor.WriteLine("Types will not be deleted. An exception will be thrown when you press return");
 
                                 throw new Exception(string.Format("Bad type '{0}'", typeName));
                             }
@@ -921,18 +923,18 @@ namespace Server
 
             if (failedItems || failedMobiles || failedGuilds || failedRegions)
             {
-                Console.WriteLine("An error was encountered while loading a saved object");
+                Utility.Monitor.WriteLine("An error was encountered while loading a saved object");
 
-                Console.WriteLine(" - Type: {0}", failedType);
-                Console.WriteLine(" - Serial: {0}", failedSerial);
+                Utility.Monitor.WriteLineFormat(" - Type: {0}", failedType);
+                Utility.Monitor.WriteLineFormat(" - Serial: {0}", failedSerial);
 
-                Console.WriteLine("Delete the object? (y/n)");
+                Utility.Monitor.WriteLine("Delete the object? (y/n)");
 
                 if (Console.ReadLine() == "y")
                 {
                     if (failedType != typeof(BaseGuild) && !failedType.IsSubclassOf(typeof(Region)))
                     {
-                        Console.WriteLine("Delete all objects of that type? (y/n)");
+                        Utility.Monitor.WriteLine("Delete all objects of that type? (y/n)");
 
                         if (Console.ReadLine() == "y")
                         {
@@ -965,7 +967,7 @@ namespace Server
                     SaveIndex(regions, regionIdxPath);
                 }
 
-                Console.WriteLine("After pressing return an exception will be thrown and the server will terminate");
+                Utility.Monitor.WriteLine("After pressing return an exception will be thrown and the server will terminate");
                 Console.ReadLine();
 
                 throw new Exception(string.Format("Load failed (items={0}, mobiles={1}, guilds={2}, regions={3}, type={4}, serial={5})", failedItems, failedMobiles, failedGuilds, failedRegions, failedType, failedSerial), failed);
@@ -1007,7 +1009,7 @@ namespace Server
 
             LegacySpawnerTemplates.UpgradeWorld(m_Items.Values);
 
-            Console.WriteLine("done ({1} items, {2} mobiles) ({0:F1} seconds)", (DateTime.UtcNow - start).TotalSeconds, m_Items.Count, m_Mobiles.Count);
+            Utility.Monitor.WriteLineFormat("done ({1} items, {2} mobiles) ({0:F1} seconds)", (DateTime.UtcNow - start).TotalSeconds, m_Items.Count, m_Mobiles.Count);
 
         }
 
@@ -1096,7 +1098,7 @@ namespace Server
             // we make certain we cannot save when we are in ServerWars
             if (World.SaveType == World.SaveOption.NoSaves)
             {
-                Console.WriteLine("Error: Save aborted: World.SaveType == World.SaveOption.NoSaves");
+                Utility.Monitor.WriteLine("Error: Save aborted: World.SaveType == World.SaveOption.NoSaves");
                 return;
             }
 
@@ -1109,7 +1111,7 @@ namespace Server
                 if (message)
                     Broadcast(0x35, true, "The world is saving, please wait.");
 
-                Console.WriteLine("World: Saving...");
+                Utility.Monitor.WriteLine("World: Saving...");
                 long startTime = System.Diagnostics.Stopwatch.GetTimestamp();
 
                 Directory.CreateDirectory("Saves/Mobiles/");
@@ -1144,7 +1146,7 @@ namespace Server
                 }
 
                 double seconds = System.Diagnostics.Stopwatch.GetElapsedTime(startTime).TotalSeconds;
-                Console.WriteLine("done in {0:F1} seconds.", seconds);
+                Utility.Monitor.WriteLineFormat("done in {0:F1} seconds.", seconds);
 
                 if (message)
                     Broadcast(0x35, true, "World save complete. The entire process took {0:F1} seconds.", seconds);
@@ -1490,7 +1492,7 @@ namespace Server
                 }
                 else
                 {
-                    Console.WriteLine($"Unable to remove {m}");
+                    Utility.Monitor.WriteLine($"Unable to remove {m}");
                 }
             }
         }
@@ -1507,7 +1509,7 @@ namespace Server
                 }
                 else
                 {
-                    Console.WriteLine($"Unable to remove {i}");
+                    Utility.Monitor.WriteLine($"Unable to remove {i}");
                 }
             }
 

@@ -21,6 +21,8 @@
 
 /* Server/Engines/Stahlrim/DefStahlrim.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/18/23, Yoar
  *      Initial version.
  */
@@ -148,7 +150,7 @@ namespace Server.Engines.EventResources
         {
             try
             {
-                Console.WriteLine("StahlrimSystem Saving...");
+                Utility.Monitor.WriteLine("StahlrimSystem Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -204,7 +206,7 @@ namespace Server.Engines.EventResources
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("StahlrimSystem Loading...");
+                Utility.Monitor.WriteLine("StahlrimSystem Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

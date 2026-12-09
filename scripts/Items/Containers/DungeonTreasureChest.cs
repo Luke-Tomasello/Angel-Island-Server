@@ -21,6 +21,8 @@
 
 /* Items/Containers/DungeonTreasureChest.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/14/2023, Adam (LifeSpan(TimeSpan life))
  *      Add LifeSpan so Camps can control when the chest decays.
  *  6/21/2023, Adam
@@ -1085,8 +1087,8 @@ namespace Server.Items
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Exception caught in Spawner.Refresh: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("Exception caught in Spawner.Refresh: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
 

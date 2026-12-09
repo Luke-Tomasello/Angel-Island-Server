@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -201,13 +206,13 @@ namespace Server.Engines.Chat
                 }
                 else
                 {
-                    Console.WriteLine("Client: {0}: Unknown chat action 0x{1:X}: {2}", state, actionID, param);
+                    Utility.Monitor.WriteLineFormat("Client: {0}: Unknown chat action 0x{1:X}: {2}", state, actionID, param);
                 }
             }
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLineValue(e);
             }
         }
     }

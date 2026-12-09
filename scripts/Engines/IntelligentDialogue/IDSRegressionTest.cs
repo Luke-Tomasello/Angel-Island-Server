@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -68,7 +73,7 @@ namespace Server.Engines
                 m_mobile = m;
                 m_target = target;
                 Priority = TimerPriority.FiftyMS;
-                System.Console.WriteLine("Regression timer started.");
+                Utility.Monitor.WriteLine("Regression timer started.");
                 Start();
             }
 
@@ -143,8 +148,8 @@ namespace Server.Engines
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    System.Console.WriteLine("Exception Caught in Regression timer: " + e.Message);
-                    System.Console.WriteLine(e.StackTrace);
+                    Utility.Monitor.WriteLine("Exception Caught in Regression timer: " + e.Message);
+                    Utility.Monitor.WriteLine(e.StackTrace);
                 }
             }
         }

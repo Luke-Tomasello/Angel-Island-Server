@@ -21,6 +21,8 @@
 
 /* Scripts\Misc\Titles.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/17/26, Adam (-uomc composer start)
  *      ComposerTitle: the composer title on its own, for the composer's cloak.
  *  4/19/23, Yoar
@@ -305,8 +307,8 @@ namespace Server.Misc
                         catch (Exception exc)
                         {
                             LogHelper.LogException(exc);
-                            System.Console.WriteLine("Caught exception in Titles: " + exc.Message);
-                            System.Console.WriteLine(exc.StackTrace);
+                            Utility.Monitor.WriteLine("Caught exception in Titles: " + exc.Message);
+                            Utility.Monitor.WriteLine(exc.StackTrace);
                         }
 
                         if (iobtitle.Length > 0)

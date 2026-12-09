@@ -21,6 +21,8 @@
 
 /* scripts\Misc\WinterEventSystem.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/6/26, Adam (Wild Hunt)
  *      Restore the army and hit point controls. Read the original and retired XML formats.
  *  10/7/26, Claude
@@ -464,7 +466,7 @@ namespace Server.Misc
         {
             try
             {
-                Console.WriteLine("WinterEventSystem Saving...");
+                Utility.Monitor.WriteLine("WinterEventSystem Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -522,7 +524,7 @@ namespace Server.Misc
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("WinterEventSystem Loading...");
+                Utility.Monitor.WriteLine("WinterEventSystem Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

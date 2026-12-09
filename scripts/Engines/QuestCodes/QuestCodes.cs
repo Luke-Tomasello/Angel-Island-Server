@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\QuestCodes\QuestCodes.cs
  * CHANGELOG:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	2/27/23, Adam
  *		first time check in
  */
@@ -156,7 +158,7 @@ namespace Server.Engines.QuestCodes
             if (!File.Exists("Saves/QuestCodes.bin"))
                 return;
 
-            Console.WriteLine("QuestCodes Loading...");
+            Utility.Monitor.WriteLine("QuestCodes Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/QuestCodes.bin", FileMode.Open, FileAccess.Read)));
@@ -189,7 +191,7 @@ namespace Server.Engines.QuestCodes
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("QuestCodes Saving...");
+            Utility.Monitor.WriteLine("QuestCodes Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/QuestCodes.bin", true);
@@ -214,8 +216,8 @@ namespace Server.Engines.QuestCodes
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Saves/QuestCodes.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Saves/QuestCodes.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

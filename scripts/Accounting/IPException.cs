@@ -21,6 +21,8 @@
 
 /* Scripts\Accounting\IPException.cs
  *	CHANGELOG
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 11/18/26, Adam (account restrictions)
  *  IP exceptions work again, per shard: Engines/Restrictions (GetLimit, SetLimit, Remove, GetAllIPs ask it; the
  *  account limiter uses Restrictions.AccountLimit). ipexception.xml is read at world load only for PatchV276 and never
@@ -189,13 +191,13 @@ namespace Server.Accounting
         {
             try
             {
-                Console.Write("Loading IP exceptions from '{0}'...", FileName);
+                Utility.Monitor.WriteFormat("Loading IP exceptions from '{0}'...", FileName);
 
                 string filePath = Path.Combine(Folder, FileName);
 
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine(" Aborting, file doesn't exist.");
+                    Utility.Monitor.WriteLine(" Aborting, file doesn't exist.");
                     return;
                 }
 
@@ -217,7 +219,7 @@ namespace Server.Accounting
                     }
                 }
 
-                Console.WriteLine(" Done, loaded {0} IP exceptions.", count);
+                Utility.Monitor.WriteLineFormat(" Done, loaded {0} IP exceptions.", count);
             }
             catch (Exception ex)
             {
@@ -488,7 +490,7 @@ namespace Server.Accounting
         private static void VerboseMessage(string format, params object[] args)
         {
             if (Verbose)
-                Console.WriteLine(format, args);
+                Utility.Monitor.WriteLineFormat(format, args);
         }
     }
 }

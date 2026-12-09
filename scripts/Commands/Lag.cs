@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/Lag.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/14/26, Adam (what ran)
  *      The log entry names what ran lately: the main-thread work that took 50 ms or longer in the last 5 minutes
  *      (Diagnostics\SlowWork.cs) and cron's recent tasks with when and how long. Staff get that report in game
@@ -77,7 +79,7 @@ namespace Server.Commands
                     lh.Log(LogType.Mobile, from, string.Join(" ", Report(shardTime: false))); //adam: added schduled tasks! (and the slow work)
 
                     //Requested by Adam:
-                    Console.WriteLine("Lag at: {0}", DateTime.UtcNow.ToShortTimeString());
+                    Utility.Monitor.WriteLineFormat("Lag at: {0}", DateTime.UtcNow.ToShortTimeString());
 
                     // Update LastLagTime on PlayerMobile
                     pm.LastLagTime = DateTime.UtcNow;

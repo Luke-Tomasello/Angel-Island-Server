@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /* CHANGELOG:
  *  12/4/26, Adam (Legacy mount templates)
  *      Audit the unridden backing item with its original mount.
@@ -96,7 +101,7 @@ internal static class LegacySpawnerTemplates
         {
             if (conversion.RetainReason is string reason)
             {
-                Console.WriteLine($"Spawner templates kept {conversion.Source.GetType().Name} {conversion.Source.Serial}. {reason}.");
+                Utility.Monitor.WriteLine($"Spawner templates kept {conversion.Source.GetType().Name} {conversion.Source.Serial}. {reason}.");
                 continue;
             }
 
@@ -105,7 +110,7 @@ internal static class LegacySpawnerTemplates
         }
 
         int slots = conversions.Sum(conversion => conversion.Bindings.Length);
-        Console.WriteLine($"Spawner templates upgraded {slots} slots and released {released} Internal templates for Cron.");
+        Utility.Monitor.WriteLine($"Spawner templates upgraded {slots} slots and released {released} Internal templates for Cron.");
         return slots;
     }
 

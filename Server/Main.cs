@@ -106,6 +106,8 @@
 
 /* Server\Main.cs
  * ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/26, Adam (Legacy save loading)
  *      Enable Windows-1252 decoding for historical ResourcePool XML.
  *      Exit failed legacy save workers immediately so Windows Error Reporting cannot stall the queue.
@@ -1710,8 +1712,8 @@ namespace Server
 
         private static void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
-            Console.WriteLine(e.IsTerminating ? "Error:" : "Warning:");
-            Console.WriteLine(e.ExceptionObject);
+            Utility.Monitor.WriteLine(e.IsTerminating ? "Error:" : "Warning:");
+            Utility.Monitor.WriteLineValue(e.ExceptionObject);
 
             if (e.IsTerminating)
             {
@@ -1746,7 +1748,7 @@ namespace Server
                     if (SocketPool.Created)
                         SocketPool.Destroy();
 
-                    Console.WriteLine("This exception is fatal, press return to exit");
+                    Utility.Monitor.WriteLine("This exception is fatal, press return to exit");
                     Console.ReadLine();
                 }
 
@@ -1849,7 +1851,7 @@ namespace Server
 
             m_Closing = true;
 
-            Console.Write("Exiting...");
+            Utility.Monitor.Write("Exiting...");
 
             if (!m_Crashed)
                 EventSink.InvokeShutdown(new ShutdownEventArgs());
@@ -1859,7 +1861,7 @@ namespace Server
 
             Timer.TimerThread.Set();
 
-            Console.WriteLine("done");
+            Utility.Monitor.WriteLine("done");
         }
 
         private static AutoResetEvent m_Signal = new AutoResetEvent(true);
@@ -2197,7 +2199,7 @@ namespace Server
             if ((platform == 4) || (platform == 128))
             { // MS 4, MONO 128
                 m_Unix = true;
-                Console.WriteLine("Core: Unix environment detected");
+                Utility.Monitor.WriteLine("Core: Unix environment detected");
             }
             else
             {
@@ -2312,7 +2314,7 @@ namespace Server
                 "Core: No server specified.",
                 ConsoleColorWarning());
 
-            Console.Write(
+            Utility.Monitor.Write(
                 "Enter server (-uoai / -uosp [-Siege[1|2]] / -uomo / -uose [-Season[1|2|...]] / -uoup / -uomc / -uols): ");
 
             string input = Console.ReadLine()?.Trim() ?? string.Empty;
@@ -2767,7 +2769,7 @@ namespace Server
 
         private static bool ConfirmSaveAdoption(string prompt)
         {
-            Console.WriteLine(prompt);
+            Utility.Monitor.WriteLine(prompt);
             string? answer = Console.ReadLine()?.Trim();
             return string.Equals(answer, "y", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(answer, "yes", StringComparison.OrdinalIgnoreCase);
@@ -2958,32 +2960,32 @@ namespace Server
                             if (t.GetConstructor(ctorTypes) == null)
                             {
                                 if (!warned)
-                                    Console.WriteLine("Warning: {0}", t);
+                                    Utility.Monitor.WriteLineFormat("Warning: {0}", t);
 
                                 warned = true;
-                                Console.WriteLine("       - No serialization constructor");
+                                Utility.Monitor.WriteLine("       - No serialization constructor");
                             }
 
                         if (t.GetMethod("Serialize", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) == null)
                         {
                             if (!warned)
-                                Console.WriteLine("Warning: {0}", t);
+                                Utility.Monitor.WriteLineFormat("Warning: {0}", t);
 
                             warned = true;
-                            Console.WriteLine("       - No Serialize() method");
+                            Utility.Monitor.WriteLine("       - No Serialize() method");
                         }
 
                         if (t.GetMethod("Deserialize", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) == null)
                         {
                             if (!warned)
-                                Console.WriteLine("Warning: {0}", t);
+                                Utility.Monitor.WriteLineFormat("Warning: {0}", t);
 
                             warned = true;
-                            Console.WriteLine("       - No Deserialize() method");
+                            Utility.Monitor.WriteLine("       - No Deserialize() method");
                         }
 
                         if (warned)
-                            Console.WriteLine();
+                            Utility.Monitor.WriteLine();
                     }
                     catch (Exception ex) { EventSink.InvokeLogException(new LogExceptionEventArgs(ex)); }
                 }
@@ -3031,13 +3033,13 @@ namespace Server
                 {
                     // 4/4/23, Adam: Add individual object initialization. Unlike Initialize, WorldLoaded provides initialization
                     //  where the context of the object is known.
-                    Console.WriteLine("Initializing {0} items", World.Items.Count);
+                    Utility.Monitor.WriteLineFormat("Initializing {0} items", World.Items.Count);
                     foreach (Item item_dsr in World.Items.Values)
                         if (item_dsr != null) item_dsr.WorldLoaded();
-                    Console.WriteLine("Initializing {0} Mobiles", World.Mobiles.Count);
+                    Utility.Monitor.WriteLineFormat("Initializing {0} Mobiles", World.Mobiles.Count);
                     foreach (Mobile mobile_dsr in World.Mobiles.Values)
                         if (mobile_dsr != null) mobile_dsr.WorldLoaded();
-                    Console.WriteLine("{0} objects initialized", World.Items.Count + World.Mobiles.Count);
+                    Utility.Monitor.WriteLineFormat("{0} objects initialized", World.Items.Count + World.Mobiles.Count);
                 }
                 catch when (!LegacySaveWorker.Active) {; }
             }

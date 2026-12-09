@@ -1,5 +1,7 @@
 /*
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/6/26, Adam (PatchV280)
  *      Verify the expanded Dagger Isle Christmas package alongside the original.
  *  11/28/26, Adam (PatchV280)
@@ -110,7 +112,7 @@ internal static class Xmas2023Cleanup
             int removed = FreezeDryPackage.Format(receipt);
             if (removed != members.Count)
                 throw new InvalidOperationException($"Removed {removed}/{members.Count} reviewed objects.");
-            Console.WriteLine($"PatchV280 removed {removed} reviewed Xmas items. The portable package is ready to restore.");
+            Utility.Monitor.WriteLine($"PatchV280 removed {removed} reviewed Xmas items. The portable package is ready to restore.");
             return removed;
         }
         catch (Exception ex)
@@ -155,7 +157,7 @@ internal static class Xmas2023Cleanup
 
     private static int? Defer(string reason)
     {
-        Console.WriteLine($"PatchV280 skipped Xmas cleanup. {reason}");
+        Utility.Monitor.WriteLine($"PatchV280 skipped Xmas cleanup. {reason}");
         return null;
     }
 }

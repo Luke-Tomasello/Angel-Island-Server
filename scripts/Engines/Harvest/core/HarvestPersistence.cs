@@ -21,6 +21,8 @@
 
 /* Engines/Harvest/Core/HarvestPersistence.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/10/21, Yoar
  *      Added File.Exists checks to avoid errors on WorldLoad using a fresh save.
  *  11/10/21, Yoar
@@ -48,7 +50,7 @@ namespace Server.Engines.Harvest
             if (!Enabled)
                 return;
 
-            Console.WriteLine("HarvestPersistence Saving...");
+            Utility.Monitor.WriteLine("HarvestPersistence Saving...");
 
             if (!Directory.Exists(Folder))
                 Directory.CreateDirectory(Folder);
@@ -66,7 +68,7 @@ namespace Server.Engines.Harvest
             if (!Enabled)
                 return;
 
-            Console.WriteLine("HarvestPersistence Loading...");
+            Utility.Monitor.WriteLine("HarvestPersistence Loading...");
 
             Type[] types = ReadTypes();
 
@@ -132,7 +134,7 @@ namespace Server.Engines.Harvest
             }
             catch (Exception e)
             {
-                Console.WriteLine("HarvestPersistence Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("HarvestPersistence Error: {0}", e);
             }
         }
 
@@ -194,7 +196,7 @@ namespace Server.Engines.Harvest
             }
             catch (Exception e)
             {
-                Console.WriteLine("HarvestPersistence Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("HarvestPersistence Error: {0}", e);
             }
         }
 
@@ -234,7 +236,7 @@ namespace Server.Engines.Harvest
             }
             catch (Exception e)
             {
-                Console.WriteLine("HarvestPersistence Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("HarvestPersistence Error: {0}", e);
             }
         }
 
@@ -262,7 +264,7 @@ namespace Server.Engines.Harvest
             }
             catch (Exception e)
             {
-                Console.WriteLine("HarvestPersistence Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("HarvestPersistence Error: {0}", e);
             }
 
             return types;

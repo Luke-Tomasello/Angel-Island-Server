@@ -21,6 +21,8 @@
 
 /* Scripts/Gumps/BountyLedgerGump.cs
  *	ChangeLog:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 12/29/06, Kit
  *     Added additional sanity checking in OnTarget due to exception log report.
  * 9/27/05, Adam
@@ -158,7 +160,7 @@ namespace Server.Gumps
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine(ex.ToString());
             }
 
             // Turn page button
@@ -238,8 +240,8 @@ namespace Server.Gumps
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("BountyLedgerGump: Error in AddIndex");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("BountyLedgerGump: Error in AddIndex");
+                Utility.Monitor.WriteLineValue(e);
             }
 
             for (int page = 0; page < 8; ++page)
@@ -260,8 +262,8 @@ namespace Server.Gumps
                     catch (Exception e)
                     {
                         LogHelper.LogException(e);
-                        Console.WriteLine("BountyLedgerGump: Error in AddDetails");
-                        Console.WriteLine(e);
+                        Utility.Monitor.WriteLine("BountyLedgerGump: Error in AddDetails");
+                        Utility.Monitor.WriteLineValue(e);
                     }
                 }
 
@@ -475,7 +477,7 @@ namespace Server.Gumps
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine(ex.ToString());
                 // from, target
             }
         }

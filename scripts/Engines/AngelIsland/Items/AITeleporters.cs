@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/AngelIsland/AITeleporters.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/22/26, Adam (Server Wars test)
  *      CheckParole: Server Wars is AutoRestart.Restarting (the restart no longer turns saves off; it asked "saves off
  *      and restarting").
@@ -928,7 +930,7 @@ namespace Server.Items
 
             //Pix: the AIEscapeExit shouldn't be saved... so we should delete it if
             // it's there on world load.
-            System.Console.WriteLine("Deleting AIEscapeExit on world load!");
+            Utility.Monitor.WriteLine("Deleting AIEscapeExit on world load!");
             this.Delete();
         }
     }
@@ -1165,7 +1167,7 @@ namespace Server.Items
 
             //Pix: the AICaveEntrance shouldn't be saved... so we should delete it if
             // it's there on world load.
-            System.Console.WriteLine("Deleting AICaveEntrance on world load!");
+            Utility.Monitor.WriteLine("Deleting AICaveEntrance on world load!");
             this.Delete();
         }
     }

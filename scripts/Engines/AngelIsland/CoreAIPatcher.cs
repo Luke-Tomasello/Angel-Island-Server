@@ -21,6 +21,8 @@
 
 /* Engines/AngelIsland/CoreAIPatcher.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/8/26, Adam (PatchV292)
  *      Append PatchV292 to name the conservatory music boxes.
  *  12/7/26, Adam (PatchV289)
@@ -516,7 +518,7 @@ namespace Server
 
             if (patchTable == null)
             {
-                Console.WriteLine("Patch history unavailable.");
+                Utility.Monitor.WriteLine("Patch history unavailable.");
                 return;
             }
 
@@ -531,7 +533,7 @@ namespace Server
 
             if (lastApplied == 0)
             {
-                Console.WriteLine("No patches applied.");
+                Utility.Monitor.WriteLine("No patches applied.");
                 return;
             }
 
@@ -543,14 +545,14 @@ namespace Server
 
             if (missing.Count == 0)
             {
-                Console.WriteLine($"Patches 1-{lastApplied} applied.");
+                Utility.Monitor.WriteLine($"Patches 1-{lastApplied} applied.");
             }
             else
             {
                 // Gaps are not necessarily errors. A patch may be retired or simply
                 // not applicable to this shard, leaving its PatchTable entry unset.
-                Console.WriteLine($"Patch history through V{lastApplied}.");
-                Console.WriteLine(
+                Utility.Monitor.WriteLine($"Patch history through V{lastApplied}.");
+                Utility.Monitor.WriteLine(
                     $"Not applied: {string.Join(", ", missing.Select(i => $"V{i}"))}");
             }
         }
@@ -565,23 +567,23 @@ namespace Server
 
                 if (!File.Exists(path))
                 {
-                    Console.WriteLine($"{lib.AssemblyName}  range {lib.FirstPatch}-{lib.LastPatch}  MISSING");
+                    Utility.Monitor.WriteLine($"{lib.AssemblyName}  range {lib.FirstPatch}-{lib.LastPatch}  MISSING");
                     ok = false;
                     continue;
                 }
 
                 if (!TryValidateContract(path, lib, out string detail))
                 {
-                    Console.WriteLine($"{lib.AssemblyName}  range {lib.FirstPatch}-{lib.LastPatch}  INVALID  {detail}");
+                    Utility.Monitor.WriteLine($"{lib.AssemblyName}  range {lib.FirstPatch}-{lib.LastPatch}  INVALID  {detail}");
                     ok = false;
                     continue;
                 }
 
-                Console.WriteLine($"{lib.AssemblyName}  range {lib.FirstPatch}-{lib.LastPatch}  ready to load");
+                Utility.Monitor.WriteLine($"{lib.AssemblyName}  range {lib.FirstPatch}-{lib.LastPatch}  ready to load");
                 ready++;
             }
 
-            Console.WriteLine($"Patch libraries: {ready}/{PatchLibraries.Length} ready to load");
+            Utility.Monitor.WriteLine($"Patch libraries: {ready}/{PatchLibraries.Length} ready to load");
             return ok;
         }
         private static bool TryValidateContract(string path, PatchLibraryInfo lib, out string detail)

@@ -21,6 +21,8 @@
 
 /* Scripts\Mobiles\Base\BaseHuman.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/21/08, Adam
  *      Thread is not user-suspended; it cannot be resumed.
  *          at System.Threading.Thread.ResumeInternal()
@@ -217,7 +219,7 @@ namespace Server.Mobiles
             string filename = string.Format("{0}.z5", StoryFile);
             if (!System.IO.File.Exists(Path.Combine(Core.DataDirectory, filename)))
             {
-                Console.WriteLine("Error: {0} does not exist", Path.Combine(Core.DataDirectory, filename));
+                Utility.Monitor.WriteLineFormat("Error: {0} does not exist", Path.Combine(Core.DataDirectory, filename));
                 return false;
             }
             // allocate a conversation, thread, and start it

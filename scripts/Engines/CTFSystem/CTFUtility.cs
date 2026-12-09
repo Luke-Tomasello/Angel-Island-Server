@@ -30,6 +30,8 @@
  *		o New function RefreshPlayers() called from NewRound() to refresh all player stats (between rounds)
  * 4/10/10, adam
  *		initial framework.
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  */
 
 using Server.Diagnostics;
@@ -368,7 +370,7 @@ namespace Server.Engines
 
         public void Say(string text)
         {   // realtime feedback
-            Console.WriteLine(text);
+            Utility.Monitor.WriteLine(text);
             PublicOverheadMessage(0, 0x3B2, false, text);
         }
 

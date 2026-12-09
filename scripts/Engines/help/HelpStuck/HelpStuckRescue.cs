@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Help/HelpStuck/HelpStuckRescue.cs
  * Changelog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/15/2026, Adam (Help Stuck: HelpStuck.log history)
  *      HelpStuck.log now records each refusal at request, with what the player was told: Refused stuck player:
  *      "<text>" (a cliloc refusal by its text, Cliloc.Lookup; no message of its own, e.g. a region's refusal: the
@@ -466,8 +468,8 @@ namespace Server.Menus.Questions
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    Console.WriteLine("Exception caught in RescueTicket.OnTick: " + exc.Message);
-                    Console.WriteLine(exc.StackTrace?.ToString());
+                    Utility.Monitor.WriteLine("Exception caught in RescueTicket.OnTick: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace?.ToString());
                 }
             }
         }

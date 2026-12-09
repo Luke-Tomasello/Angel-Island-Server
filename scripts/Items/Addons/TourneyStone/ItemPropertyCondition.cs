@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/TourneyStone/ItemPropertyCondition.cs
  * ChangeLog :
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  02/28/07, weaver
  *		Added safety check to ensure object being passed is correct.
  * 	02/25/07, weaver
@@ -121,7 +123,7 @@ namespace Server.Items
                         }
                         catch (Exception exc)
                         {
-                            Console.WriteLine("TourneyStoneAddon: Exception - (trying to convert {1} to integer)", exc, sNum);
+                            Utility.Monitor.WriteLineFormat("TourneyStoneAddon: Exception - (trying to convert {1} to integer)", exc, sNum);
                             continue;
                         }
 

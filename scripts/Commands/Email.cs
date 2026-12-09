@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/Email.cs
  * ChangeLog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	3/27/08, Adam
  *		Switch from Heartbeat to CronScheduler
  *  12/24/06, Adam
@@ -99,8 +101,8 @@ namespace Server.Commands
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                System.Console.WriteLine("Exception Caught in generic emailer: " + ex.Message);
-                System.Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in generic emailer: " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
 
             return;
@@ -227,8 +229,8 @@ namespace Server.Commands
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                System.Console.WriteLine("Exception Caught in generic emailer: " + ex.Message);
-                System.Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in generic emailer: " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
 
             return;
@@ -324,8 +326,8 @@ namespace Server.Commands
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                System.Console.WriteLine("Exception Caught in generic emailer: " + ex.Message);
-                System.Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in generic emailer: " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
 
             return;

@@ -81,6 +81,8 @@
  *      The five-minute check reads the normal way until this shard has made the registry's tables (a new or replaced
  *      names.db): its read-only, no-wait read can't make them, so it failed with "no such table" every run. (The busy
  *      skip goes to the console, not a log file.)
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  */
 
 using Server.Accounting;
@@ -869,7 +871,7 @@ INSERT OR IGNORE INTO Meta (key, value) VALUES ('schema', '1');", conn);
             catch (SQLiteException ex) when (failFast &&
                 ((int)ex.ResultCode & 0xff) is (int)SQLiteErrorCode.Busy or (int)SQLiteErrorCode.Locked)
             {
-                Console.WriteLine("NamesTaken: database busy, skipped ({0:F1} ms).",
+                Utility.Monitor.WriteLineFormat("NamesTaken: database busy, skipped ({0:F1} ms).",
                     System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
                 return null;
             }

@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/AI/AI/BaseHybridAI.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/29/2023, Adam (SmartTeleport)
  *      I create a 'smart' version of a cached teleport table.
  *      1. Before assigning the task of teleporting, we first call CanTeleportToCombatant()
@@ -610,9 +612,9 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("catch I: Send to Zen please: ");
-                System.Console.WriteLine("Exception caught in HumanMageAI.RunAround: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("catch I: Send to Zen please: ");
+                Utility.Monitor.WriteLine("Exception caught in HumanMageAI.RunAround: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 

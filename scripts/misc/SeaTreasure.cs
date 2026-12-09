@@ -21,6 +21,8 @@
 
 /* Scripts\misc\SeaTreasure.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  1/14/22, Yoar
  *        Moved CalculateDistances to the DistanceMatrix class.
  *  12/21/21, Yoar
@@ -540,7 +542,7 @@ namespace Server.Misc
 
         private static void Log(string format, params object[] args)
         {
-            Console.WriteLine("SeaTreasure [{0}]: {1}", DateTime.UtcNow.ToLongTimeString(), string.Format(format, args));
+            Utility.Monitor.WriteLineFormat("SeaTreasure [{0}]: {1}", DateTime.UtcNow.ToLongTimeString(), string.Format(format, args));
         }
 
         public struct LevelData

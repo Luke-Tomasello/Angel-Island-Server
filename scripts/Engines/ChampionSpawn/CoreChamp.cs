@@ -23,6 +23,8 @@
  * created 5/6/04 by mith: variables for champ spawns tweakable by ChampGump.cs
  *  -Moved by plasma from /Engines/CannedEvil/
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  03/09/07, plasma    
  *      Removed cannedevil namespace reference
  *  01/05/07, plasma
@@ -79,7 +81,7 @@ namespace Server
 
         public static void OnSave(WorldSaveEventArgs e)
         {
-            Console.WriteLine("CoreChamp Saving...");
+            Utility.Monitor.WriteLine("CoreChamp Saving...");
             if (!Directory.Exists("Saves/Champs"))
                 Directory.CreateDirectory("Saves/Champs");
 
@@ -133,7 +135,7 @@ namespace Server
 
         public static void OnLoad()
         {
-            Console.WriteLine("CoreChamp Loading...");
+            Utility.Monitor.WriteLine("CoreChamp Loading...");
             string filePath = Path.Combine("Saves/Champs", "CoreChamp.xml");
 
             if (!File.Exists(filePath))

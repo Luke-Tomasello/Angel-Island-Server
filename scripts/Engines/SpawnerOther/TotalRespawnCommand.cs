@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Spawner/TotalRespawnCommand.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/24/22, Adam
  *      Call new Spawner.ShouldShardEnable(s) which is now used in a couple different places to determine what spawners should be respawned on which shards.
  *  8/23/22, Adam
@@ -76,7 +78,7 @@ namespace Server.Commands
             string scope = map == null ? "world" : map.Name;
 
             World.Broadcast(0x35, true, $"The {Core.Server} {scope} is respawning, please wait...");
-            Console.WriteLine("TotalRespawn: starting ({0})...", scope);
+            Utility.Monitor.WriteLineFormat("TotalRespawn: starting ({0})...", scope);
 
             try
             {
@@ -94,7 +96,7 @@ namespace Server.Commands
                     $"{result.ChampCount} champs, {result.OverlandCount} overland deleted) " +
                     $"on {scope} took {timeTaken.TotalSeconds:00.00} seconds.";
 
-                Console.WriteLine("TotalRespawn: " + message);
+                Utility.Monitor.WriteLine("TotalRespawn: " + message);
 
                 if (m != null)
                     m.SendMessage(message);
@@ -108,7 +110,7 @@ namespace Server.Commands
                 if (m != null)
                     m.SendMessage(0x25, "** Total Respawn Failed ** — check logs.");
                 else
-                    Console.WriteLine("Total Respawn FAILED: " + ex.Message);
+                    Utility.Monitor.WriteLine("Total Respawn FAILED: " + ex.Message);
 
                 return new TotalRespawnResult();
             }
@@ -131,7 +133,7 @@ namespace Server.Commands
                 var champs = new List<ChampEngine>();
                 var overlands = new List<BaseOverland>();
 
-                Console.WriteLine("TotalRespawn: collecting systems...");
+                Utility.Monitor.WriteLine("TotalRespawn: collecting systems...");
 
                 foreach (Item item in allItems)
                 {
@@ -168,7 +170,7 @@ namespace Server.Commands
                         overlands.Add(bo);
                 }
 
-                Console.WriteLine("TotalRespawn: deleting {0} overland encounter(s)...", overlands.Count);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: deleting {0} overland encounter(s)...", overlands.Count);
 
                 foreach (BaseOverland bo in overlands)
                 {
@@ -179,9 +181,9 @@ namespace Server.Commands
                     }
                 }
 
-                Console.WriteLine("TotalRespawn: {0} overland encounter(s) deleted.", result.OverlandCount);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: {0} overland encounter(s) deleted.", result.OverlandCount);
 
-                Console.WriteLine("TotalRespawn: respawning {0} spawner(s)...", spawners.Count);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: respawning {0} spawner(s)...", spawners.Count);
 
                 foreach (Spawner sp in spawners)
                 {
@@ -193,9 +195,9 @@ namespace Server.Commands
                     }
                 }
 
-                Console.WriteLine("TotalRespawn: {0} spawner(s) respawned.", result.SpawnerCount);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: {0} spawner(s) respawned.", result.SpawnerCount);
 
-                Console.WriteLine("TotalRespawn: respawning {0} fillable container(s)...", fillables.Count);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: respawning {0} fillable container(s)...", fillables.Count);
 
                 foreach (FillableContainer fc in fillables)
                 {
@@ -203,9 +205,9 @@ namespace Server.Commands
                     result.FillableCount++;
                 }
 
-                Console.WriteLine("TotalRespawn: {0} fillable container(s) respawned.", result.FillableCount);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: {0} fillable container(s) respawned.", result.FillableCount);
 
-                Console.WriteLine("TotalRespawn: clearing {0} champ engine(s)...", champs.Count);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: clearing {0} champ engine(s)...", champs.Count);
 
                 foreach (ChampEngine ce in champs)
                 {
@@ -216,7 +218,7 @@ namespace Server.Commands
                     }
                 }
 
-                Console.WriteLine("TotalRespawn: {0} champ engine(s) cleared.", result.ChampCount);
+                Utility.Monitor.WriteLineFormat("TotalRespawn: {0} champ engine(s) cleared.", result.ChampCount);
             }
             catch (Exception ex)
             {

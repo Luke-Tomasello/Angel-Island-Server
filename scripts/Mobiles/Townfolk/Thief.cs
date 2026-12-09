@@ -22,6 +22,8 @@
 /* Scripts/Mobiles/Townfolk/Thief.cs
  *
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  07/02/06, Kit
  *		InitOutfit/Body overrides
  *	5/26/04, Pixie
@@ -146,8 +148,8 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Error (nonfatal) in Thief.OnDragDrop(): " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Error (nonfatal) in Thief.OnDragDrop(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             return bReturn;
         }

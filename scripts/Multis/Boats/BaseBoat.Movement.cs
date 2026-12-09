@@ -64,6 +64,8 @@
 
 /* Scripts/Multis/Boats/BaseBoat.Movement.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/24/2026, Adam
  *      Decouple ride membership from the IsOnDeck geometry test. Wild/uncontrolled creatures no longer
  *      ride the boat: only players and owned/operated creatures (pets, summons, hirelings) are carried
@@ -669,7 +671,7 @@ namespace Server.Multis
         private bool ClearTurnPath(Direction newFacing, Map map)
         {
             bool debug = DebugShove;
-            Action<string> log = (s) => { if (debug) Console.WriteLine("[ClearTurnPath] " + s); };
+            Action<string> log = (s) => { if (debug) Utility.Monitor.WriteLine("[ClearTurnPath] " + s); };
 
             Direction oldFacing = m_Facing;
 
@@ -913,7 +915,7 @@ namespace Server.Multis
         {
             bool debug = DebugShove;
 
-            Action<string> log = (s) => { if (debug) Console.WriteLine("[ClearPath] " + s); };
+            Action<string> log = (s) => { if (debug) Utility.Monitor.WriteLine("[ClearPath] " + s); };
 
             Direction dir = (Direction)((int)moveDir & 0x7);
 

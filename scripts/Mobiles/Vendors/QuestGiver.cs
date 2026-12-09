@@ -21,6 +21,8 @@
 
 /* Mobiles/Vendors/QuestGiver.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/12/22, Adam
  *      Add verb "terminate" - does a complete reset of the quest (deletes all remembered items and keywords.)
  *      Rename old verb "has" to "given" - cheks to see if you have been "given" an item (you may no longer have it though.)
@@ -369,7 +371,7 @@ namespace Server.Mobiles
                     if (o is string)
                         writer.Write(o as string);
                     else
-                        Console.WriteLine("Error: Trying to write unknown type in Quest Giver: {0}", o);
+                        Utility.Monitor.WriteLineFormat("Error: Trying to write unknown type in Quest Giver: {0}", o);
                 }
             }
 
@@ -441,7 +443,7 @@ namespace Server.Mobiles
                         writer.Write((char)o);
                     }
                     else
-                        Console.WriteLine("Error: Trying to write unknown type in Quest Giver: {0}", o);
+                        Utility.Monitor.WriteLineFormat("Error: Trying to write unknown type in Quest Giver: {0}", o);
                 }
             }
 
@@ -461,7 +463,7 @@ namespace Server.Mobiles
                         writer.Write(o as string);
                     }
                     else
-                        Console.WriteLine("Error: Trying to write unknown type in Quest Giver: {0}", o);
+                        Utility.Monitor.WriteLineFormat("Error: Trying to write unknown type in Quest Giver: {0}", o);
                 }
             }
 
@@ -2604,7 +2606,7 @@ namespace Server.Mobiles
                                         }
                                     }
                                     else
-                                        Console.WriteLine("ExecuteActions: <has> Context is null");
+                                        Utility.Monitor.WriteLine("ExecuteActions: <has> Context is null");
                                 }
                                 else
                                     from.SendMessage(string.Format("Usage: has <label> <keyword>."));

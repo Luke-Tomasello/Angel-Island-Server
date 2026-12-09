@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\ChampionSpawn\Champs\Barracoon.cs
  * CHANGELOG
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	07/23/08, weaver
  *		Automated IPooledEnumerable optimizations. 1 loops updated.
  *  03/09/07, plasma    
@@ -242,7 +244,7 @@ namespace Server.Mobiles
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine("Exception (non-fatal) caught at Barracoon.Damage: " + e.Message);
+                    Utility.Monitor.WriteLine("Exception (non-fatal) caught at Barracoon.Damage: " + e.Message);
                 }
             }
         }

@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Monsters/Humanoid/Melee/OverlandMerchant.cs
  * ChangeLog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	10/21/08, Adam
  *		Turn off rare factory drop until we reload the rare factory 
  *	1/4/08, Adam
@@ -221,8 +223,8 @@ namespace Server.Mobiles
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Caught Exception{0}", exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLineFormat("Caught Exception{0}", exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
             }
 

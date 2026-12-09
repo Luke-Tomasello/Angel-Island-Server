@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /* CHANGELOG:
  *  12/2/2026, Adam (Legacy save regression)
  *      Load and save one world in the regression runner's disposable shard.
@@ -54,8 +59,8 @@ namespace Server
 
         internal static bool AdoptScratchIdentity(string prompt)
         {
-            Console.WriteLine(prompt);
-            Console.WriteLine("Legacy save worker: adopting settings in the disposable copy.");
+            Utility.Monitor.WriteLine(prompt);
+            Utility.Monitor.WriteLine("Legacy save worker: adopting settings in the disposable copy.");
             return true;
         }
 

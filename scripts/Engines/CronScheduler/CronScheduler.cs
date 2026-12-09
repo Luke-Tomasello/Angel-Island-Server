@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\CronScheduler\CronScheduler.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/21/26, Adam (cron console output)
  *      Use the yellow Cron Slice prefix when no queued work is eligible.
  *  11/20/26, Adam (music-aware cron)
@@ -329,8 +331,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in CronScheduler.CronProcess: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in CronScheduler.CronProcess: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
         #endregion
@@ -651,8 +653,8 @@ namespace Server.Engines.CronScheduler
                         catch (Exception ex)
                         {
                             LogHelper.LogException(ex);
-                            Console.WriteLine("Exception caught in User Code: {0}", ex.Message);
-                            Console.WriteLine(ex.StackTrace);
+                            Utility.Monitor.WriteLineFormat("Exception caught in User Code: {0}", ex.Message);
+                            Utility.Monitor.WriteLine(ex.StackTrace);
                         }
 
                         return true;
@@ -710,8 +712,8 @@ namespace Server.Engines.CronScheduler
                 int pqDepth, tqDepth, iqDepth;
                 GetQueueDepths(out pqDepth, out tqDepth, out iqDepth);
 
-                Console.WriteLine("Scheduler: ({0} Server Time): ", serverTime);
-                Console.WriteLine(
+                Utility.Monitor.WriteLineFormat("Scheduler: ({0} Server Time): ", serverTime);
+                Utility.Monitor.WriteLineFormat(
                     "Scheduler: Timer Queue: {0}, Priority Queue: {1}, Task Queue: {2}, Idle Queue: {3}",
                     timerQueueDepth, pqDepth, tqDepth, iqDepth);
 
@@ -719,7 +721,7 @@ namespace Server.Engines.CronScheduler
                 // This should normally remove 0 entries; if it removes more, you have an upstream enqueue bug.
                 int dupesRemoved = RemoveDuplicateJobs();
                 if (dupesRemoved > 0)
-                    Console.WriteLine("Scheduler: Removed {0} duplicate Unique job(s).", dupesRemoved);
+                    Utility.Monitor.WriteLineFormat("Scheduler: Removed {0} duplicate Unique job(s).", dupesRemoved);
 
                 // now, run as many tasks as we can in this slice
                 CronTaskTimer.Stop();
@@ -776,7 +778,7 @@ namespace Server.Engines.CronScheduler
                     }
                     else
                     {
-                        Console.WriteLine("Scheduler: Paused.");
+                        Utility.Monitor.WriteLine("Scheduler: Paused.");
                         break;
                     }
 
@@ -795,8 +797,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("Exception caught in CronProcessor: {0}", ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLineFormat("Exception caught in CronProcessor: {0}", ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
             finally
             {
@@ -869,7 +871,7 @@ namespace Server.Engines.CronScheduler
                     else
                     {
                         removed++;
-                        Console.WriteLine("Scheduler: Dropped duplicate Unique job '{0}'.", cee.Name);
+                        Utility.Monitor.WriteLineFormat("Scheduler: Dropped duplicate Unique job '{0}'.", cee.Name);
                     }
                 }
 
@@ -921,7 +923,7 @@ namespace Server.Engines.CronScheduler
                 if (m_TaskQueue.Count >= 128)
                 {
                     object lost = m_TaskQueue.Dequeue();
-                    Console.WriteLine("Warning: Job queue overflow. Lost job '{0}'", QueuedJob(lost)?.Name);
+                    Utility.Monitor.WriteLineFormat("Warning: Job queue overflow. Lost job '{0}'", QueuedJob(lost)?.Name);
                 }
 
                 ScheduledOccurrence work = new ScheduledOccurrence(job, dueUtc, precise);
@@ -1050,7 +1052,7 @@ namespace Server.Engines.CronScheduler
             {
                 // run the user code                               
                 if (cee.Running == false)
-                    Console.WriteLine("Skipping queued Job {0} because it was killed", cee.Name);
+                    Utility.Monitor.WriteLineFormat("Skipping queued Job {0} because it was killed", cee.Name);
                 else
                 {
                     // okay, run the scheduled task.
@@ -1060,7 +1062,7 @@ namespace Server.Engines.CronScheduler
                     bool deadlineDuringMusic = occurrence != null && cee.AllowedDelay > TimeSpan.Zero &&
                         occurrence.HasExpired(startedUtc) && MusicIsPlaying;
                     if (deadlineDuringMusic)
-                        Console.WriteLine("Music delay expired after {0:0.0}s. Running during playback.", (startedUtc - occurrence!.DueUtc).TotalSeconds);
+                        Utility.Monitor.WriteLineFormat("Music delay expired after {0:0.0}s. Running during playback.", (startedUtc - occurrence!.DueUtc).TotalSeconds);
 
                     long start = Server.Diagnostics.SlowWork.Start();
                     cee.Handler();
@@ -1070,8 +1072,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("Exception caught in scheduled task: {0}", ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLineFormat("Exception caught in scheduled task: {0}", ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
         }
         #endregion
@@ -1247,7 +1249,7 @@ namespace Server.Engines.CronScheduler
                                 // process special CronLimit specifications, like 3rd Sunday
                                 if (cee.Limit != null && cee.Limit.Execute(cee.Cronjob.TimeZone) == false)
                                 {
-                                    Console.WriteLine("Note: Scheduled Job '{0}' does not meet nth day limitation.", cee.Name);
+                                    Utility.Monitor.WriteLineFormat("Note: Scheduled Job '{0}' does not meet nth day limitation.", cee.Name);
                                     continue;
                                 }
 
@@ -1263,8 +1265,8 @@ namespace Server.Engines.CronScheduler
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("Exception caught in CronScheduler: {0}", ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLineFormat("Exception caught in CronScheduler: {0}", ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
 
         } // CronScheduler()
@@ -1398,7 +1400,7 @@ namespace Server.Engines.CronScheduler
             {   // we want to come in just under 1 minute since that's the granularity of Cron
                 // a TimerPriority.OneMinute does not guarantee that
                 Priority = TimerPriority.FiveSeconds;
-                System.Console.WriteLine("Starting Cron Process Timer.");
+                Utility.Monitor.WriteLine("Starting Cron Process Timer.");
                 Start();
             }
 
@@ -1408,8 +1410,8 @@ namespace Server.Engines.CronScheduler
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    System.Console.WriteLine("Exception Caught in CronScheduler.CronProcess: " + e.Message);
-                    System.Console.WriteLine(e.StackTrace);
+                    Utility.Monitor.WriteLine("Exception Caught in CronScheduler.CronProcess: " + e.Message);
+                    Utility.Monitor.WriteLine(e.StackTrace);
                 }
             }
         }
@@ -1420,7 +1422,7 @@ namespace Server.Engines.CronScheduler
                 : base(TimeSpan.FromMinutes(0.5), TimeSpan.FromMilliseconds(350))
             {
                 Priority = TimerPriority.TwoFiftyMS;
-                System.Console.WriteLine("Starting Cron Schedule Timer.");
+                Utility.Monitor.WriteLine("Starting Cron Schedule Timer.");
                 Start();
             }
 
@@ -1434,8 +1436,8 @@ namespace Server.Engines.CronScheduler
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    System.Console.WriteLine("Exception Caught in CronScheduler.CronSlice: " + e.Message);
-                    System.Console.WriteLine(e.StackTrace);
+                    Utility.Monitor.WriteLine("Exception Caught in CronScheduler.CronSlice: " + e.Message);
+                    Utility.Monitor.WriteLine(e.StackTrace);
                 }
             }
         }
@@ -1807,7 +1809,7 @@ namespace Server.Engines.CronScheduler
             }
 
             if (removed > 0)
-                Console.WriteLine("Cron.Flush: Removed {0} queued instance(s) of task \"{1}\".", removed, taskName);
+                Utility.Monitor.WriteLineFormat("Cron.Flush: Removed {0} queued instance(s) of task \"{1}\".", removed, taskName);
 
             return removed;
         }

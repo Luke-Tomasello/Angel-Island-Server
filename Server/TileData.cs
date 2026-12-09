@@ -21,6 +21,8 @@
 
 /* Server\TileList.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/7/22, Adam
  *      Port to RunUO 2.6
  */
@@ -376,9 +378,9 @@ namespace Server
             }
             else
             {
-                Console.WriteLine("tiledata.mul was not found");
-                Console.WriteLine("Make sure your Scripts/Misc/DataPath.cs is properly configured");
-                Console.WriteLine("After pressing return an exception will be thrown and the server will terminate");
+                Utility.Monitor.WriteLine("tiledata.mul was not found");
+                Utility.Monitor.WriteLine("Make sure your Scripts/Misc/DataPath.cs is properly configured");
+                Utility.Monitor.WriteLine("After pressing return an exception will be thrown and the server will terminate");
 
                 throw new Exception(string.Format("TileData: {0} not found", filePath));
             }

@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Seasons\SeasonalEarningBaselineState.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/27/2026, Adam
  *      First time checkin.
  */
@@ -110,7 +112,7 @@ namespace Server.Engines.Seasons
         private const string Folder = "Saves/Seasons";
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Seasonal Progress Saving...");
+            Utility.Monitor.WriteLine("Seasonal Progress Saving...");
 
             if (!Directory.Exists(Folder))
                 Directory.CreateDirectory(Folder);
@@ -140,7 +142,7 @@ namespace Server.Engines.Seasons
         {
             string filePath = Path.Combine(Folder, "SeasonalProgress.xml");
 
-            Console.WriteLine("Seasonal Progress Loading...");
+            Utility.Monitor.WriteLine("Seasonal Progress Loading...");
 
             if (!File.Exists(filePath))
             {
@@ -172,7 +174,7 @@ namespace Server.Engines.Seasons
                 }
                 catch
                 {
-                    Console.WriteLine("Warning: SeasonalProgressEntry load failed");
+                    Utility.Monitor.WriteLine("Warning: SeasonalProgressEntry load failed");
                 }
             }
         }

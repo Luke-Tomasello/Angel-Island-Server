@@ -21,6 +21,8 @@
 
 /* Scripts\misc\KeyGenerator.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/10/2025, Adam
  *  First time check in.
  *  Purpose : Monitor and allocate unique IDs for starting loot packages.
@@ -58,7 +60,7 @@ namespace Scripts.Misc
 
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Starting Key Generator Saving...");
+            Utility.Monitor.WriteLine("Starting Key Generator Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/KeyGenerator.bin", true);
@@ -78,17 +80,17 @@ namespace Scripts.Misc
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Saves/KeyGenerator.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Saves/KeyGenerator.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         public static void Load()
         {
             if (File.Exists("Saves/KeyGenerator.bin"))
-                Console.WriteLine("Starting Key Generator Loading...");
+                Utility.Monitor.WriteLine("Starting Key Generator Loading...");
             else
             {
-                Console.WriteLine("No Key Generator _next to Load.");
+                Utility.Monitor.WriteLine("No Key Generator _next to Load.");
                 return;
             }
             try

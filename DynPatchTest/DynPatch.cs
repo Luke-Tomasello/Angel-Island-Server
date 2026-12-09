@@ -1,4 +1,9 @@
-﻿/***************************************************************************
+﻿/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
+/***************************************************************************
  *
  *                         DynPatchTest
  *
@@ -85,7 +90,7 @@ namespace DynPatchTest
                 foreach (string line in report)
                 {
                     from.SendMessage(line);
-                    Console.WriteLine(line);
+                    Utility.Monitor.WriteLine(line);
                 }
                 #endregion Read-only live-world report
 

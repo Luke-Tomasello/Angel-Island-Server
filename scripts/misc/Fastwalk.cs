@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/Fastwalk.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *
  *  02/05/07 Taran Kain
  *		Added a bit of flexibility and logging capabilities.
@@ -68,13 +70,13 @@ namespace Server.Misc
                     blocks.Count >= 2 && // sanity check, shouldn't be possible to reach this point w/o Count >= 2
                     (blocks[blocks.Count - 1] - blocks[blocks.Count - 2]) > WarningCooldown)
                 {
-                    Console.WriteLine("FW Warning");
+                    Utility.Monitor.WriteLine("FW Warning");
                 }
             }
             catch (Exception ex) // we can only exception if Mobile.FwdMaxSteps < 2 - make sure SecurityManagementConsole doesn't set it too low
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine(ex);
+                Utility.Monitor.WriteLineValue(ex);
             }
         }
     }

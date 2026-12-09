@@ -116,6 +116,8 @@
 
 /* Server/Patcher.cs
  * ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/26, Adam (PatchV288)
  *      Require the ReservedSerialConsole scrub to finish before loading the world.
  *  12/2/26, Adam (Legacy save regression)
@@ -263,7 +265,7 @@ namespace Server
             }
 
             tc.End();
-            System.Console.WriteLine("Patcher1 completed in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Patcher1 completed in {0}", tc.TimeTaken);
             #endregion Finally
         }
         private static void MigratePatchHistory()
@@ -328,7 +330,7 @@ namespace Server
             }
 
             tc.End();
-            System.Console.WriteLine("Patcher3 completed in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Patcher3 completed in {0}", tc.TimeTaken);
         }
 
         public static void EventSink_ServerStarted()
@@ -394,7 +396,7 @@ namespace Server
             }
 
             tc.End();
-            System.Console.WriteLine("Patcher2 completed in {0}", tc.TimeTaken);
+            Utility.Monitor.WriteLineFormat("Patcher2 completed in {0}", tc.TimeTaken);
         }
         #region AlwaysRun
         private static int AlwaysRunFirst(int patchid)

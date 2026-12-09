@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\ChampionSpawn\Champs\Seasonal\Winter\Mobiles\Azothu.cs
  *	ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	1/1/09, Adam
  *		- Add potions and bandages
  *			Now uses real potions and real bandages
@@ -151,7 +153,7 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception (non-fatal) caught in Azothu.OnThink: " + e.Message);
+                Utility.Monitor.WriteLine("Exception (non-fatal) caught in Azothu.OnThink: " + e.Message);
             }
 
             base.OnThink();
@@ -174,7 +176,7 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception (non-fatal) caught in Azothu.OnDoSpecialAbility: " + e.Message);
+                Utility.Monitor.WriteLine("Exception (non-fatal) caught in Azothu.OnDoSpecialAbility: " + e.Message);
             }
         }
 
@@ -198,7 +200,7 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception (non-fatal) caught in Azothu.Damage: " + e.Message);
+                Utility.Monitor.WriteLine("Exception (non-fatal) caught in Azothu.Damage: " + e.Message);
             }
 
             base.Damage(amount, from, context);
@@ -219,7 +221,7 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception (non-fatal) caught in Azothu.VerifyValidPlayer: " + e.Message);
+                Utility.Monitor.WriteLine("Exception (non-fatal) caught in Azothu.VerifyValidPlayer: " + e.Message);
             }
 
             return null;

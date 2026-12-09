@@ -21,6 +21,8 @@
 
 /* Scripts/Accounting/Emailer.cs
  *  CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/29/2024, Adam
  *      Before calling Post(), make sure email has been setup with a call to Core.EmailCheck()
  *	5/7/08, Adam
@@ -171,8 +173,8 @@ namespace Server.Accounting
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine("Exception: " + e.Message);
-                    Console.WriteLine(e.StackTrace);
+                    Utility.Monitor.WriteLine("Exception: " + e.Message);
+                    Utility.Monitor.WriteLine(e.StackTrace);
                 }
 
                 return false;
@@ -206,24 +208,24 @@ namespace Server.Accounting
                         // Adam: bacause recipient is specified, we do not allow distribution lists
                         if (SmtpDirect.CheckEmailAddy(addy, false) == false)
                         {
-                            Console.WriteLine("Email: Bad address detected '{0}'.", addy);
+                            Utility.Monitor.WriteLineFormat("Email: Bad address detected '{0}'.", addy);
                             continue;
                         }
 
-                        Console.WriteLine("Email: Sending  {0} of {1}.", ix + 1, px.m_distributionList.Count);
+                        Utility.Monitor.WriteLineFormat("Email: Sending  {0} of {1}.", ix + 1, px.m_distributionList.Count);
 
                         // send it baby!
                         new SmtpDirect().SendEmail(addy, px.m_subject, px.m_body, false);
                     }
 
-                    Console.WriteLine("Done.");
+                    Utility.Monitor.WriteLine("Done.");
                     return px.m_distributionList.Count;
                 }
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine("Exception: " + e.Message);
-                    Console.WriteLine(e.StackTrace);
+                    Utility.Monitor.WriteLine("Exception: " + e.Message);
+                    Utility.Monitor.WriteLine(e.StackTrace);
                 }
 
                 return 0;

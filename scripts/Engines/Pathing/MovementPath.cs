@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Pathing/MovementPath.cs
  * CHANGELOG
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 4/8/23, Yoar: Path command
  *      Turned display items into location effects.
  *      Fixed z location of path display
@@ -259,7 +261,7 @@ namespace Server
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Warning: {0}: Pathing error from {1} to {2}", e.GetType().Name, obj_start.StartingLocation, obj_start.Goal);
+                Utility.Monitor.WriteLineFormat("Warning: {0}: Pathing error from {1} to {2}", e.GetType().Name, obj_start.StartingLocation, obj_start.Goal);
             }
         }
 
@@ -296,7 +298,7 @@ namespace Server
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Warning: {0}: Pathing error from {1} to {2}", e.GetType().Name, start, goal);
+                Utility.Monitor.WriteLineFormat("Warning: {0}: Pathing error from {1} to {2}", e.GetType().Name, start, goal);
             }
         }
     }

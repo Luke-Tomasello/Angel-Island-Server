@@ -21,6 +21,8 @@
 
 /* Scripts/Multis/HouseFoundation.cs
  * CHANGELOG
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 6/5/22, Yoar
  *      Cleaned up DesignState serialization.
  *      No longer supporting 'm_Design == null' or 'm_Backup == null'.
@@ -2256,7 +2258,7 @@ namespace Server.Multis
 
                 if (ce != ZLibError.Okay)
                 {
-                    Console.WriteLine("ZLib error: {0} (#{1})", ce, (int)ce);
+                    Utility.Monitor.WriteLineFormat("ZLib error: {0} (#{1})", ce, (int)ce);
                     deflatedLength = 0;
                     size = 0;
                 }
@@ -2290,7 +2292,7 @@ namespace Server.Multis
 
                 if (ce != ZLibError.Okay)
                 {
-                    Console.WriteLine("ZLib error: {0} (#{1})", ce, (int)ce);
+                    Utility.Monitor.WriteLineFormat("ZLib error: {0} (#{1})", ce, (int)ce);
                     deflatedLength = 0;
                     size = 0;
                 }
@@ -2439,7 +2441,7 @@ namespace Server.Multis
                     catch (Exception e)
                     {
                         LogHelper.LogException(e);
-                        Console.WriteLine(e);
+                        Utility.Monitor.WriteLineValue(e);
 
                         try
                         {

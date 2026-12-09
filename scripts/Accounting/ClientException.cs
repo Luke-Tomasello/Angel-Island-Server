@@ -21,6 +21,8 @@
 
 /* Scripts/Accounting/ClientException.cs
  *	CHANGELOG
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	11/18/26, Adam (account restrictions)
  *		Client exceptions are Engines/Restrictions (by account or address, scoped): IsException, Add/RemoveClientException
  *		ask it; the hard-coded account list is four rows now (PatchV276). ClientException.xml is read at world load only for
@@ -235,13 +237,13 @@ namespace Server.Accounting
         {
             try
             {
-                Console.Write("Loading Client IP exceptions from '{0}'...", FileName);
+                Utility.Monitor.WriteFormat("Loading Client IP exceptions from '{0}'...", FileName);
 
                 string filePath = Path.Combine(Folder, FileName);
 
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine(" Aborting, file doesn't exist.");
+                    Utility.Monitor.WriteLine(" Aborting, file doesn't exist.");
                     return;
                 }
 
@@ -262,7 +264,7 @@ namespace Server.Accounting
                     }
                 }
 
-                Console.WriteLine(" Done, loaded {0} Client IP exceptions.", count);
+                Utility.Monitor.WriteLineFormat(" Done, loaded {0} Client IP exceptions.", count);
             }
             catch (Exception ex)
             {

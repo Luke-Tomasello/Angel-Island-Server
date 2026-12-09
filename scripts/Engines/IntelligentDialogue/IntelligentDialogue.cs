@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\IntelligentDialogue\IntelligentDialogue.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/28/21, Adam
  *      Remove the sequential test of input text looking for a first best-fit.
  *      Replaced with a score-card model where all cases are checked and scored.
@@ -1350,7 +1352,7 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                Utility.Monitor.WriteLine(ex.Message);
             }
 
             // okay, our dictionary has the best matche(s)
@@ -1915,7 +1917,7 @@ namespace Server.Engines
             if (!File.Exists("Saves/IntelligentDialogue.bin"))
                 return;
 
-            Console.WriteLine("Intelligent Dialogue Loading...");
+            Utility.Monitor.WriteLine("Intelligent Dialogue Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/IntelligentDialogue.bin", FileMode.Open, FileAccess.Read)));
@@ -1967,7 +1969,7 @@ namespace Server.Engines
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Intelligent Dialogue Saving...");
+            Utility.Monitor.WriteLine("Intelligent Dialogue Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/IntelligentDialogue.bin", true);
@@ -1995,8 +1997,8 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing IntelligentDialogue.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing IntelligentDialogue.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

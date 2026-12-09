@@ -21,6 +21,10 @@
 
 /* Scripts/Commands/Abstracted/Commands/Commands.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Bulk delete events)
+ *      Report one staff event for a confirmed delete batch with the actual count and example targets.
+ *  12/8/2026, Adam (Admin events)
+ *      Report items removed by the staff Delete command to the console monitor.
  *  11/29/2026, Adam (Door duplication)
  *      Target a house-door addon through its visible door for functional or static copies.
  *  11/28/2026, Adam
@@ -949,16 +953,18 @@ namespace Server.Commands
             if (okay)
             {
                 AddResponse("Delete command confirmed.");
-
-                if (list.Count > 20)
+                bool wasLogging = CommandLogging.Enabled;
+                flushToLog = list.Count > 20 && wasLogging;
+                if (flushToLog)
                     CommandLogging.Enabled = false;
 
-                base.ExecuteList(e, list);
-
-                if (list.Count > 20)
+                try
                 {
-                    flushToLog = true;
-                    CommandLogging.Enabled = true;
+                    DeleteBatch(e, list);
+                }
+                finally
+                {
+                    CommandLogging.Enabled = wasLogging;
                 }
             }
             else
@@ -982,7 +988,47 @@ namespace Server.Commands
             }
         }
 
+        private void DeleteBatch(CommandEventArgs e, ArrayList list)
+        {
+            const int maxExamples = 3;
+            List<string> examples = new(maxExamples);
+            int deleted = 0;
+            int items = 0;
+
+            foreach (object target in list)
+            {
+                if (!TryDelete(e, target))
+                    continue;
+
+                deleted++;
+                if (target is Item)
+                    items++;
+                if (examples.Count < maxExamples)
+                    examples.Add(CommandLogging.Format(target).ToString()!);
+            }
+
+            if (deleted == 0)
+                return;
+
+            string kind = items == deleted ? "item" : items == 0 ? "mobile" : "object";
+            int more = deleted - examples.Count;
+            string remainder = more > 0 ? $", ... (+{more} more)" : string.Empty;
+            ReportDelete(e.Mobile, $"{deleted} {kind}{(deleted == 1 ? "" : "s")}. {string.Join(", ", examples)}{remainder}");
+        }
+
         public override void Execute(CommandEventArgs e, object obj)
+        {
+            if (TryDelete(e, obj))
+                ReportDelete(e.Mobile, $"{CommandLogging.Format(obj)}.");
+        }
+
+        private static void ReportDelete(Mobile from, string description)
+        {
+            Utility.Monitor.WriteLine($"{from.AccessLevel} {CommandLogging.Format(from)} deleted {description}",
+                adminEvent: AdminEvent.Commands);
+        }
+
+        private bool TryDelete(CommandEventArgs e, object obj)
         {
             if (obj is Item item)
             {
@@ -990,24 +1036,27 @@ namespace Server.Commands
                 {
                     AddResponse(string.Format("{0}s are not authorized to delete core shard assets.", e.Mobile.AccessLevel));
                     CommandLogging.WriteLine(e.Mobile, "{0} {1} attempting to delete {2}", e.Mobile.AccessLevel, CommandLogging.Format(e.Mobile), CommandLogging.Format(obj));
-                    return;
+                    return false;
                 }
 
                 CommandLogging.WriteLine(e.Mobile, "{0} {1} deleting {2}", e.Mobile.AccessLevel, CommandLogging.Format(e.Mobile), CommandLogging.Format(obj));
 
-                ((Item)obj).Delete();
+                bool wasDeleted = item.Deleted;
+                item.Delete();
                 AddResponse("The item has been deleted.");
+                return !wasDeleted && item.Deleted;
             }
-            else if (obj is Mobile && !((Mobile)obj).Player)
+            else if (obj is Mobile mobile && !mobile.Player)
             {
                 CommandLogging.WriteLine(e.Mobile, "{0} {1} deleting {2}", e.Mobile.AccessLevel, CommandLogging.Format(e.Mobile), CommandLogging.Format(obj));
-                ((Mobile)obj).Delete();
+                bool wasDeleted = mobile.Deleted;
+                mobile.Delete();
                 AddResponse("The mobile has been deleted.");
+                return !wasDeleted && mobile.Deleted;
             }
-            else
-            {
-                LogFailure("That cannot be deleted.");
-            }
+
+            LogFailure("That cannot be deleted.");
+            return false;
         }
     }
 

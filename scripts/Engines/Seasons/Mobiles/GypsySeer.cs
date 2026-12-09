@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Seasons\Mobiles\GypsySeer.cs
  * ChangeLog
+ *	12/9/2026, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	11/9/2026, Adam
  *		She also takes the heads of this town's bankers and minters (Upheaval has too few players for player heads alone):
  *		a creature's head that remembers a Banker (Minter is one) whose spawner stands in her district (Head.FromCreature),
@@ -284,8 +286,8 @@ namespace Server.Mobiles
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                Console.WriteLine("Error (nonfatal) in GypsySeer.OnDragDrop(): " + ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Error (nonfatal) in GypsySeer.OnDragDrop(): " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
 
                 return false;
             }

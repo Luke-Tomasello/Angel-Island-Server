@@ -21,6 +21,8 @@
 
 /* Script/Misc/AutoSave.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/21/26, Adam (no backup when saves are off)
  *      Save() does nothing under World.SaveOption.NoSaves (Server Wars). Its backup moves the Saves folder away before
  *      World.Save refuses, which would leave the shard with no Saves folder (a restart would load an empty world).
@@ -216,7 +218,7 @@ namespace Server.Misc
             //  then refuse, leaving no Saves folder at all
             if (World.SaveType == World.SaveOption.NoSaves)
             {
-                Console.WriteLine("AutoSave: skipped (World.SaveOption.NoSaves: no saves from any source).");
+                Utility.Monitor.WriteLine("AutoSave: skipped (World.SaveOption.NoSaves: no saves from any source).");
                 return;
             }
 
@@ -254,26 +256,26 @@ namespace Server.Misc
         }
         private static void Backup(string filename)
         {
-            Console.WriteLine("Backing up...");
+            Utility.Monitor.WriteLine("Backing up...");
 
             string root = Path.Combine(Core.ExeDirectory, "Backups\\Automatic");
             string saves = Path.Combine(Core.ExeDirectory, "Saves");
 
             m_fileManagerDatabase.Enqueue(filename);        // save/load these for periodic cleanup
-            Console.WriteLine("File Manager: Enqueueing {0}", filename);
+            Utility.Monitor.WriteLineFormat("File Manager: Enqueueing {0}", filename);
             if (Directory.Exists(saves))
             {
                 try { Directory.Move(saves, FormatDirectory(root, filename, "")); }
                 catch (Exception ex)
                 {
-                    Console.WriteLine(ex.Message);
-                    Console.WriteLine("We'll copy instead.");
+                    Utility.Monitor.WriteLine(ex.Message);
+                    Utility.Monitor.WriteLine("We'll copy instead.");
                     try { DirectoryCopy(saves, FormatDirectory(root, filename, ""), true); }
-                    catch { Console.WriteLine("Cannot copy Saves directory. Giving up."); }
+                    catch { Utility.Monitor.WriteLine("Cannot copy Saves directory. Giving up."); }
                 }
             }
             else
-                Console.WriteLine("{0} does not exist!", saves);
+                Utility.Monitor.WriteLineFormat("{0} does not exist!", saves);
 
             // 1/18/22, Adam: disabling this.. Our Google backup (server-side) allows the files to get deleted, but not the directories.
             //  kinda ugly, need to find a better way. For now I'll just delete old backups manually
@@ -284,14 +286,14 @@ namespace Server.Misc
                     DirectoryInfo? dir;
                     string toDelete = m_fileManagerDatabase.Dequeue();
                     dir = Match(existing, toDelete);
-                    Console.WriteLine("File Manager: Dequeuing {0}", toDelete);
+                    Utility.Monitor.WriteLineFormat("File Manager: Dequeuing {0}", toDelete);
                     if (dir != null && Directory.Exists(dir.FullName))
                     {
-                        Console.WriteLine("File Manager: Deleting {0}", dir.Name);
+                        Utility.Monitor.WriteLineFormat("File Manager: Deleting {0}", dir.Name);
                         // asynchronous file delete
                         //Task.Factory.StartNew(path => Directory.Delete((string)path, true), dir.FullName);
                         try { dir.Delete(true); }
-                        catch { Console.WriteLine("Cannot delete backup directory {0}. Giving up.", dir.Name); }
+                        catch { Utility.Monitor.WriteLineFormat("Cannot delete backup directory {0}. Giving up.", dir.Name); }
                     }
                 }
         }
@@ -358,7 +360,7 @@ namespace Server.Misc
             if (!File.Exists("Saves/BackupFileManager.bin"))
                 return;
 
-            Console.WriteLine("Backup file manager Loading...");
+            Utility.Monitor.WriteLine("Backup file manager Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/BackupFileManager.bin", FileMode.Open, FileAccess.Read)));
@@ -384,7 +386,7 @@ namespace Server.Misc
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Backup file manager Saving...");
+            Utility.Monitor.WriteLine("Backup file manager Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/BackupFileManager.bin", true);

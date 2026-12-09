@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/AddToBank.cs
  * ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	10/22/26, Adam
  *		GiveItemToCharacters / GiveItemToAccessLevel: iterate the live PlayerMobile.Instances (deleted entries skipped)
  *		instead of copying and scanning every mobile in the world. Filtering and results are unchanged.
@@ -104,7 +106,7 @@ namespace Server.Commands
                 }
 
                 Server.World.Broadcast(0x35, true, "Performing routine maintenance, please wait.");
-                Console.WriteLine("AddToBank: working...");
+                Utility.Monitor.WriteLine("AddToBank: working...");
                 DateTime startTime = DateTime.UtcNow;
 
                 from.SendMessage("Placing {0} into bank boxes...", ((Item)targ).Name == null ? "an item" : ((Item)targ).Name.ToString());
@@ -113,7 +115,7 @@ namespace Server.Commands
                 GiveItem(from, (Item)targ, m_Amount, m_CopyProperties, m_GiveRule, m_Access);
 
                 DateTime endTime = DateTime.UtcNow;
-                Console.WriteLine("done in {0:F1} seconds.", (endTime - startTime).TotalSeconds);
+                Utility.Monitor.WriteLineFormat("done in {0:F1} seconds.", (endTime - startTime).TotalSeconds);
                 Server.World.Broadcast(0x35, true, "Routine maintenance complete. The entire process took {0:F1} seconds.", (endTime - startTime).TotalSeconds);
             }
         }
@@ -156,7 +158,7 @@ namespace Server.Commands
                 {
                     if (!CopyItem(item, amount, copyProperties, acct[GetFirstCharacter(acct)].BankBox))
                     {
-                        Console.WriteLine("Could not give item to {0}", acct[GetFirstCharacter(acct)].Name);
+                        Utility.Monitor.WriteLineFormat("Could not give item to {0}", acct[GetFirstCharacter(acct)].Name);
                         success = false;
                     }
                 }
@@ -174,7 +176,7 @@ namespace Server.Commands
                 }
             }
 
-            Console.WriteLine("Error no valid characters found on {0}", acct.Username);
+            Utility.Monitor.WriteLineFormat("Error no valid characters found on {0}", acct.Username);
             return 0;
         }
 
@@ -200,7 +202,7 @@ namespace Server.Commands
                 {
                     if (!CopyItem(item, amount, copyProperties, m.BankBox))
                     {
-                        Console.WriteLine("Could not give item to {0}", m.Name);
+                        Utility.Monitor.WriteLineFormat("Could not give item to {0}", m.Name);
                         success = false;
                     }
                 }
@@ -250,7 +252,7 @@ namespace Server.Commands
                     {
                         if (!CopyItem(item, amount, copyProperties, m.BankBox))
                         {
-                            Console.WriteLine("Could not give item to {0}", m.Name);
+                            Utility.Monitor.WriteLineFormat("Could not give item to {0}", m.Name);
                             success = false;
                         }
                     }

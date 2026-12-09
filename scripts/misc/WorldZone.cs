@@ -21,6 +21,8 @@
 
 /* Misc/WorldZone.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/7/22, Adam
  *      Port to Runuo 2.6
  *  9/22/22, Adam
@@ -251,17 +253,17 @@ namespace Server
 
         private static void ActivateZone(WorldZone zone)
         {
-            Console.WriteLine("Activating world zone: \"{0}\".", zone.ID);
+            Utility.Monitor.WriteLineFormat("Activating world zone: \"{0}\".", zone.ID);
 
             WorldZoneMarker.DeleteAll();
             int count = WorldZoneMarker.Generate(zone);
-            Console.WriteLine("WorldZone: Generated {0} world zone markers.", count);
+            Utility.Monitor.WriteLineFormat("WorldZone: Generated {0} world zone markers.", count);
 
             PublicMoongate.DeleteAll();
             if (zone.PublicMoongateList != null)
             {
                 count = PublicMoongate.Generate(zone.PublicMoongateList);
-                Console.WriteLine("WorldZone: Generated {0} public moongates.", count);
+                Utility.Monitor.WriteLineFormat("WorldZone: Generated {0} public moongates.", count);
             }
 
             if (zone.DecorationFolder != null)
@@ -273,7 +275,7 @@ namespace Server
 
         private static void DeactivateZone(WorldZone zone)
         {
-            Console.WriteLine("Deactivating world zone: \"{0}\".", zone.ID);
+            Utility.Monitor.WriteLineFormat("Deactivating world zone: \"{0}\".", zone.ID);
 
             WorldZoneMarker.DeleteAll();
             PublicMoongate.DeleteAll();

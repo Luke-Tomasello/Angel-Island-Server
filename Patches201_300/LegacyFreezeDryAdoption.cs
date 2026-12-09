@@ -1,5 +1,7 @@
 /*
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/27/26, Adam (PatchV279)
  *      Adopt reviewed legacy FreezeDry builds without replacing their world objects.
  */
@@ -31,14 +33,14 @@ internal static class LegacyFreezeDryAdoption
         foreach (Installation install in installs)
         {
             FreezeDryPackage.LegacyAdoption preview = FreezeDryPackage.AdoptReviewedLegacy(install.Name, install.Items, apply: false);
-            Console.WriteLine($"PatchV279 {install.Name}: {preview.Matched}/{install.Items.Length} reviewed items match. " +
+            Utility.Monitor.WriteLine($"PatchV279 {install.Name}: {preview.Matched}/{install.Items.Length} reviewed items match. " +
                 (preview.AlreadyAdopted ? "Receipt already exists." : preview.Blocker ?? "Ready to adopt."));
             ready &= preview.Blocker == null;
         }
 
         if (!ready)
         {
-            Console.WriteLine("PatchV279 stopped before creating any receipts. Review the affected installations.");
+            Utility.Monitor.WriteLine("PatchV279 stopped before creating any receipts. Review the affected installations.");
             return null;
         }
 
@@ -62,7 +64,7 @@ internal static class LegacyFreezeDryAdoption
         }
 
         foreach (FreezeDryPackage.Receipt receipt in created)
-            Console.WriteLine($"PatchV279 adopted {receipt.PackageName}: {receipt.Members.Count} items; restore ID {receipt.RestoreId}.");
+            Utility.Monitor.WriteLine($"PatchV279 adopted {receipt.PackageName}: {receipt.Members.Count} items; restore ID {receipt.RestoreId}.");
         return created.Count;
     }
 }

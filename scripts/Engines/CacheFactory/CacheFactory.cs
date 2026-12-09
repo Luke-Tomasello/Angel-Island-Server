@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\CacheFactory\CacheFactory.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/30/22, Adam
  *      spelling
  *  6/18/22, Adam (UpdateQuickTables)
@@ -152,12 +154,12 @@ namespace Server.Engines
         #region InitializeInventories
         private static void InitializeInventories()
         {
-            Console.WriteLine("Initializing inventory quick table...");
+            Utility.Monitor.WriteLine("Initializing inventory quick table...");
 
             m_inventoryQuickTable.Clear();
             m_vendorInventoryIndex.Clear();
 
-            Console.WriteLine("Inventory quick table initialized.");
+            Utility.Monitor.WriteLine("Inventory quick table initialized.");
         }
 
         public static void RegisterVendorInventory(BaseVendor vendor)
@@ -334,7 +336,7 @@ namespace Server.Engines
         #endregion InitializeInventories
         private static void InitializeOldNames()
         {
-            Console.WriteLine("Generating OldNames quick table, please wait...");
+            Utility.Monitor.WriteLine("Generating OldNames quick table, please wait...");
 
             foreach (Item item in World.Items.Values)
             {
@@ -360,11 +362,11 @@ namespace Server.Engines
             }
 
 
-            Console.WriteLine("OldNames quick table generation complete with {0} items registered.", m_OldNameToTypeQuickTable.Count);
+            Utility.Monitor.WriteLineFormat("OldNames quick table generation complete with {0} items registered.", m_OldNameToTypeQuickTable.Count);
         }
         private static void InitializeRegions()
         {
-            Console.WriteLine("Generating Region quick table, please wait...");
+            Utility.Monitor.WriteLine("Generating Region quick table, please wait...");
             List<Region> regions = new List<Region>();
             string outputMessage = string.Empty;
             regions.AddRange(CreateCacheFromXML("Regions.xml", ref outputMessage, string.Empty));
@@ -400,12 +402,12 @@ namespace Server.Engines
                     m_regionQuickTable.Add(region.Name, new List<Region> { region });
                 }
             }
-            Console.WriteLine("\nRegion quick table generation complete with {0} regions registered.", m_regionQuickTable.Count);
+            Utility.Monitor.WriteLineFormat("\nRegion quick table generation complete with {0} regions registered.", m_regionQuickTable.Count);
             return;
         }
         private static void InitializeMoongates()
         {
-            Console.WriteLine("Generating Moongate quick table, please wait...");
+            Utility.Monitor.WriteLine("Generating Moongate quick table, please wait...");
             m_moongatesQuickTable.TryAdd("britain", new Point3D(1330, 1991, 0));
             m_moongatesQuickTable.TryAdd("jhelom", new Point3D(1494, 3767, 0));
             m_moongatesQuickTable.TryAdd("minoc", new Point3D(2694, 685, 0));
@@ -414,12 +416,12 @@ namespace Server.Engines
             m_moongatesQuickTable.TryAdd("skara brae", new Point3D(638, 2062, 0));
             m_moongatesQuickTable.TryAdd("moonglow", new Point3D(4459, 1276, 0));
             m_moongatesQuickTable.TryAdd("magincia", new Point3D(3554, 2132, 0));
-            Console.WriteLine("Moongate quick table generation complete with {0} moongates registered.", m_moongatesQuickTable.Count);
+            Utility.Monitor.WriteLineFormat("Moongate quick table generation complete with {0} moongates registered.", m_moongatesQuickTable.Count);
             return;
         }
         private static void InitializeVendors()
         {
-            Console.WriteLine("Generating Vendors quick table, please wait...");
+            Utility.Monitor.WriteLine("Generating Vendors quick table, please wait...");
             foreach (Mobile mob in World.Mobiles.Values)
             {
                 if (mob == null || mob is RentedVendor)
@@ -436,7 +438,7 @@ namespace Server.Engines
                         m_vendorsQuickTable.Add(mob.Title, new List<Point3D> { mob.Location });
                 }
             }
-            Console.WriteLine("Vendor quick table generation complete with {0} vendors registered.", VendorsQuickTable.Count);
+            Utility.Monitor.WriteLineFormat("Vendor quick table generation complete with {0} vendors registered.", VendorsQuickTable.Count);
             return;
         }
         private static void InitializePlaces()
@@ -601,7 +603,7 @@ namespace Server.Engines
             m_spawnedMobilesQuickTable.Clear();
 
             // let's begin
-            Console.WriteLine("Generating Spawner quick table, please wait...");
+            Utility.Monitor.WriteLine("Generating Spawner quick table, please wait...");
             foreach (Spawner spawner in Spawner.Instances)
             {
                 if (spawner == null || spawner.Running == false || spawner.Map != Map.Felucca)
@@ -640,7 +642,7 @@ namespace Server.Engines
                         }
                     }
             }
-            Console.WriteLine("Spawner quick table generation complete with {0} Spawners registered.", m_spawnedObjectsQuickTable.Count);
+            Utility.Monitor.WriteLineFormat("Spawner quick table generation complete with {0} Spawners registered.", m_spawnedObjectsQuickTable.Count);
             // how many did we get?
             return m_spawnedObjectsQuickTable.Count;
         }
@@ -758,7 +760,7 @@ namespace Server.Engines
                 if (File.Exists(cfg))
                 {
                     ArrayList list = new ArrayList();
-                    Console.WriteLine("Generating Places quick table, please wait...");
+                    Utility.Monitor.WriteLine("Generating Places quick table, please wait...");
 
                     using (StreamReader ip = new StreamReader(cfg))
                     {
@@ -802,11 +804,11 @@ namespace Server.Engines
                                 AddRecord(e.m_ItemID, e.m_Location, maps[j], e.m_Text);
                     }
 
-                    Console.WriteLine("Places generation complete with {0} places registered.", PlacesQuickTable.Count);
+                    Utility.Monitor.WriteLineFormat("Places generation complete with {0} places registered.", PlacesQuickTable.Count);
                 }
                 else
                 {
-                    Console.WriteLine("{0} not found!", cfg);
+                    Utility.Monitor.WriteLineFormat("{0} not found!", cfg);
                 }
             }
 

@@ -21,6 +21,8 @@
 
 /* Scripts\Misc\HardwareInfo.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/23/2026, Adam (client enforcement enum; staff see the dialog)
  *      The CUO 'Code'-test outcome now runs through CoreAI.GMNCUOPolicy (Off | Warn | Kick) and the shared
  *      RazorFeatureControl.EnforceClientCodeTest, the same routine the Razor test uses. Staff see the warning
@@ -287,7 +289,7 @@ namespace Server
                     m.NetState.Dispose();
                 m_Table.Remove(m);
 
-                Console.WriteLine("Player {0} kicked (Failed CUO handshake)", m);
+                Utility.Monitor.WriteLineFormat("Player {0} kicked (Failed CUO handshake)", m);
             }
         }
         private sealed class ExchangeCUOCode : Packet
@@ -428,7 +430,7 @@ namespace Server
                 Timer.DelayCall(TimeSpan.FromSeconds(2), new TimerStateCallback(CheckDisconnect), new object[] { acct });
             }
             else
-                Console.WriteLine("HardwareInfo lost");
+                Utility.Monitor.WriteLine("HardwareInfo lost");
             #endregion Hardware Info Maintenance and Logging
         }
         private static Talker GetTalker(uint data, ref uint seed)

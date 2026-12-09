@@ -22,6 +22,8 @@
 /* Misc/GoldTracker.cs
  * Created by Pixie.
  * ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/19/26, Adam (bans asked only by the report)
  *      GoldTotaller.Banned is bool? (null: not checked): the constructor no longer asks every account's ban (the
  *      Wealthiest pass never uses it); the staff gold report asks when it marks banned accounts.
@@ -224,7 +226,7 @@ namespace Server.Misc
         {
             if (bInProcess == true)
             {
-                System.Console.WriteLine("Got GoldTracker call when already processing.");
+                Utility.Monitor.WriteLine("Got GoldTracker call when already processing.");
                 return;
             }
 
@@ -311,8 +313,8 @@ namespace Server.Misc
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Error in GoldTracker: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Error in GoldTracker: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             finally
             {
@@ -584,7 +586,7 @@ namespace Server.Misc
                 LastSlices = m_Slices;
                 LastLongestSliceMs = m_LongestMs;
                 Server.Engines.CronScheduler.Cron.RecordStat("Wealth pass (all slices)", m_WorkMs);
-                Console.WriteLine("Wealth pass: {0} accounts in {1} slices ({2:0} ms of work over {3:0.0} s, longest slice {4:0} ms)",
+                Utility.Monitor.WriteLineFormat("Wealth pass: {0} accounts in {1} slices ({2:0} ms of work over {3:0.0} s, longest slice {4:0} ms)",
                     m_Accounts.Count, m_Slices, m_WorkMs, (DateTime.UtcNow - m_StartedUtc).TotalSeconds, m_LongestMs);
                 Stop();
                 try { Completed?.Invoke(); }

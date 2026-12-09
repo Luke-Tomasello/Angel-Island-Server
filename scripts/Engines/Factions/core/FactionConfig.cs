@@ -21,6 +21,8 @@
 
 /* scripts\Engines\Factions\Core\FactionConfig.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  1/1/23, Yoar
  *      Initial commit.
  */
@@ -118,7 +120,7 @@ namespace Server.Factions
         {
             try
             {
-                Console.WriteLine("FactionConfig Saving...");
+                Utility.Monitor.WriteLine("FactionConfig Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -200,7 +202,7 @@ namespace Server.Factions
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("FactionConfig Loading...");
+                Utility.Monitor.WriteLine("FactionConfig Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

@@ -21,6 +21,8 @@
 
 /* scripts\Engines\Travel\JailExitGate.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/26, Adam (Legacy jail gate)
  *      Read old Moongate-based JailExitGate records and carry surviving sentences into JailSystem.
  *  10/18/26, Adam (confinement Stage 5)
@@ -373,7 +375,7 @@ namespace Server.Items
             if (!File.Exists(FilePath))
                 return;
 
-            Console.WriteLine("Jail System Loading...");
+            Utility.Monitor.WriteLine("Jail System Loading...");
 
             BinaryFileReader? reader = null;
             try
@@ -397,7 +399,7 @@ namespace Server.Items
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error loading Inmates.bin");
+                Utility.Monitor.WriteLine("Error loading Inmates.bin");
                 LogHelper.LogException(ex);
             }
             finally
@@ -408,7 +410,7 @@ namespace Server.Items
 
         public static void Save()
         {
-            Console.WriteLine("Jail System Saving...");
+            Utility.Monitor.WriteLine("Jail System Saving...");
 
             BinaryFileWriter? writer = null;
             try
@@ -428,7 +430,7 @@ namespace Server.Items
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Inmates.bin");
+                Utility.Monitor.WriteLine("Error writing Inmates.bin");
                 LogHelper.LogException(ex);
             }
             finally

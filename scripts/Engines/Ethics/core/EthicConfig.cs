@@ -21,6 +21,8 @@
 
 /* scripts\Engines\Ethics\Core\EthicConfig.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  1/10/23, Yoar
  *      Initial commit.
  */
@@ -50,7 +52,7 @@ namespace Server.Ethics
         {
             try
             {
-                Console.WriteLine("EthicConfig Saving...");
+                Utility.Monitor.WriteLine("EthicConfig Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -90,7 +92,7 @@ namespace Server.Ethics
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("EthicConfig Loading...");
+                Utility.Monitor.WriteLine("EthicConfig Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

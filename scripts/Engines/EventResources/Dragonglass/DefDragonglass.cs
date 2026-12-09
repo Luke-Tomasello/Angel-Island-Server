@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\EventResources\Dragonglass\DefDragonglass.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  4/26/2024, Adam
  *      Initial version.
  */
@@ -148,7 +150,7 @@ namespace Server.Engines.EventResources
         {
             try
             {
-                Console.WriteLine("DragonglassSystem Saving...");
+                Utility.Monitor.WriteLine("DragonglassSystem Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -220,7 +222,7 @@ namespace Server.Engines.EventResources
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("DragonglassSystem Loading...");
+                Utility.Monitor.WriteLine("DragonglassSystem Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

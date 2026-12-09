@@ -30,6 +30,8 @@
 
 /* Scripts/Mobiles/Townfolk/Groundskeeper.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  6/13/23, Yoar
  *      Groundskeepers ignore items in houses/boats
  *  8/16/22, Adam
@@ -465,12 +467,12 @@ namespace Server.Mobiles
                 ArrayList list = new ArrayList();
                 if (DoScan(m, al, list))
                 {
-                    System.Console.WriteLine("Groundskeeper spawn started ... ");
+                    Utility.Monitor.WriteLine("Groundskeeper spawn started ... ");
                     Utility.TimeCheck tc = new Utility.TimeCheck();
                     tc.Start();
                     DoSpawn(al, list);
                     tc.End();
-                    System.Console.WriteLine("checked {0} items in {1}", list.Count, tc.TimeTaken);
+                    Utility.Monitor.WriteLineFormat("checked {0} items in {1}", list.Count, tc.TimeTaken);
                 }
             }
         }

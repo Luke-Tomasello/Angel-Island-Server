@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/ChampionSpawn/Modes/ChampAngelIsland.cs
  *	ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/27/2026, Adam
  *      SpawnTypes enum removed: AI_Guard / AI_Escape are definition names (ChampNames), DefinitionName replaces SpawnType.
  *  28/12/06, plasma
@@ -188,7 +190,7 @@ namespace Server.Engines.ChampionSpawn
             {
                 base.Deserialize(reader);
 
-                System.Console.WriteLine("Deleting PrettyShiney transient sparkle.");
+                Utility.Monitor.WriteLine("Deleting PrettyShiney transient sparkle.");
                 this.Delete();
             }
         }

@@ -21,6 +21,8 @@
 
 /* Items/Special/Holiday/HolidayDeed.cs
  * ChangeLog:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 11/28/21, Yoar
  *      Initial version.
  */
@@ -293,7 +295,7 @@ namespace Server.Items
             }
             catch (Exception e)
             {
-                Console.WriteLine("HolidayDeedSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("HolidayDeedSystem Error: {0}", e);
             }
             finally
             {
@@ -360,7 +362,7 @@ namespace Server.Items
             }
             catch (Exception e)
             {
-                Console.WriteLine("HolidayDeedSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("HolidayDeedSystem Error: {0}", e);
             }
             finally
             {
@@ -449,7 +451,7 @@ namespace Server.Items
 
                 EventSink.InvokeLogException(new LogExceptionEventArgs(e));
 #if DEBUG
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLineValue(e);
 #endif
             }
 

@@ -21,6 +21,8 @@
 
 /* scripts\Engines\CacheFactory\XMLRegionLoader.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/6/22, Adam
  *      First time checkin.
  *      Remove the region loading stuff from Region.cs (obsolete)
@@ -106,7 +108,7 @@ namespace Server.Engines
                 return loadedRegions;
             }
 
-            Console.Write("Regions: Loading...");
+            Utility.Monitor.Write("Regions: Loading...");
 
             XmlDocument doc = new XmlDocument();
             doc.Load(Path.Combine(Core.DataDirectory, fileName));

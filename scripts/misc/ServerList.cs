@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/ServerList.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/26, Adam (Test Center list name)
  *      List the standalone shard as Test Center.
  *      Use the shared name for the standalone shard.
@@ -279,13 +281,13 @@ namespace Server.Misc
         {
             if (!HasPublicIPAddress())
             {
-                Console.Write("ServerList: Auto-detecting public IP address...");
+                Utility.Monitor.Write("ServerList: Auto-detecting public IP address...");
                 m_PublicAddress = FindPublicAddress();
 
                 if (m_PublicAddress != null)
-                    Console.WriteLine("done ({0})", m_PublicAddress);
+                    Utility.Monitor.WriteLineFormat("done ({0})", m_PublicAddress);
                 else
-                    Console.WriteLine("failed");
+                    Utility.Monitor.WriteLine("failed");
             }
         }
 
@@ -410,7 +412,7 @@ namespace Server.Misc
                     e.Mobile.SendMessage(
                         "WARNING: ServerList PlayerView enabled. Owner accounts will receive the public player server list.");
 
-                    Console.WriteLine(
+                    Utility.Monitor.WriteLine(
                         "WARNING: ServerList PlayerView enabled. Owner account server-list exceptions are temporarily disabled.");
                 }
                 else
@@ -418,7 +420,7 @@ namespace Server.Misc
                     e.Mobile.SendMessage(
                         "ServerList PlayerView disabled. Owner accounts will receive the normal Owner server list.");
 
-                    Console.WriteLine(
+                    Utility.Monitor.WriteLine(
                         "ServerList PlayerView disabled. Normal Owner account server-list behavior restored.");
                 }
 

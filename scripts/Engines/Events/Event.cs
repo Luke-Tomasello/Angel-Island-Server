@@ -21,6 +21,8 @@
 
 /* scripts\Engines\Events\Event.cs
  * Changelog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/28/2026, Adam (Faithful item duplication)
  *      Copy an event schedule using absolute times and the new owner's callbacks.
  *      Start or expire a FreezeDry event window atomically in UTC.
@@ -530,7 +532,7 @@ namespace Server.Engines
             {   // a zone this computer doesn't know (a world moved to another machine): the shard's zone, name kept
                 m_Zone = ShardClock.Parse(m_TimeZone, out string? error);
                 if (m_Zone == null)
-                    Console.WriteLine("Event (0x{0:X}): EventTimeZone {1}; using the shard's zone", m_item?.Serial.Value ?? 0, error);
+                    Utility.Monitor.WriteLineFormat("Event (0x{0:X}): EventTimeZone {1}; using the shard's zone", m_item?.Serial.Value ?? 0, error);
             }
             RepairCountdown();              // fixup the countdown to account for elapsed downtime
 

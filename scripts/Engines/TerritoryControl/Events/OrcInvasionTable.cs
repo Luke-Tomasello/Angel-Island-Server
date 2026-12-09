@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\TerritoryControl\Events\OrcInvasionTable.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   5/22/2026, Adam:
  *      - Initial checkin
  *      - See TerritorySystem for an architectural overview
@@ -66,7 +68,7 @@ namespace Server.Engines.TerritoryControl.Events
 
             if (!File.Exists(FilePath))
             {
-                Console.WriteLine($"[OrcInvasionTable] WARNING: File not found: {FilePath}");
+                Utility.Monitor.WriteLine($"[OrcInvasionTable] WARNING: File not found: {FilePath}");
                 return;
             }
 
@@ -77,11 +79,11 @@ namespace Server.Engines.TerritoryControl.Events
 
                 _isLoaded = true;
 
-                Console.WriteLine($"[OrcInvasionTable] Loaded {CreatureCount} Orc types.");
+                Utility.Monitor.WriteLine($"[OrcInvasionTable] Loaded {CreatureCount} Orc types.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[OrcInvasionTable] Error loading OrcInvasionTable.json");
+                Utility.Monitor.WriteLine("[OrcInvasionTable] Error loading OrcInvasionTable.json");
                 LogHelper.LogException(ex);
             }
         }

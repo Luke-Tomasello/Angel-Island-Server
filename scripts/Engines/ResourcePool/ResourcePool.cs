@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/ResourcePool/ResourcePool.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/16/23, Adam (PatchStaticPriceWithSPD())
  *      We use a Standard Pricing Database to ensure prices across the shard are consistent.
  *      ResourcePool hard-codes prices, and therefore bypasses our usual SPD pricing and subsequent markup (like the Siege markup.)
@@ -1303,14 +1305,14 @@ namespace Server.Engines.ResourcePool
 
         private static void Init()
         {
-            Console.Write("Resource Pool Configuring...");
+            Utility.Monitor.Write("Resource Pool Configuring...");
             int read = LoadConfig(Path.Combine(Core.DataDirectory, "ResourcePool/config.xml"));
-            Console.WriteLine("Read {0} elements", read);
+            Utility.Monitor.WriteLineFormat("Read {0} elements", read);
         }
 
         private static void Save()
         {
-            Console.WriteLine("Resource Pool Saving...");
+            Utility.Monitor.WriteLine("Resource Pool Saving...");
 
             if (!Directory.Exists("Saves/ResourcePool"))
                 Directory.CreateDirectory("Saves/ResourcePool");
@@ -1325,13 +1327,13 @@ namespace Server.Engines.ResourcePool
             if (!Directory.Exists("Saves/ResourcePool"))
                 return;
 
-            Console.Write("Resource Pool Loading...");
+            Utility.Monitor.Write("Resource Pool Loading...");
             int read = 0;
             read += LoadConfig("Saves/ResourcePool/config.xml");
             read += LoadConsignments("Saves/ResourcePool/Consignments.dat");
             read += LoadDebts("Saves/ResourcePool/Debts.dat");
 
-            Console.WriteLine("Read {0} elements", read);
+            Utility.Monitor.WriteLineFormat("Read {0} elements", read);
         }
 
         private static void SaveConfig(string fileName)

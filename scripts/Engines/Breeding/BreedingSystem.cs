@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Breeding\BreedingSystem.cs
  * Changelog:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 2/14/22, Yoar
  *      When auto-tamed on hatch, the new owner is now properly added to the creature's owner list.
  * 12/17/21, Yoar
@@ -256,7 +258,7 @@ namespace Server.Engines.Breeding
             }
             catch (Exception e)
             {
-                Console.WriteLine("BreedingSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("BreedingSystem Error: {0}", e);
             }
 
             if (child != null)
@@ -272,7 +274,7 @@ namespace Server.Engines.Breeding
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("BreedingSystem Error: {0}", e);
+                    Utility.Monitor.WriteLineFormat("BreedingSystem Error: {0}", e);
                 }
             }
             else

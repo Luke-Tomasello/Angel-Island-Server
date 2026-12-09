@@ -21,6 +21,8 @@
 
 /* Items/Deeds/PlayerQuestDeed.cs
  * ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	9/21/06, Adam
  *		Make sure the deed is not locked down in OnDoubleClick()
  *  9/08/06, Adam
@@ -378,8 +380,8 @@ namespace Server.Items
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Exception while running PlayerQuestManager.Announce() job");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("Exception while running PlayerQuestManager.Announce() job");
+                Utility.Monitor.WriteLineValue(e);
             }
             finally
             {

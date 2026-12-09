@@ -21,6 +21,8 @@
 
 /* Engines/Harvest/Core/HarvestSystem.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/24/21, Yoar
  *      Moved resource map stuff to Mining.
  *  11/10/21, Yoar
@@ -82,7 +84,7 @@ namespace Server.Engines.Harvest
             }
             catch (Exception ex)
             {
-                System.Console.WriteLine("ERROR in ClearBankMemory: " + ex.Message + "\n" + ex.StackTrace);
+                Utility.Monitor.WriteLine("ERROR in ClearBankMemory: " + ex.Message + "\n" + ex.StackTrace);
                 admin.SendMessage("ERROR clearing banks: {0}", ex.Message);
             }
             return false;

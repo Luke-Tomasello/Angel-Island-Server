@@ -21,6 +21,8 @@
 
 /* Scripts\Misc\ProtocolExtensions.cs
  * CHANGELOG:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	8/1/22, Adam
  *		Update console out messages to Yellow for "Client:" messages
  */
@@ -79,7 +81,7 @@ namespace Server.Misc
             {
                 if (ph.Ingame && state.Mobile == null)
                 {
-                    Console.WriteLine("Client: {0}: Sent ingame packet (0xF0x{1:X2}) before having been attached to a mobile", state, packetID);
+                    Utility.Monitor.WriteLineFormat("Client: {0}: Sent ingame packet (0xF0x{1:X2}) before having been attached to a mobile", state, packetID);
                     state.Dispose();
                 }
                 else if (ph.Ingame && state.Mobile.Deleted)

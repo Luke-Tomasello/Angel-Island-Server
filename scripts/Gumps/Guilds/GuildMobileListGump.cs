@@ -21,6 +21,8 @@
 
 /* Scripts/Gumps/Guilds/GuildMobileListGump.cs
  * CHANGELOG:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	6/16/06, Pix
  *		Added guildmember's title to listing.
  */
@@ -102,7 +104,7 @@ namespace Server.Gumps
                 catch (Exception ex)
                 {
                     LogHelper.LogException(ex);
-                    Console.WriteLine("Send the following exception to Pixie:\n{0}\n{1}\n{2}\ntitle={3}",
+                    Utility.Monitor.WriteLineFormat("Send the following exception to Pixie:\n{0}\n{1}\n{2}\ntitle={3}",
                         "Exception in GuildMobileListGump",
                         ex.Message,
                         ex.StackTrace.ToString(),

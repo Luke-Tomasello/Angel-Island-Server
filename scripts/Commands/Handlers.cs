@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/Handlers.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/7/26, Adam ([go best match)
  *      [go <name> gains a fuzzy final fallback after the exact name/region/sign/player steps: the typed
  *      text is scored against the location tree (exact > prefix > all typed words present > substring); a
@@ -1865,7 +1867,7 @@ namespace Server.Commands
         [Description("Clears contents of all containers everywhere.")]
         public static void ClearContainers_OnCommand(CommandEventArgs e)
         {
-            Console.WriteLine("Beginning Container Clearing.");
+            Utility.Monitor.WriteLine("Beginning Container Clearing.");
             e.Mobile.Say("Beginning Container Clearing.");
 
             ArrayList list = new ArrayList();
@@ -1895,7 +1897,7 @@ namespace Server.Commands
                     }
                 }
 
-            Console.WriteLine("Finished clearing {0} items {1} containers.", count, containers);
+            Utility.Monitor.WriteLineFormat("Finished clearing {0} items {1} containers.", count, containers);
             e.Mobile.Say("Finished clearing {0} items {1} containers.", count, containers);
         }
 

@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/AI/Creature/BaseCreature.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/2026, Adam (Legacy save loading)
  *      Read the version 38-43 flag word before any version-specific creature fields.
  *  12/2/2026, Adam (Spawner definitions)
@@ -4033,7 +4035,7 @@ namespace Server.Mobiles
 
                         if (Core.Debug)
                             if (Utility.InventoryHas(this, typeof(BaseWeapon), BackpackOnly: true))
-                                Console.WriteLine("{0}({1}) got one of our special weapon drops", this, this.Location);
+                                Utility.Monitor.WriteLineFormat("{0}({1}) got one of our special weapon drops", this, this.Location);
 
                         if (Core.RuleSets.SiegeRules())
                         {   // no 'at spawn' gold for Siege
@@ -7087,7 +7089,7 @@ namespace Server.Mobiles
                 if (this.GetDistanceToSqrt(m.SceneOfTheCrime) <= this.RangePerception)
                     if (guardedRegion.IsGuarded && guardedRegion.IsGuardCandidate(m) && this.CanSee(m) && BeginAction(typeof(GuardedRegion)))
                     {
-                        Console.WriteLine("{0} calling guards on {1}.", this, m);
+                        Utility.Monitor.WriteLineFormat("{0} calling guards on {1}.", this, m);
 
                         Say(1013037 + Utility.Random(16));
                         guardedRegion.CallGuards(this.Location);
@@ -8326,7 +8328,7 @@ namespace Server.Mobiles
                 // If extra gold exists, broadcast for diagnostics/visibility.
                 if (extra > 0)
                 {
-                    Console.WriteLine("{0} has {1} extra gold (Total: {2}, Accounted: {3})",
+                    Utility.Monitor.WriteLineFormat("{0} has {1} extra gold (Total: {2}, Accounted: {3})",
                         GetType().Name, extra, actual, accounted);
                 }
 
@@ -9278,9 +9280,9 @@ namespace Server.Mobiles
                     catch (Exception e)
                     {
                         LogHelper.LogException(e);
-                        Console.WriteLine("Exception (non-fatal) caught in BaseCreature.OnThink: " + e.Message);
-                        Console.WriteLine(e.Source);
-                        Console.WriteLine(e.StackTrace);
+                        Utility.Monitor.WriteLine("Exception (non-fatal) caught in BaseCreature.OnThink: " + e.Message);
+                        Utility.Monitor.WriteLine(e.Source);
+                        Utility.Monitor.WriteLine(e.StackTrace);
                     }
                 }
             }

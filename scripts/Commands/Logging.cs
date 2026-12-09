@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -184,7 +189,7 @@ namespace Server.Commands
                 catch (Exception ex)
                 {
                     EventSink.InvokeLogException(new LogExceptionEventArgs(ex));
-                    Console.WriteLine(new System.Diagnostics.StackTrace().ToString());
+                    Utility.Monitor.WriteLine(new System.Diagnostics.StackTrace().ToString());
                 }
             }
         }

@@ -29,6 +29,8 @@
 
 /* Scripts/Engines/AutomatedEventSystem/AutomatedEventSystem.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/22/26, Adam (Server Wars test)
  *      FinalSaveComplete is AutoRestart.Restarting (the restart no longer turns saves off; it asked "saves off and
  *      restarting").
@@ -340,16 +342,16 @@ namespace Server
         }
         protected virtual void DumpState()
         {
-            Console.WriteLine("CoreAES: Serial: {0}", this.Serial);
-            Console.WriteLine("CoreAES: EventStartTime: {0}", ShardTime(m_EventStartTime));
-            Console.WriteLine("CoreAES: EventEndTime: {0}", ShardTime(m_EventEndTime));
-            Console.WriteLine("CoreAES: AnnounceDelta: {0}", m_AnnounceDelta.TotalMinutes);
-            Console.WriteLine("CoreAES: BroadcastTime: {0}", ShardTime(m_BroadcastTime));
+            Utility.Monitor.WriteLineFormat("CoreAES: Serial: {0}", this.Serial);
+            Utility.Monitor.WriteLineFormat("CoreAES: EventStartTime: {0}", ShardTime(m_EventStartTime));
+            Utility.Monitor.WriteLineFormat("CoreAES: EventEndTime: {0}", ShardTime(m_EventEndTime));
+            Utility.Monitor.WriteLineFormat("CoreAES: AnnounceDelta: {0}", m_AnnounceDelta.TotalMinutes);
+            Utility.Monitor.WriteLineFormat("CoreAES: BroadcastTime: {0}", ShardTime(m_BroadcastTime));
 
             // count down to next announcement
             TimeSpan delta = DateTime.UtcNow - m_AnnounceTime;
             delta = m_AnnounceDelta - delta;
-            Console.WriteLine("CoreAES: Next announcement: {0:F2} minute(s).", delta.TotalMinutes);
+            Utility.Monitor.WriteLineFormat("CoreAES: Next announcement: {0:F2} minute(s).", delta.TotalMinutes);
         }
 
         // a UTC time as shard time, for display ("11/14/2026 12:00:00 PM Pacific Standard Time")
@@ -489,13 +491,13 @@ namespace Server
 
         public override void OnInvalidState()
         {
-            Console.WriteLine("CrazyMapDayAES: Invalid state detected.");
-            Console.WriteLine("CrazyMapDayAES: Deleting object.");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: Invalid state detected.");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: Deleting object.");
         }
 
         public override void OnServerRestart()
         {
-            Console.WriteLine("CrazyMapDayAES: Restart detected.");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: Restart detected.");
         }
 
         public override void OnEventStartInit()
@@ -512,14 +514,14 @@ namespace Server
             string line = string.Format("Crazy Map Day has begun!");
             World.Broadcast(0x22, true, line);  // tell the world
 
-            Console.WriteLine("CrazyMapDayAES: Start event.");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: Start event.");
         }
 
         public override void OnEventEndInit()
         {
             // Cleanup Crazy Map Day
             CoreAI.TreasureMapDrop = m_OldTreasureMapDropRate;
-            Console.WriteLine("CrazyMapDayAES: Begin event cleanup.");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: Begin event cleanup.");
         }
 
         public override void OnAnnounce()
@@ -548,7 +550,7 @@ namespace Server
 
                 // Setup the Town Crier with a new message
                 AddTCEntry(lines, span);
-                Console.WriteLine("CrazyMapDayAES: Issue Town Crier pre event announcement.");
+                Utility.Monitor.WriteLine("CrazyMapDayAES: Issue Town Crier pre event announcement.");
             }
             // during event announcements
             else if (EventStarted == true && EventEnded == false)
@@ -560,7 +562,7 @@ namespace Server
                 string[] lines = new string[1];
                 lines[0] = "Crazy Map Day is on!";
                 AddTCEntry(lines, span);
-                Console.WriteLine("CrazyMapDayAES: Issue Town Crier during event announcement.");
+                Utility.Monitor.WriteLine("CrazyMapDayAES: Issue Town Crier during event announcement.");
             }
             // post event announcements
             else if (EventStarted == true && EventEnded == true)
@@ -572,7 +574,7 @@ namespace Server
                 string[] lines = new string[1];
                 lines[0] = "We hope you enjoyed Crazy Map Day.";
                 AddTCEntry(lines, span);
-                Console.WriteLine("CrazyMapDayAES: Issue Town Crier post event announcement.");
+                Utility.Monitor.WriteLine("CrazyMapDayAES: Issue Town Crier post event announcement.");
             }
         }
 
@@ -589,17 +591,17 @@ namespace Server
                 bInHours ? (int)HowLong.TotalHours == 1 ? "hour" : "hours" : (int)HowLong.TotalMinutes == 1 ? "minute" : "minutes");
 
             World.Broadcast(0x22, true, lines[0]);
-            Console.WriteLine("CrazyMapDayAES: Issue final Broadcast announcement.");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: Issue final Broadcast announcement.");
         }
 
         public override void OnFinalCleanup()
         {
-            Console.WriteLine("CrazyMapDayAES: In final cleanup.");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: In final cleanup.");
         }
 
         public override void OnEvent()
         {
-            Console.WriteLine("CrazyMapDayAES: OnEvent()");
+            Utility.Monitor.WriteLine("CrazyMapDayAES: OnEvent()");
 
             // need to process base class events
             base.OnEvent();
@@ -701,14 +703,14 @@ namespace Server
 
         public override void OnInvalidState()
         {
-            Console.WriteLine("TownInvasionAES: Invalid state detected.");
+            Utility.Monitor.WriteLine("TownInvasionAES: Invalid state detected.");
             if (m_ChampionSpawn != null)
             {
-                Console.WriteLine("TownInvasionAES: Stopping champ spawn...");
+                Utility.Monitor.WriteLine("TownInvasionAES: Stopping champ spawn...");
                 m_ChampionSpawn.Running = false;
                 m_ChampionSpawn.ClearMonsters = true;
 
-                Console.WriteLine("TownInvasionAES: Turning on guards.");
+                Utility.Monitor.WriteLine("TownInvasionAES: Turning on guards.");
                 // turn on guards
                 Region? town = Region.FindByName("Britain", Map.Felucca);     // Britain specific
                 GuardedRegion? reg = town as GuardedRegion;
@@ -719,7 +721,7 @@ namespace Server
                 DitchBritGuards(false);
             }
 
-            Console.WriteLine("TownInvasionAES: Deleting object.");
+            Utility.Monitor.WriteLine("TownInvasionAES: Deleting object.");
         }
 
         public override void OnServerRestart()
@@ -766,7 +768,7 @@ namespace Server
 
             if (m_ChampionSpawn == null)
             {
-                Console.WriteLine("TownInvasionAES: No appropriate Champion Spawn found, aborting event..");
+                Utility.Monitor.WriteLine("TownInvasionAES: No appropriate Champion Spawn found, aborting event..");
                 // tell our base class to stop processing.
                 //	the base will also begin cleanup
                 ValidState = false;
@@ -777,7 +779,7 @@ namespace Server
                 World.Broadcast(0x22, true, line);                      // tell the world
             }
 
-            Console.WriteLine("TownInvasionAES: Start event.");
+            Utility.Monitor.WriteLine("TownInvasionAES: Start event.");
         }
 
         public override void OnEventEndInit()
@@ -806,7 +808,7 @@ namespace Server
                 World.Broadcast(0x22, true, line);                      // tell the world
             }
 
-            Console.WriteLine("TownInvasionAES: Begin event cleanup.");
+            Utility.Monitor.WriteLine("TownInvasionAES: Begin event cleanup.");
         }
 
         public override void OnAnnounce()
@@ -860,7 +862,7 @@ namespace Server
 
                 // Setup the Town Crier with a new message
                 AddTCEntry(lines, span);
-                Console.WriteLine("TownInvasionAES: Issue Town Crier pre event announcement.");
+                Utility.Monitor.WriteLine("TownInvasionAES: Issue Town Crier pre event announcement.");
             }
             // during event announcements
             else if (EventStarted == true && EventEnded == false)
@@ -897,7 +899,7 @@ namespace Server
                     World.Broadcast(0x22, true, line);                      // tell the world
                 }
 
-                Console.WriteLine("TownInvasionAES: Issue Town Crier during event announcement.");
+                Utility.Monitor.WriteLine("TownInvasionAES: Issue Town Crier during event announcement.");
             }
             // post event announcements
             else if (EventStarted == true && EventEnded == true)
@@ -909,7 +911,7 @@ namespace Server
                 string[] lines = new string[1];
                 lines[0] = "Thank you good citizens for defending our fair city.";
                 AddTCEntry(lines, span);
-                Console.WriteLine("TownInvasionAES: Issue Town Crier post event announcement.");
+                Utility.Monitor.WriteLine("TownInvasionAES: Issue Town Crier post event announcement.");
             }
         }
 
@@ -925,17 +927,17 @@ namespace Server
                 bInHours ? (int)HowLong.TotalHours == 1 ? "hour" : "hours" : (int)HowLong.TotalMinutes == 1 ? "minute" : "minutes");
 
             World.Broadcast(0x22, true, line);
-            Console.WriteLine("TownInvasionAES: Issue final Broadcast announcement.");
+            Utility.Monitor.WriteLine("TownInvasionAES: Issue final Broadcast announcement.");
         }
 
         public override void OnFinalCleanup()
         {
-            Console.WriteLine("TownInvasionAES: In final cleanup.");
+            Utility.Monitor.WriteLine("TownInvasionAES: In final cleanup.");
         }
 
         public void OnChampDead()
         {
-            Console.WriteLine("TownInvasionAES: Champ dead, accelerate cleanup.");
+            Utility.Monitor.WriteLine("TownInvasionAES: Champ dead, accelerate cleanup.");
 
             // We don't want to just end the event NOW because the red players need a warning
             //	that the guards are coming on. We therefore just deactivate the champ spawner and
@@ -958,7 +960,7 @@ namespace Server
 
         public override void OnEvent()
         {
-            Console.WriteLine("TownInvasionAES: OnEvent()");
+            Utility.Monitor.WriteLine("TownInvasionAES: OnEvent()");
 
             // pla : changed to work with new engine
             if (m_bChampDeadHandled == false && IsChampDead() && ValidState)
@@ -979,9 +981,9 @@ namespace Server
             base.DumpState();
 
             if (string.IsNullOrEmpty(m_spawnType))
-                Console.WriteLine("TownInvasionAES: Champ not yet selected.");
+                Utility.Monitor.WriteLine("TownInvasionAES: Champ not yet selected.");
             else
-                Console.WriteLine("TownInvasionAES: Champ selected:{0}", m_spawnType);
+                Utility.Monitor.WriteLineFormat("TownInvasionAES: Champ selected:{0}", m_spawnType);
         }
 
         private bool IsChampDead()
@@ -1056,7 +1058,7 @@ namespace Server
             bool unhide = !hide;
             Map eventMap = Map.Felucca;
 
-            Console.WriteLine("TownInvasionAES: Ditching Brit Guards...");
+            Utility.Monitor.WriteLine("TownInvasionAES: Ditching Brit Guards...");
             List<Mobile> toTouch = new List<Mobile>();
             foreach (Mobile mob in World.Mobiles.Values)
             {
@@ -1082,7 +1084,7 @@ namespace Server
                 mob.Map = (hide) ? Map.Internal : eventMap;
             }
 
-            Console.WriteLine("TownInvasionAES: The Ditching of Brit Guards complete with {0} guards {1}.", toTouch.Count, hide ? "hidden" : "revealed");
+            Utility.Monitor.WriteLineFormat("TownInvasionAES: The Ditching of Brit Guards complete with {0} guards {1}.", toTouch.Count, hide ? "hidden" : "revealed");
         }
 
         #region Commands
@@ -1151,8 +1153,8 @@ namespace Server
 
         public override void OnInvalidState()
         {
-            Console.WriteLine("ServerWarsAES: Invalid state detected.");
-            Console.WriteLine("ServerWarsAES: Deleting object.");
+            Utility.Monitor.WriteLine("ServerWarsAES: Invalid state detected.");
+            Utility.Monitor.WriteLine("ServerWarsAES: Deleting object.");
         }
 
         //////////////////////////////////////////////////////////////
@@ -1173,10 +1175,10 @@ namespace Server
                 ValidState = false;
 
                 // post restart cleanup
-                Console.WriteLine("ServerWarsAES: Post event restart detected. Handling...");
+                Utility.Monitor.WriteLine("ServerWarsAES: Post event restart detected. Handling...");
             }
             else
-                Console.WriteLine("ServerWarsAES: Restart detected.");
+                Utility.Monitor.WriteLine("ServerWarsAES: Restart detected.");
         }
 
         public override void OnEventStartInit()
@@ -1191,12 +1193,12 @@ namespace Server
 
             Server.Misc.AutoRestart.RestartTime = EventStartTime;   // when to begin
             Server.Misc.AutoRestart.Enabled = true;                 // auto restart enabled
-            Console.WriteLine("ServerWarsAES: Start event.");
+            Utility.Monitor.WriteLine("ServerWarsAES: Start event.");
         }
 
         public override void OnEventEndInit()
         {
-            Console.WriteLine("ServerWarsAES: Begin event cleanup.");
+            Utility.Monitor.WriteLine("ServerWarsAES: Begin event cleanup.");
         }
 
         public override void OnAnnounce()
@@ -1225,7 +1227,7 @@ namespace Server
 
                 // Setup the Town Crier with a new message
                 AddTCEntry(lines, span);
-                Console.WriteLine("ServerWarsAES: Issue Town Crier pre event announcement.");
+                Utility.Monitor.WriteLine("ServerWarsAES: Issue Town Crier pre event announcement.");
             }
             // during event announcements
             else if (EventStarted == true && EventEnded == false && FinalSaveComplete())
@@ -1238,7 +1240,7 @@ namespace Server
                 lines[0] = "Server Wars have begun.";
                 lines[1] = "Head to West Britain Bank for PvP.";
                 AddTCEntry(lines, span);
-                Console.WriteLine("ServerWarsAES: Issue Town Crier during event announcement.");
+                Utility.Monitor.WriteLine("ServerWarsAES: Issue Town Crier during event announcement.");
             }
             // post event announcements
             else if (EventStarted == true && EventEnded == true)
@@ -1250,7 +1252,7 @@ namespace Server
                 string[] lines = new string[1];
                 lines[0] = "We hope you enjoyed Server Wars.";
                 AddTCEntry(lines, span);
-                Console.WriteLine("ServerWarsAES: Issue Town Crier post event announcement.");
+                Utility.Monitor.WriteLine("ServerWarsAES: Issue Town Crier post event announcement.");
             }
         }
 
@@ -1266,17 +1268,17 @@ namespace Server
                 bInHours ? (int)HowLong.TotalHours == 1 ? "hour" : "hours" : (int)HowLong.TotalMinutes == 1 ? "minute" : "minutes");
 
             World.Broadcast(0x22, true, line);
-            Console.WriteLine("ServerWarsAES: Issue final Broadcast announcement.");
+            Utility.Monitor.WriteLine("ServerWarsAES: Issue final Broadcast announcement.");
         }
 
         public override void OnFinalCleanup()
         {
-            Console.WriteLine("ServerWarsAES: In final cleanup.");
+            Utility.Monitor.WriteLine("ServerWarsAES: In final cleanup.");
         }
 
         public override void OnEvent()
         {
-            Console.WriteLine("ServerWarsAES: OnEvent()");
+            Utility.Monitor.WriteLine("ServerWarsAES: OnEvent()");
 
             // make sure to not turn on TestCenter until we have done the LAST save before the restart.
             //	we also place some reagent and potion stones and turn off brit guards
@@ -1308,7 +1310,7 @@ namespace Server
             // Set NoSaves and announce to the world "Server Wars have begun!"
             if (World.SaveType != World.SaveOption.NoSaves)
             {
-                Console.WriteLine("ServerWarsAES: Initializing ServerWars");
+                Utility.Monitor.WriteLine("ServerWarsAES: Initializing ServerWars");
                 World.SaveType = World.SaveOption.NoSaves;              // disable all saves from any source
                 string line = string.Format("Server Wars have begun!");
                 World.Broadcast(0x22, true, line);                      // tell the world
@@ -1322,9 +1324,9 @@ namespace Server
             if (Server.Engines.TestCenterServer.Enabled == false)
             {   // tell the test center to initialize
                 if (Server.Engines.TestCenterServer.ServerWars() == true)
-                    Console.WriteLine("ServerWarsAES: Initialize TestCenter");
+                    Utility.Monitor.WriteLine("ServerWarsAES: Initialize TestCenter");
                 else
-                    Console.WriteLine("ServerWarsAES: FAILED to Initialize TestCenter");
+                    Utility.Monitor.WriteLine("ServerWarsAES: FAILED to Initialize TestCenter");
             }
         }
 
@@ -1337,7 +1339,7 @@ namespace Server
                 // turn off new player starting area
                 CoreAI.ClearDynamicFeature(CoreAI.FeatureBits.NewPlayerStartingArea);
                 // potion and reagent stones
-                Console.WriteLine("ServerWarsAES: Do Construction");
+                Utility.Monitor.WriteLine("ServerWarsAES: Do Construction");
                 PotionStone ps = new PotionStone();
                 RegStone rs = new RegStone();
                 ps.MoveToWorld(new Point3D(1421, 1697, 0), Map.Felucca);
@@ -1349,12 +1351,12 @@ namespace Server
                 // report any errors
                 if (reg != null && ps != null && rs != null)
                 {
-                    Console.WriteLine("ServerWarsAES: Construction Complete");
+                    Utility.Monitor.WriteLine("ServerWarsAES: Construction Complete");
                     World.Broadcast(0x35, true, "There are potion and reagent stones at West Britain Bank.");
                     World.Broadcast(0x35, true, "The guards in Britain are now off.");
                 }
                 else
-                    Console.WriteLine("ServerWarsAES: Construction FAILED");
+                    Utility.Monitor.WriteLine("ServerWarsAES: Construction FAILED");
             }
         }
 

@@ -21,6 +21,8 @@
 
 /* Scripts/Gumps/Go/GoGump.cs
  * Changelog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/25/2026, Adam
  *      The shared Go check allows clones to travel within Trammel from the menu.
  *  10/22/2026, Adam
@@ -69,19 +71,19 @@ namespace Server.Gumps
         {
             Configure();
 
-            Console.WriteLine("[Go] Location trees reloaded.");
+            Utility.Monitor.WriteLine("[Go] Location trees reloaded.");
         }
         private static LocationTree LoadTree(string file, Map map)
         {
             try
             {
                 var tree = new LocationTree(file, map);
-                Console.WriteLine("[Go] Loaded {0} for {1}.", file, map);
+                Utility.Monitor.WriteLineFormat("[Go] Loaded {0} for {1}.", file, map);
                 return tree;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[Go] ERROR loading {0} for {1}: {2}", file, map, ex);
+                Utility.Monitor.WriteLineFormat("[Go] ERROR loading {0} for {1}: {2}", file, map, ex);
                 throw;
             }
         }
@@ -114,7 +116,7 @@ namespace Server.Gumps
                 from.SendMessage("Error: {0}", ex.Message);
 
                 // Dev-friendly (console)
-                Console.WriteLine("[Go] Reload FAILED: {0}", ex);
+                Utility.Monitor.WriteLineFormat("[Go] Reload FAILED: {0}", ex);
 
                 // Optional: full stack to staff only
                 if (from.AccessLevel >= AccessLevel.Administrator)

@@ -21,6 +21,8 @@
 
 /* Items/Misc/TrashChest.cs
  * ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	07/23/08, weaver
  *		Automated IPooledEnumerable optimizations. 1 loops updated.
  *  10/24/07 Taran Kain
@@ -238,8 +240,8 @@ namespace Server.Items
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in DisplayMessage(): " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in DisplayMessage(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
 
@@ -261,8 +263,8 @@ namespace Server.Items
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Exception Caught in Empty(): " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Exception Caught in Empty(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
     }

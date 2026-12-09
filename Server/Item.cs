@@ -21,6 +21,8 @@
 
 /* Server\Item.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/2026, Adam (Legacy item saves)
  *     - Expose packed legacy format detection to derived item readers.
  *  12/4/2026, Adam (Legacy item saves)
@@ -1500,7 +1502,7 @@ namespace Server
                             if (logger == null)
                                 logger = new LogHelper("BounceRecorder.log", false);
                             string text = string.Format("backpack item count:{0}, backpack maxitems:{1}", (p as Container).Items.Count, (p as Container).MaxItems);
-                            Console.WriteLine("{0} " + text, (root as Mobile)/*can be null*/);
+                            Utility.Monitor.WriteLineFormat("{0} " + text, (root as Mobile)/*can be null*/);
                             logger.Log(LogType.Mobile, (root as Mobile), text);
                         }
 
@@ -1509,7 +1511,7 @@ namespace Server
                             if (logger == null)
                                 logger = new LogHelper("BounceRecorder.log", false);
                             string text = string.Format("Player weight:{0}, Player max weight:{1}", GetWeight(root as Mobile), GetMaxWeight(root as Mobile));
-                            Console.WriteLine("{0} " + text, (root as Mobile)/*can be null*/);
+                            Utility.Monitor.WriteLineFormat("{0} " + text, (root as Mobile)/*can be null*/);
                             logger.Log(LogType.Mobile, (root as Mobile), text);
                         }
 
@@ -4149,14 +4151,14 @@ namespace Server
             }
             if (item == this)
             {
-                Console.WriteLine("Warning: Adding item to itself: [0x{0:X} {1}].AddItem( [0x{2:X} {3}] )", this.Serial.Value, this.GetType().Name, item.Serial.Value, item.GetType().Name);
-                Console.WriteLine(new System.Diagnostics.StackTrace());
+                Utility.Monitor.WriteLineFormat("Warning: Adding item to itself: [0x{0:X} {1}].AddItem( [0x{2:X} {3}] )", this.Serial.Value, this.GetType().Name, item.Serial.Value, item.GetType().Name);
+                Utility.Monitor.WriteLineValue(new System.Diagnostics.StackTrace());
                 return;
             }
             if (IsChildOf(item))
             {
-                Console.WriteLine("Warning: Adding parent item to child: [0x{0:X} {1}].AddItem( [0x{2:X} {3}] )", this.Serial.Value, this.GetType().Name, item.Serial.Value, item.GetType().Name);
-                Console.WriteLine(new System.Diagnostics.StackTrace());
+                Utility.Monitor.WriteLineFormat("Warning: Adding parent item to child: [0x{0:X} {1}].AddItem( [0x{2:X} {3}] )", this.Serial.Value, this.GetType().Name, item.Serial.Value, item.GetType().Name);
+                Utility.Monitor.WriteLineValue(new System.Diagnostics.StackTrace());
                 return;
             }
 
@@ -5161,7 +5163,7 @@ namespace Server
 
                     // The client reads Amount as a body ID for the corpse graphic.
                     if (!Stackable && m_Amount > 1 && m_ItemID != 0x2006)
-                        Console.WriteLine($"Warning: Amount changed for non-stackable item '{GetType().Name}' ({m_Serial}): {value}.");
+                        Utility.Monitor.WriteLine($"Warning: Amount changed for non-stackable item '{GetType().Name}' ({m_Serial}): {value}.");
                 }
             }
         }
@@ -6835,8 +6837,8 @@ namespace Server
 
         private void OnPopulate()
         {
-            Console.WriteLine("Warning: Attempted to populate a static empty ArrayList");
-            Console.WriteLine(new System.Diagnostics.StackTrace());
+            Utility.Monitor.WriteLine("Warning: Attempted to populate a static empty ArrayList");
+            Utility.Monitor.WriteLineValue(new System.Diagnostics.StackTrace());
         }
 
         public override int Add(object? value)

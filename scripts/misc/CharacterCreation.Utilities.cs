@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/CharacterCreation.Utilities.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  1/12/2026, Adam
   */
 
@@ -47,7 +49,7 @@ namespace Server.Misc
 
                 m.Delete();
 
-                Console.WriteLine("Player {0} deleted (too many characters)", m);
+                Utility.Monitor.WriteLineFormat("Player {0} deleted (too many characters)", m);
             }
         }
         private static bool CharacterCreationExceededAccountLimit(Account a, PlayerMobile created)

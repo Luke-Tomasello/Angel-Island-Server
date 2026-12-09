@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/WipeTravelTo.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  6/16/10, Adam
  *		Initial Version
  *		Retarget (to Zero) all moonstones and recall runes (including those in libraries) for a region.
@@ -212,8 +214,8 @@ namespace Server.Commands
             catch (Exception exc)
             {
                 from.SendMessage("Exception in [findrunes -- see console.");
-                System.Console.WriteLine("Exception in [findrunes: {0}", exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLineFormat("Exception in [findrunes: {0}", exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
                 return;
             }
 

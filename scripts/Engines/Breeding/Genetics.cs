@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Breeding\Genetics.cs
  * Changelog:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 10/22/21, Yoar
  *      Changed MinVariance logic: Its added variance no longer "spills over" BreedMax.
  *      This makes obtaining high-value genes harder.
@@ -121,7 +123,7 @@ namespace Server.Engines.Breeding
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("Genetics Error: {0}", e);
+                    Utility.Monitor.WriteLineFormat("Genetics Error: {0}", e);
                 }
             }
 
@@ -142,7 +144,7 @@ namespace Server.Engines.Breeding
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine("Genetics Error: {0}", e);
+                    Utility.Monitor.WriteLineFormat("Genetics Error: {0}", e);
                 }
             }
 
@@ -176,7 +178,7 @@ namespace Server.Engines.Breeding
             }
             catch (Exception e)
             {
-                Console.WriteLine("Genetics Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("Genetics Error: {0}", e);
             }
 
             return null;
@@ -237,7 +239,7 @@ namespace Server.Engines.Breeding
             }
             catch (Exception e)
             {
-                Console.WriteLine("Genetics Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("Genetics Error: {0}", e);
             }
         }
 
@@ -335,7 +337,7 @@ namespace Server.Engines.Breeding
             }
             catch (Exception e)
             {
-                Console.WriteLine("Genetics Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("Genetics Error: {0}", e);
             }
         }
     }

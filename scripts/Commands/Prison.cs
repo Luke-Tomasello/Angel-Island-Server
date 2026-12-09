@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/Prison.cs
  * CHANGELOG
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	10/17/26, Adam
  *		Confinement Stage 2: the account flag, chat ban and sentence go through PrisonOperations /
  *		ConfinementBookkeeping (ConfinementOperations.cs). Same changes, same order.
@@ -145,7 +147,7 @@ namespace Server.Commands
                 if (!result.Completed)
                 {
                     string text = (result.Denied ? "Prison admission refused, nothing changed: " : "Prison admission NOT completed: ") + result;
-                    Console.WriteLine("Prison: {0}: {1}", m_Player, text);
+                    Utility.Monitor.WriteLineFormat("Prison: {0}: {1}", m_Player, text);
                     try
                     {
                         LogHelper logger = new LogHelper("Prison.log", false, false);

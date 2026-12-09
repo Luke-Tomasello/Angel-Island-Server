@@ -22,6 +22,8 @@
 
 /* Scripts\Engines\ReservedNames\ReservedNames.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/18/26, Adam (names cleanup)
  *      Retired: the family-wide registry (NameRegistry, C:\AIDB\names.db) is the only list of names. Reserved Names.json
  *      is no longer loaded or saved (PatchV275 renames each shard's to Reserved Names.retired.json); nothing reads or
@@ -195,12 +197,12 @@ namespace Server.Engines
 
             if (!File.Exists(FilePath))
             {
-                Console.WriteLine("No Reserved Names to load, initializing...");
+                Utility.Monitor.WriteLine("No Reserved Names to load, initializing...");
                 Database = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
                 RebuildLookup();
                 return;
             }
-            Console.WriteLine("Reserved Names loading...");
+            Utility.Monitor.WriteLine("Reserved Names loading...");
             try
             {
                 string json = File.ReadAllText(FilePath);
@@ -211,7 +213,7 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine("ReservedNames.Load failed: {0}", ex.Message);
+                Utility.Monitor.WriteLineFormat("ReservedNames.Load failed: {0}", ex.Message);
                 Database = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             }
 
@@ -222,7 +224,7 @@ namespace Server.Engines
         {
             if (Retired)
                 return;     // retired 11/18/26: never written again (NameRegistry is the only list of names)
-            Console.WriteLine("Reserved Names saving...");
+            Utility.Monitor.WriteLine("Reserved Names saving...");
             EnsureDataDirectory();
 
             try
@@ -232,7 +234,7 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine("ReservedNames.Save failed: {0}", ex.Message);
+                Utility.Monitor.WriteLineFormat("ReservedNames.Save failed: {0}", ex.Message);
             }
         }
         public static int Seed()

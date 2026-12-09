@@ -21,6 +21,8 @@
 
 /* Misc/SkillGain.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/28/22, Yoar
  *      Cannot gain skills while in faction stat loss.
  *  10/28/21, Yoar
@@ -292,7 +294,7 @@ namespace Server.Misc
 
         private static void Save()
         {
-            Console.WriteLine("Skill Gain Config Saving...");
+            Utility.Monitor.WriteLine("Skill Gain Config Saving...");
 
             try
             {
@@ -330,13 +332,13 @@ namespace Server.Misc
             }
             catch (Exception e)
             {
-                Console.WriteLine("SkillGainSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("SkillGainSystem Error: {0}", e);
             }
         }
 
         private static bool Load()
         {
-            Console.WriteLine("Skill Gain Config Loading...");
+            Utility.Monitor.WriteLine("Skill Gain Config Loading...");
 
             try
             {
@@ -384,7 +386,7 @@ namespace Server.Misc
             }
             catch (Exception e)
             {
-                Console.WriteLine("SkillGainSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("SkillGainSystem Error: {0}", e);
                 return false;
             }
         }

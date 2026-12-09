@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\Spawner.Serialization.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   11/27/2026, Adam (Spawner definitions)
  *      - Persist only template definitions and explicit collection box links, and stage legacy references during load.
  *   11/25/2026, Adam (FreezeDry packages):
@@ -798,7 +800,7 @@ namespace Server.Mobiles
             if (!File.Exists("Saves/Spawner.bin"))
                 return;
 
-            Console.WriteLine("Spawner ID Table Loading...");
+            Utility.Monitor.WriteLine("Spawner ID Table Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/Spawner.bin", FileMode.Open, FileAccess.Read)));
@@ -834,7 +836,7 @@ namespace Server.Mobiles
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Spawner ID Table Saving...");
+            Utility.Monitor.WriteLine("Spawner ID Table Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/Spawner.bin", true);
@@ -856,8 +858,8 @@ namespace Server.Mobiles
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Spawner.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Spawner.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/DeleteItemByType.cs
  * Changelog : 
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  2/27/11, Adam
  *		initial checkin
  */
@@ -136,7 +138,7 @@ namespace Server.Commands
                         {
                             if (ix != null)
                             {
-                                Console.WriteLine("Deleting object {0}.", ix);
+                                Utility.Monitor.WriteLineFormat("Deleting object {0}.", ix);
                                 ix.Delete();
                             }
                         }

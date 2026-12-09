@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/MyRunUO/Config.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  04/28/05 TK
  *		Added DisplaySQL option to help in debugging
  *		Set up configuration parameters (re-configure for production server!)
@@ -52,13 +54,13 @@ namespace Server.Engines.MyRunUO
             string? me = Environment.GetEnvironmentVariable("MYRUNUO_ENABLED");
             if (me == null)
             {
-                Console.WriteLine("MyRunUO: No MYRUNUO_ENABLED environment variable found.");
-                Console.WriteLine("MyRunUO: Disabled.");
+                Utility.Monitor.WriteLine("MyRunUO: No MYRUNUO_ENABLED environment variable found.");
+                Utility.Monitor.WriteLine("MyRunUO: Disabled.");
                 Enabled = false;
             }
             else if (me.Length == 0 || me.ToLower() != "true")
             {
-                Console.WriteLine("MyRunUO: Disabled.");
+                Utility.Monitor.WriteLine("MyRunUO: Disabled.");
                 Enabled = false;
             }
             else
@@ -68,16 +70,16 @@ namespace Server.Engines.MyRunUO
                 if ((Core.RuleSets.AngelIslandRules()) && !Core.GMNTC_CFG)
                 {
                     Enabled = false;
-                    Console.WriteLine("MyRunUO: Disabled.");
+                    Utility.Monitor.WriteLine("MyRunUO: Disabled.");
                 }
                 else if (Core.RuleSets.StandardShardRules() && !Core.GMNTC_CFG)
                 {
                     Enabled = false;
-                    Console.WriteLine("MyRunUO: Disabled.");
+                    Utility.Monitor.WriteLine("MyRunUO: Disabled.");
                 }
                 else if (Core.GMNTC_CFG)
                 {
-                    Console.WriteLine("MyRunUO: Enabled.");
+                    Utility.Monitor.WriteLine("MyRunUO: Enabled.");
                     DatabaseDriver = "{MySQL ODBC 3.51 Driver}";
                     DatabaseServer = "localhost"; // "game-master.net";		//"localhost";
                     DatabaseName = "gmn_myuotc";            // "MyRunUO";

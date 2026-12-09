@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/BaseAddon.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/29/26, Adam (Door duplication)
  *      Let an addon specify which of its live parts can be copied as decoration.
  *  11/25/26, Adam (F2T)
@@ -936,7 +938,7 @@ namespace Server.Items
             if (!File.Exists("Saves/PreviewAddons.bin"))
                 return;
 
-            Console.WriteLine("Preview Addons Loading...");
+            Utility.Monitor.WriteLine("Preview Addons Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/PreviewAddons.bin", FileMode.Open, FileAccess.Read)));
@@ -972,7 +974,7 @@ namespace Server.Items
         }
         public static void SavePreviewAddons(WorldSaveEventArgs e)
         {
-            Console.WriteLine("PreviewAddons Saving...");
+            Utility.Monitor.WriteLine("PreviewAddons Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/PreviewAddons.bin", true);
@@ -997,8 +999,8 @@ namespace Server.Items
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Saves/PreviewAddons.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Saves/PreviewAddons.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

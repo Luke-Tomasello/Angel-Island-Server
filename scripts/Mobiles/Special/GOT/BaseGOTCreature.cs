@@ -21,6 +21,8 @@
 
 /* Scripts\Mobiles\Special\GOT\BaseGOTCreature.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  4/27/2024, Adam 
  *		Created.
  */
@@ -651,8 +653,8 @@ namespace Server.Mobiles
             }
             catch (Exception exc)
             {
-                System.Console.WriteLine("Exception caught in Mobile.DrabLayers: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Exception caught in Mobile.DrabLayers: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
         public override void GenerateLoot()

@@ -21,6 +21,8 @@
 
 /*  Server\Network\Packets.cs
  *  CHANGE LOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/24/22. Adam: crash log #1
  *  Still researching this.
  *      I believe one of IAccount a or CityInfo[] info was somehow null. Maybe he closed the client at the city list
@@ -1081,7 +1083,7 @@ namespace Server.Network
             }
             else
             {
-                Console.WriteLine("Warning: EquipUpdate on item with !(parent is Mobile)");
+                Utility.Monitor.WriteLine("Warning: EquipUpdate on item with !(parent is Mobile)");
                 parentSerial = Serial.Zero;
             }
 
@@ -1905,7 +1907,7 @@ namespace Server.Network
             }
             else
             {
-                Console.WriteLine("Warning: ContainerContentUpdate on item with !(parent is Item)");
+                Utility.Monitor.WriteLine("Warning: ContainerContentUpdate on item with !(parent is Item)");
                 parentSerial = Serial.Zero;
             }
 
@@ -1932,7 +1934,7 @@ namespace Server.Network
             }
             else
             {
-                Console.WriteLine("Warning: ContainerContentUpdate on item with !(parent is Item)");
+                Utility.Monitor.WriteLine("Warning: ContainerContentUpdate on item with !(parent is Item)");
                 parentSerial = Serial.Zero;
             }
 
@@ -2530,7 +2532,7 @@ namespace Server.Network
 
             if (m_PackBuffer.Length < wantLength)
             {
-                Console.WriteLine("Notice: DisplayGumpPacked creating new {0} byte buffer", wantLength);
+                Utility.Monitor.WriteLineFormat("Notice: DisplayGumpPacked creating new {0} byte buffer", wantLength);
                 m_PackBuffer = new byte[wantLength];
             }
 
@@ -4748,7 +4750,7 @@ namespace Server.Network
             {
                 int diff = (int)m_Stream.Length - m_Length;
 
-                Console.WriteLine("Packet: 0x{0:X2}: Bad packet length! ({1}{2} bytes)", m_PacketID, diff >= 0 ? "+" : "", diff);
+                Utility.Monitor.WriteLineFormat("Packet: 0x{0:X2}: Bad packet length! ({1}{2} bytes)", m_PacketID, diff >= 0 ? "+" : "", diff);
             }
 
             MemoryStream ms = m_Stream.UnderlyingStream;
@@ -4766,7 +4768,7 @@ namespace Server.Network
 
                 if (length <= 0)
                 {
-                    Console.WriteLine("Warning: Compression buffer overflowed on packet 0x{0:X2} ('{1}') (length={2})", m_PacketID, GetType().Name, length);
+                    Utility.Monitor.WriteLineFormat("Warning: Compression buffer overflowed on packet 0x{0:X2} ('{1}') (length={2})", m_PacketID, GetType().Name, length);
                     using (StreamWriter op = new StreamWriter("compression_overflow.log", true))
                     {
                         op.WriteLine("{0} Warning: Compression buffer overflowed on packet 0x{1:X2} ('{2}') (length={3})", DateTime.UtcNow, m_PacketID, GetType().Name, length);

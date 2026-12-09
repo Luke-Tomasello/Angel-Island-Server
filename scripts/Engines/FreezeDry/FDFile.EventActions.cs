@@ -1,5 +1,7 @@
 /* scripts/Engines/FreezeDry/FDFile.EventActions.cs
  * Changelog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/2026, Adam (Mirror rosters)
  *     - Share reversible world edits and track the event installs created by a mirror.
  *  12/2/2026, Adam (EditEvent)
@@ -404,7 +406,7 @@ namespace Server.Commands
                 }
                 catch (Exception failure)
                 {
-                    Console.WriteLine($"EditEvent: {receipt.PackageName} portal placement could not be reconciled. {failure.Message}");
+                    Utility.Monitor.WriteLine($"EditEvent: {receipt.PackageName} portal placement could not be reconciled. {failure.Message}");
                     EventSink.InvokeLogException(new LogExceptionEventArgs(failure));
                 }
         }
@@ -412,7 +414,7 @@ namespace Server.Commands
         private static void ReportEventActions(Receipt receipt, int absent)
         {
             if (receipt.AppliedActions.Length != 0 || absent != 0)
-                Console.WriteLine($"FreezeDry {receipt.PackageName} ({receipt.RestoreId}): " +
+                Utility.Monitor.WriteLine($"FreezeDry {receipt.PackageName} ({receipt.RestoreId}): " +
                     $"{receipt.AppliedActions.Length} world changes applied, {absent} targets absent.");
         }
 
@@ -487,7 +489,7 @@ namespace Server.Commands
                 {
                     if (mirror.Package == null)
                     {
-                        Console.WriteLine($"F2T: kept the archived Trammel copy of {mirror.Source.PackageName}.");
+                        Utility.Monitor.WriteLine($"F2T: kept the archived Trammel copy of {mirror.Source.PackageName}.");
                         continue;
                     }
 
@@ -496,7 +498,7 @@ namespace Server.Commands
                         out int missing, mirror.Source);
                     installed.Add(copy);
                     roster?.EventCopies.Add(copy.RestoreId);
-                    Console.WriteLine($"F2T: restored {copy.PackageName} on Trammel ({copy.RestoreId}), {missing} unresolved references.");
+                    Utility.Monitor.WriteLine($"F2T: restored {copy.PackageName} on Trammel ({copy.RestoreId}), {missing} unresolved references.");
                 }
                 return installed.Sum(receipt => receipt.Members.Count);
             }

@@ -21,6 +21,10 @@
 
 /* Server\Network\PacketHandlers.cs
  *	ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ *  12/8/26, Adam (Admin events)
+ *      Report completed player logins through the console monitor.
  *  11/22/26, Adam (login key soak test removed)
  *      LoginKey.log is gone: the soak test is done. After the fix: 1,792 logins, 9 such keys drawn and thrown away, none
  *      issued, no login dropped. (The before count was 2,617 logins in the end, not 2,174: the same 8 keys, all 8 dropped.)
@@ -346,7 +350,7 @@ namespace Server.Network
             {
                 if (ph.Ingame && state.Mobile == null)
                 {
-                    Console.WriteLine("Client: {0}: Sent ingame packet (0xD7x{1:X2}) before having been attached to a mobile", state, packetID);
+                    Utility.Monitor.WriteLineFormat("Client: {0}: Sent ingame packet (0xD7x{1:X2}) before having been attached to a mobile", state, packetID);
                     state.Dispose();
                 }
                 else if (ph.Ingame && state.Mobile.Deleted)
@@ -532,9 +536,9 @@ namespace Server.Network
                 int type = pvSrc.ReadByte();
                 int num1 = pvSrc.ReadInt32();
 
-                Console.WriteLine("God Client: {0}: Game central moniter", state);
-                Console.WriteLine(" - Type: {0}", type);
-                Console.WriteLine(" - Number: {0}", num1);
+                Utility.Monitor.WriteLineFormat("God Client: {0}: Game central moniter", state);
+                Utility.Monitor.WriteLineFormat(" - Type: {0}", type);
+                Utility.Monitor.WriteLineFormat(" - Number: {0}", num1);
 
                 pvSrc.Trace(state);
             }
@@ -544,7 +548,7 @@ namespace Server.Network
         {
             if (VerifyGC(state))
             {
-                Console.WriteLine("God Client: {0}: Godview query 0x{1:X}", state, pvSrc.ReadByte());
+                Utility.Monitor.WriteLineFormat("God Client: {0}: Godview query 0x{1:X}", state, pvSrc.ReadByte());
             }
         }
 
@@ -651,7 +655,7 @@ namespace Server.Network
                 int y = pvSrc.ReadInt16();
                 int z = pvSrc.ReadSByte();
 
-                Console.WriteLine("God Client: {0}: Change Z ({1}, {2}, {3})", state, x, y, z);
+                Utility.Monitor.WriteLineFormat("God Client: {0}: Change Z ({1}, {2}, {3})", state, x, y, z);
             }
         }
 
@@ -682,7 +686,7 @@ namespace Server.Network
                 int z = pvSrc.ReadSByte();
                 int hue = pvSrc.ReadUInt16();
 
-                Console.WriteLine("God Client: {0}: Edit {6} ({1}, {2}, {3}) 0x{4:X} (0x{5:X})", state, x, y, z, id, hue, type);
+                Utility.Monitor.WriteLineFormat("God Client: {0}: Edit {6} ({1}, {2}, {3}) 0x{4:X} (0x{5:X})", state, x, y, z, id, hue, type);
             }
         }
 
@@ -695,7 +699,7 @@ namespace Server.Network
                 int z = pvSrc.ReadInt16();
                 int id = pvSrc.ReadUInt16();
 
-                Console.WriteLine("God Client: {0}: Delete Static ({1}, {2}, {3}) 0x{4:X}", state, x, y, z, id);
+                Utility.Monitor.WriteLineFormat("God Client: {0}: Delete Static ({1}, {2}, {3}) 0x{4:X}", state, x, y, z, id);
             }
         }
 
@@ -703,7 +707,7 @@ namespace Server.Network
         {
             if (VerifyGC(state))
             {
-                Console.WriteLine("God Client: {0}: New tile animation", state);
+                Utility.Monitor.WriteLineFormat("God Client: {0}: New tile animation", state);
 
                 pvSrc.Trace(state);
             }
@@ -719,7 +723,7 @@ namespace Server.Network
                 int width = pvSrc.ReadInt16();
                 int height = pvSrc.ReadInt16();
 
-                Console.WriteLine("God Client: {0}: New Terrain ({1}, {2})+({3}, {4}) 0x{5:X4}", state, x, y, width, height, id);
+                Utility.Monitor.WriteLineFormat("God Client: {0}: New Terrain ({1}, {2})+({3}, {4}) 0x{5:X4}", state, x, y, width, height, id);
             }
         }
 
@@ -742,7 +746,7 @@ namespace Server.Network
                 int dungeon = pvSrc.ReadByte();
                 int light = pvSrc.ReadInt16();
 
-                Console.WriteLine("God Client: {0}: New Region '{1}' ('{2}')", state, name, desc);
+                Utility.Monitor.WriteLineFormat("God Client: {0}: New Region '{1}' ('{2}')", state, name, desc);
             }
         }
 
@@ -755,7 +759,7 @@ namespace Server.Network
             if (state.Mobile == null || state.Mobile.AccessLevel <= AccessLevel.Counselor)
             {
                 if (state.Running)
-                    Console.WriteLine("Warning: {0}: Player using godclient, disconnecting", state);
+                    Utility.Monitor.WriteLineFormat("Warning: {0}: Player using godclient, disconnecting", state);
 
                 state.Dispose();
                 return false;
@@ -882,7 +886,7 @@ namespace Server.Network
                     }
                 default:
                     {
-                        Console.WriteLine("Client: {0}: Unknown text-command type 0x{1:X2}: {2}", state, type, command);
+                        Utility.Monitor.WriteLineFormat("Client: {0}: Unknown text-command type 0x{1:X2}: {2}", state, type, command);
                         break;
                     }
             }
@@ -1767,7 +1771,7 @@ namespace Server.Network
             {
                 if (ph.Ingame && state.Mobile == null)
                 {
-                    Console.WriteLine("Client: {0}: Sent ingame packet (0xBFx{1:X2}) before having been attached to a mobile", state, packetID);
+                    Utility.Monitor.WriteLineFormat("Client: {0}: Sent ingame packet (0xBFx{1:X2}) before having been attached to a mobile", state, packetID);
                     state.Dispose();
                 }
                 else if (ph.Ingame && state.Mobile.Deleted)
@@ -2124,7 +2128,7 @@ namespace Server.Network
                     case 0x00: // Unknown, sent by godclient
                         {
                             if (VerifyGC(state))
-                                Console.WriteLine("God Client: {0}: Query 0x{1:X2} on {2} '{3}'", state, type, m.Serial, m.Name);
+                                Utility.Monitor.WriteLineFormat("God Client: {0}: Query 0x{1:X2} on {2} '{3}'", state, type, m.Serial, m.Name);
 
                             break;
                         }
@@ -2265,7 +2269,7 @@ namespace Server.Network
 
                     if (check != null && check.Map != Map.Internal && check != m)
                     {
-                        Console.WriteLine("Login: {0}: Account in use", state);
+                        Utility.Monitor.WriteLineFormat("Login: {0}: Account in use", state);
                         state.Send(new PopupMessage(PMMessage.CharInWorld));
                         return;
                     }
@@ -2389,6 +2393,7 @@ namespace Server.Network
             EventSink.InvokeLogin(new LoginEventArgs(m));
 
             m.ClearFastwalkStack();
+            state.ReportPlayerLogin(m);
         }
 
         public static void CreateCharacter(NetState state, PacketReader pvSrc)
@@ -2474,7 +2479,7 @@ namespace Server.Network
 
                     if (check != null && check.Map != Map.Internal)
                     {
-                        Console.WriteLine("Login: {0}: Account in use", state);
+                        Utility.Monitor.WriteLineFormat("Login: {0}: Account in use", state);
                         state.Send(new PopupMessage(PMMessage.CharInWorld));
                         return;
                     }
@@ -2594,7 +2599,7 @@ namespace Server.Network
 
                     if (check != null && check.Map != Map.Internal)
                     {
-                        Console.WriteLine("Login: {0}: Account in use", state);
+                        Utility.Monitor.WriteLineFormat("Login: {0}: Account in use", state);
                         state.Send(new PopupMessage(PMMessage.CharInWorld));
                         return;
                     }
@@ -2755,7 +2760,7 @@ namespace Server.Network
 #else
             if (!IsValidAuthID(state, authID))
             {
-                Console.WriteLine("Login: {0}: Invalid client detected, disconnecting", state);
+                Utility.Monitor.WriteLineFormat("Login: {0}: Invalid client detected, disconnecting", state);
                 state.Dispose();
                 return;
             }
@@ -2763,13 +2768,13 @@ namespace Server.Network
             #endregion RunUO2.6 Port compatibility functions
             if (state.m_AuthID != 0 && authID != state.m_AuthID)
             {
-                Console.WriteLine("Login: {0}: Invalid client detected, disconnecting", state);
+                Utility.Monitor.WriteLineFormat("Login: {0}: Invalid client detected, disconnecting", state);
                 state.Dispose();
                 return;
             }
             else if (state.m_AuthID == 0 && authID != state.m_Seed)
             {
-                Console.WriteLine("Login: {0}: Invalid client detected, disconnecting", state);
+                Utility.Monitor.WriteLineFormat("Login: {0}: Invalid client detected, disconnecting", state);
                 state.Dispose();
                 return;
             }
@@ -2842,7 +2847,7 @@ namespace Server.Network
 
             if (state.m_Seed == 0)
             {
-                Console.WriteLine("Login: {0}: Invalid client detected, disconnecting", state);
+                Utility.Monitor.WriteLineFormat("Login: {0}: Invalid client detected, disconnecting", state);
                 state.Dispose();
                 return;
             }

@@ -21,6 +21,11 @@
 
 /* Server\Network\NetState.cs
  * CHANGELOG:
+ *	12/9/26, Adam (Admin event subscriptions)
+ *		Hold each connection's staff subscriptions for the life of the session.
+ *		Route console output through Utility.Monitor.
+ *	12/8/26, Adam (Admin events)
+ *		Report player login and disconnect once per client session.
  *	11/25/26, Adam (FreezeDry)
  *		Expose the receive pause state so a bulk operation resumes only its own pause.
  *	7/30/22, Adam
@@ -60,6 +65,7 @@ namespace Server.Network
         private SendQueue m_SendQueue;
         private bool m_Seeded;
         private bool m_Running;
+        private bool m_PlayerLoginReported;
 
 #if NewAsyncSockets
 		private SocketAsyncEventArgs m_ReceiveEventArgs, m_SendEventArgs;
@@ -493,6 +499,22 @@ namespace Server.Network
             }
         }
 
+        internal void ReportPlayerLogin(Mobile player)
+        {
+            if (m_PlayerLoginReported || !Running || player != m_Mobile || !player.Player)
+                return;
+
+            // Facet transfers can use the login pipeline again on this connection.
+            m_PlayerLoginReported = true;
+            ReportPlayerConnection(player, "logged in");
+        }
+
+        private static void ReportPlayerConnection(Mobile player, string action)
+        {
+            Utility.Monitor.WriteLine($"Player {player.Name} ({player.Serial}) {action}.",
+                adminEvent: AdminEvent.Connections, color: ConsoleColor.Yellow);
+        }
+
         public void WriteConsole(string text)
         {
             Utility.Monitor.WriteLine(string.Format("Client: {0}: {1}", this, text), ConsoleColor.Yellow);
@@ -630,6 +652,8 @@ namespace Server.Network
                 m_CityInfo = value;
             }
         }
+
+        internal IReadOnlySet<AdminEvent>? AdminEventSubscriptions { get; set; }
 
         public Mobile Mobile
         {
@@ -790,7 +814,7 @@ namespace Server.Network
                 }
                 catch (CapacityExceededException)
                 {
-                    Console.WriteLine("Client: {0}: Too much data pending, disconnecting...", this);
+                    Utility.Monitor.WriteLineFormat("Client: {0}: Too much data pending, disconnecting...", this);
                     Dispose(false);
                 }
 
@@ -803,7 +827,7 @@ namespace Server.Network
             }
             else
             {
-                Console.WriteLine("Client: {0}: null buffer send, disconnecting...", this);
+                Utility.Monitor.WriteLineFormat("Client: {0}: null buffer send, disconnecting...", this);
                 using (StreamWriter op = new StreamWriter("null_send.log", true))
                 {
                     op.WriteLine("{0} Client: {1}: null buffer send, disconnecting...", DateTime.UtcNow, this);
@@ -1280,7 +1304,7 @@ namespace Server.Network
                 return;
             }
 
-            Console.WriteLine("Client: {0}: Disconnecting due to inactivity...", this);
+            Utility.Monitor.WriteLineFormat("Client: {0}: Disconnecting due to inactivity...", this);
 
             Dispose();
             return;
@@ -1309,7 +1333,7 @@ namespace Server.Network
 
             try
             {
-                Console.WriteLine(ex);
+                Utility.Monitor.WriteLineValue(ex);
             }
             catch
             {
@@ -1448,6 +1472,9 @@ namespace Server.Network
                     {
                         ns.WriteConsole("Disconnected. [{0} Online]", m_Instances.Count);
                     }
+
+                    if (ns.m_PlayerLoginReported && m != null)
+                        ReportPlayerConnection(m, "disconnected");
                 }
             }
         }

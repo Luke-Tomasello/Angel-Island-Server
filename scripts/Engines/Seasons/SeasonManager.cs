@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Seasons\SeasonManager.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/27/2026, Adam
  *      First time checkin.
  */
@@ -70,7 +72,7 @@ namespace Server.Engines.Seasons
                 if (e.Mobile != null)
                     e.Mobile.SendMessage(0x3B2, msg);        // same green color as WipeLeaderboards
                 else
-                    Console.WriteLine(msg);
+                    Utility.Monitor.WriteLine(msg);
 
                 // Optional: You can add a refresh or display command here if desired
                 // new CLeaderBoard().LeaderBoard();   // only if it makes sense for seasonal data
@@ -84,7 +86,7 @@ namespace Server.Engines.Seasons
                 if (e.Mobile != null)
                     e.Mobile.SendMessage(0x25, errorMsg);    // red color for error
                 else
-                    Console.WriteLine(errorMsg);
+                    Utility.Monitor.WriteLine(errorMsg);
             }
         }
 
@@ -98,15 +100,15 @@ namespace Server.Engines.Seasons
                 return;
             }
 
-            Console.WriteLine("SeasonEnding: begin");
+            Utility.Monitor.WriteLine("SeasonEnding: begin");
 
             int oldSeason = Season;
             int accountsReset = SeasonEnding();
 
-            Console.WriteLine($"SeasonEnding: advanced Season {oldSeason} -> {Season}.");
-            Console.WriteLine($"SeasonEnding: reset {accountsReset} seasonal accounts.");
-            Console.WriteLine("SeasonEnding: reset all seasonal earning baselines.");
-            Console.WriteLine("SeasonEnding: complete");
+            Utility.Monitor.WriteLine($"SeasonEnding: advanced Season {oldSeason} -> {Season}.");
+            Utility.Monitor.WriteLine($"SeasonEnding: reset {accountsReset} seasonal accounts.");
+            Utility.Monitor.WriteLine("SeasonEnding: reset all seasonal earning baselines.");
+            Utility.Monitor.WriteLine("SeasonEnding: complete");
 
             e.Mobile.SendMessage(
                 $"Season rollover complete. " +
@@ -223,7 +225,7 @@ namespace Server.Engines.Seasons
 
         private static void Load()
         {
-            Console.WriteLine("Season State Loading...");
+            Utility.Monitor.WriteLine("Season State Loading...");
 
             string filePath = Path.Combine(Folder, StateFile);
 
@@ -242,7 +244,7 @@ namespace Server.Engines.Seasons
         }
         private static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Season State Saving...");
+            Utility.Monitor.WriteLine("Season State Saving...");
 
             if (!Directory.Exists(Folder))
                 Directory.CreateDirectory(Folder);

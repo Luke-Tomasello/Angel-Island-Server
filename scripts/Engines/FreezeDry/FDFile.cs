@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/FDFile.cs
  * Changelog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/3/2026, Adam (Mirror rosters)
  *     - Route FD and FreezeDry through the existing capture, restore, and format commands.
  *     - Share saved membership and teardown with the Felucca mirror roster.
@@ -2352,7 +2354,7 @@ namespace Server.Commands
         {
             string message = LegacyCaptureMessage(command, name);
             from.SendMessage(message);
-            Console.WriteLine(message);
+            Utility.Monitor.WriteLine(message);
         }
 
         private static string QuotePackageName(string name) => name.Any(char.IsWhiteSpace) ? $"\"{name}\"" : name;
@@ -2377,7 +2379,7 @@ namespace Server.Commands
             }
 
             from.SendMessage(message);
-            Console.WriteLine(message);
+            Utility.Monitor.WriteLine(message);
         }
 
         internal static T RunWhileNetworkPaused<T>(Func<T> run)

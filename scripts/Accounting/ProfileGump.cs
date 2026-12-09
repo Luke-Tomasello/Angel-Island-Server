@@ -21,6 +21,8 @@
 
 /* Accounting/ProfileGump.cs
  * CHANGELOG:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 3/10/22, Adam (Email Address check)
  *  Commented out wobbly address check and update SMTP.SmtpDirect.CheckEmailAddy() to be more comprehensive. 
  * 8/30/21, Adam
@@ -487,7 +489,7 @@ namespace Server.Gumps
                                     if (!m_Account.AccountActivated && oldpassword == m_Account.ActivationKey)
                                     {
                                         m_Account.AccountActivated = true;
-                                        Console.WriteLine("Account {0} just got activated by entering the ActivationKey.", m_Account.Username);
+                                        Utility.Monitor.WriteLineFormat("Account {0} just got activated by entering the ActivationKey.", m_Account.Username);
                                     }
 
                                     if (m_Account.AccountActivated)
@@ -558,10 +560,10 @@ namespace Server.Gumps
             catch (Exception exception)
             {
                 LogHelper.LogException(exception);
-                Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!");
-                Console.WriteLine("Exception caught in ProfileGump.OnResponse() : " + exception.Message);
-                Console.WriteLine(exception.StackTrace);
-                Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!");
+                Utility.Monitor.WriteLine("!!!!!!!!!!!!!!!!!!!!!!");
+                Utility.Monitor.WriteLine("Exception caught in ProfileGump.OnResponse() : " + exception.Message);
+                Utility.Monitor.WriteLine(exception.StackTrace);
+                Utility.Monitor.WriteLine("!!!!!!!!!!!!!!!!!!!!!!");
             }
 
             if (bResendGump)

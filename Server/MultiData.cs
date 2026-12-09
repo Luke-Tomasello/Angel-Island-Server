@@ -21,6 +21,8 @@
 
 /* Server/Items/BaseMulti.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/7/22, Adam
  *      Port to RunUO 2.6
  *      In MultiComponentList(BinaryReader reader, int count)
@@ -141,7 +143,7 @@ namespace Server
             }
             else
             {
-                Console.WriteLine("Warning: Multi data files not found");
+                Utility.Monitor.WriteLine("Warning: Multi data files not found");
 
                 m_Components = new MultiComponentList[0];
             }

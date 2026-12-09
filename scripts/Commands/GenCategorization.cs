@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -376,7 +381,7 @@ namespace Server.Custom
                 Type? type = ScriptCompiler.FindTypeByName(split[i].Trim());
 
                 if (type == null)
-                    Console.WriteLine("Match type not found ('{0}')", split[i].Trim());
+                    Utility.Monitor.WriteLineFormat("Match type not found ('{0}')", split[i].Trim());
                 else
                     list.Add(type);
             }

@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/IBanThee.cs
  * ChangeLog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	3/1/10, Adam
  *		was .FightBroker access
  *		DO NOT USE until we find a better place to get the gold from. generating it from thin air would allow
@@ -173,8 +175,8 @@ namespace Server.Engines
                     catch (Exception except)
                     {
                         LogHelper.LogException(except);
-                        System.Console.WriteLine("Caught exception in [ibanthee command: {0}", except.Message);
-                        System.Console.WriteLine(except.StackTrace);
+                        Utility.Monitor.WriteLineFormat("Caught exception in [ibanthee command: {0}", except.Message);
+                        Utility.Monitor.WriteLine(except.StackTrace);
                     }
                 }
                 else

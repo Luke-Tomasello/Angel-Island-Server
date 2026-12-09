@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -82,8 +87,8 @@ namespace Server
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Warning: Exception caught loading name lists:");
-                Console.WriteLine(e);
+                Utility.Monitor.WriteLine("Warning: Exception caught loading name lists:");
+                Utility.Monitor.WriteLineValue(e);
             }
         }
 

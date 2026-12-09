@@ -21,6 +21,8 @@
 
 /* Server\DupeUtility.cs
    * ChangeLog:
+   *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
    *  11/29/2026, Adam (Door duplication)
    *      Let doors supply their copies and map constructor-created attachments for deep relinking.
    *  11/28/2026, Adam (Faithful item duplication)
@@ -504,7 +506,7 @@ namespace Server
         {
             string msg = "[DupeUtility] " + string.Format(format, args);
 
-            try { Console.WriteLine(msg); } catch { }
+            try { Utility.Monitor.WriteLine(msg); } catch { }
 
             try
             {

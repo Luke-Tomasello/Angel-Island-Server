@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/DRDT/StaticRegion.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/7/2026, Adam (LocalSound)
  *      LocalSound flag: all music within the region (AIMS books, sheets, boxes) plays to the performer alone.
  *      A GameMaster [CommandProperty like the other region flags; read via AimsHost.IsLocalSound (Region.Find).
@@ -2205,14 +2207,14 @@ namespace Server.Regions
             if (xml == null)
             {
                 if (mandatory)
-                    Console.WriteLine("Missing element for attribute '{0}'", attribute);
+                    Utility.Monitor.WriteLineFormat("Missing element for attribute '{0}'", attribute);
 
                 return null;
             }
             else if (!xml.HasAttribute(attribute))
             {
                 if (mandatory)
-                    Console.WriteLine("Missing attribute '{0}' in element '{1}'", attribute, xml.Name);
+                    Utility.Monitor.WriteLineFormat("Missing attribute '{0}' in element '{1}'", attribute, xml.Name);
 
                 return null;
             }
@@ -2256,7 +2258,7 @@ namespace Server.Regions
             }
             catch
             {
-                Console.WriteLine("Could not parse integer attribute '{0}' in element '{1}'", attribute, xml.Name);
+                Utility.Monitor.WriteLineFormat("Could not parse integer attribute '{0}' in element '{1}'", attribute, xml.Name);
                 return false;
             }
 
@@ -2281,7 +2283,7 @@ namespace Server.Regions
             }
             catch
             {
-                Console.WriteLine("Could not parse boolean attribute '{0}' in element '{1}'", attribute, xml.Name);
+                Utility.Monitor.WriteLineFormat("Could not parse boolean attribute '{0}' in element '{1}'", attribute, xml.Name);
                 return false;
             }
 
@@ -2306,7 +2308,7 @@ namespace Server.Regions
             }
             catch
             {
-                Console.WriteLine("Could not parse DateTime attribute '{0}' in element '{1}'", attribute, xml.Name);
+                Utility.Monitor.WriteLineFormat("Could not parse DateTime attribute '{0}' in element '{1}'", attribute, xml.Name);
                 return false;
             }
 
@@ -2331,7 +2333,7 @@ namespace Server.Regions
             }
             catch
             {
-                Console.WriteLine("Could not parse TimeSpan attribute '{0}' in element '{1}'", attribute, xml.Name);
+                Utility.Monitor.WriteLineFormat("Could not parse TimeSpan attribute '{0}' in element '{1}'", attribute, xml.Name);
                 return false;
             }
 
@@ -2356,7 +2358,7 @@ namespace Server.Regions
             }
             catch
             {
-                Console.WriteLine("Could not parse {0} enum attribute '{1}' in element '{2}'", typeof(T), attribute, xml.Name);
+                Utility.Monitor.WriteLineFormat("Could not parse {0} enum attribute '{1}' in element '{2}'", typeof(T), attribute, xml.Name);
                 return false;
             }
 
@@ -2381,7 +2383,7 @@ namespace Server.Regions
             }
             catch
             {
-                Console.WriteLine("Could not parse Map attribute '{0}' in element '{1}'", attribute, xml.Name);
+                Utility.Monitor.WriteLineFormat("Could not parse Map attribute '{0}' in element '{1}'", attribute, xml.Name);
                 return false;
             }
 
@@ -2404,7 +2406,7 @@ namespace Server.Regions
 
             if (type == null)
             {
-                Console.WriteLine("Could not find Type '{0}'", s);
+                Utility.Monitor.WriteLineFormat("Could not find Type '{0}'", s);
                 return false;
             }
 
@@ -2538,7 +2540,7 @@ namespace Server.Regions
         {
             try
             {
-                Console.Write("Saving static regions...");
+                Utility.Monitor.Write("Saving static regions...");
 
                 int count = 0;
 
@@ -2558,7 +2560,7 @@ namespace Server.Regions
                 xmlDoc.AppendChild(xmlRoot);
                 xmlDoc.Save(fileName);
 
-                Console.WriteLine("Done! Saved {0} static region(s).", count);
+                Utility.Monitor.WriteLineFormat("Done! Saved {0} static region(s).", count);
             }
             catch (Exception ex)
             {
@@ -2581,7 +2583,7 @@ namespace Server.Regions
                 if (!File.Exists(fileName))
                     return 0;
 
-                Console.Write("Loading static regions from \"{0}\"...\n", Utility.GetShortPath(fileName));
+                Utility.Monitor.WriteFormat("Loading static regions from \"{0}\"...\n", Utility.GetShortPath(fileName));
 
                 XmlDocument xmlDoc = new XmlDocument();
                 xmlDoc.Load(fileName);
@@ -2609,7 +2611,7 @@ namespace Server.Regions
                     count++;
                 }
 
-                Console.WriteLine("Done! Loaded {0} static region(s).", count);
+                Utility.Monitor.WriteLineFormat("Done! Loaded {0} static region(s).", count);
             }
             catch (Exception ex)
             {

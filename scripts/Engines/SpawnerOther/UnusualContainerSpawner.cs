@@ -42,6 +42,8 @@
 
 /* Scripts/Engines/Spawner/UnusualContainerSpawner.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  4/22/23, Adam (UnusualChestRules())
  *      For shards other than Angel Island, we simply convert unusual chests to generic dungeon chests.
  * 8/3/22, Adam
@@ -91,7 +93,7 @@ namespace Server.Items
                     else if (lc.KeyValue == Loot.YellowKeyValue)
                         yellowboxes++;
 
-            Console.WriteLine("UCS: Cleanup: deleting {0} UnusualContainers", cleanupList.Count);
+            Utility.Monitor.WriteLineFormat("UCS: Cleanup: deleting {0} UnusualContainers", cleanupList.Count);
 
             // remove deleted containers from our UnusualCache
             foreach (BaseContainer bc in cleanupList)
@@ -105,22 +107,22 @@ namespace Server.Items
             // mix up our list of all candidate containers
             Utility.Shuffle(ContainerCache);
 
-            Console.WriteLine("UCS: There are {0} UnusualContainers(before add)", UnusualCache.Count);
+            Utility.Monitor.WriteLineFormat("UCS: There are {0} UnusualContainers(before add)", UnusualCache.Count);
 
             Spawn(RedBoxCount - redboxes, Loot.RedKeyValue);
             Spawn(BlueBoxCount - blueboxes, Loot.BlueKeyValue);
             Spawn(YellowBoxCount - yellowboxes, Loot.YellowKeyValue);
 
-            Console.WriteLine("UCS: There are {0} Containers in the Container Cache, {1} on the internal map", ContainerCache.Count, CountInternalMap(ContainerCache));
+            Utility.Monitor.WriteLineFormat("UCS: There are {0} Containers in the Container Cache, {1} on the internal map", ContainerCache.Count, CountInternalMap(ContainerCache));
             if (RedBoxCount - redboxes > 0)
-                Console.WriteLine("UCS: {0} red boxes added", RedBoxCount - redboxes);
+                Utility.Monitor.WriteLineFormat("UCS: {0} red boxes added", RedBoxCount - redboxes);
             if (BlueBoxCount - blueboxes > 0)
-                Console.WriteLine("UCS: {0} blue boxes added", BlueBoxCount - blueboxes);
+                Utility.Monitor.WriteLineFormat("UCS: {0} blue boxes added", BlueBoxCount - blueboxes);
             if (YellowBoxCount - yellowboxes > 0)
-                Console.WriteLine("UCS: {0} yellow boxes added", YellowBoxCount - yellowboxes);
+                Utility.Monitor.WriteLineFormat("UCS: {0} yellow boxes added", YellowBoxCount - yellowboxes);
 
-            Console.WriteLine("UCS: desired UnusualContainers: {0} ", (RedBoxCount) + (BlueBoxCount) + (YellowBoxCount));
-            Console.WriteLine("UCS: There are {0} UnusualContainers(after add)", UnusualCache.Count);
+            Utility.Monitor.WriteLineFormat("UCS: desired UnusualContainers: {0} ", (RedBoxCount) + (BlueBoxCount) + (YellowBoxCount));
+            Utility.Monitor.WriteLineFormat("UCS: There are {0} UnusualContainers(after add)", UnusualCache.Count);
 
             return (RedBoxCount - redboxes) + (BlueBoxCount - blueboxes) + (YellowBoxCount - yellowboxes);
         }
@@ -167,7 +169,7 @@ namespace Server.Items
                 if (IsUnusualContainer(bc))
                     list.Add(bc);
 
-            Console.WriteLine("Deleting {0} items from the UnusualCache.", UnusualCache.Count);
+            Utility.Monitor.WriteLineFormat("Deleting {0} items from the UnusualCache.", UnusualCache.Count);
             // deleting the container will restore the original
             foreach (BaseContainer bc in list)
                 if (bc != null && bc.Deleted == false)
@@ -190,7 +192,7 @@ namespace Server.Items
             Utility.Shuffle(ContainerCache);
 
 
-            Console.WriteLine("Adding {0} unusual boxes.", RedBoxCount + BlueBoxCount + YellowBoxCount);
+            Utility.Monitor.WriteLineFormat("Adding {0} unusual boxes.", RedBoxCount + BlueBoxCount + YellowBoxCount);
 
             int next, count, redCount, blueCount, yellowCount;
             next = count = redCount = blueCount = yellowCount = 0;
@@ -235,13 +237,13 @@ namespace Server.Items
                 }
             }
 
-            Console.WriteLine("Added {0} red boxes.", redCount);
-            Console.WriteLine("Added {0} blue boxes.", blueCount);
-            Console.WriteLine("Added {0} yellow boxes.", yellowCount);
+            Utility.Monitor.WriteLineFormat("Added {0} red boxes.", redCount);
+            Utility.Monitor.WriteLineFormat("Added {0} blue boxes.", blueCount);
+            Utility.Monitor.WriteLineFormat("Added {0} yellow boxes.", yellowCount);
 
-            Console.WriteLine("There are now {0} items in the UnusualCache.", UnusualCache.Count);
-            Console.WriteLine("There are a total of {0} items in the ContainerCache.", ContainerCache.Count);
-            Console.WriteLine("There are {0} items in the on the internal map from the ContainerCache.", CountInternalMap(ContainerCache));
+            Utility.Monitor.WriteLineFormat("There are now {0} items in the UnusualCache.", UnusualCache.Count);
+            Utility.Monitor.WriteLineFormat("There are a total of {0} items in the ContainerCache.", ContainerCache.Count);
+            Utility.Monitor.WriteLineFormat("There are {0} items in the on the internal map from the ContainerCache.", CountInternalMap(ContainerCache));
 
             return count;
         }
@@ -389,7 +391,7 @@ namespace Server.Items
         public static void OnLoadContainerCache()
         {
             ContainerCache = LoadContainerCacheInternal();
-            Console.WriteLine("done ({0} locations loaded with {1} on the internal map.)", ContainerCache.Count, CountInternalMap(ContainerCache));
+            Utility.Monitor.WriteLineFormat("done ({0} locations loaded with {1} on the internal map.)", ContainerCache.Count, CountInternalMap(ContainerCache));
 
             if (UnusualCache.Count != CountInternalMap(ContainerCache))
             {
@@ -464,7 +466,7 @@ namespace Server.Items
                     ;
                 }
 
-            Console.WriteLine("UCS: Cleanup: deleting {0} UnusualContainers", cleanupList.Count);
+            Utility.Monitor.WriteLineFormat("UCS: Cleanup: deleting {0} UnusualContainers", cleanupList.Count);
 
             // remove deleted containers from our UnusualCache
             foreach (BaseContainer bc in cleanupList)
@@ -494,7 +496,7 @@ namespace Server.Items
             if (ContainerCache.Count == 0)
             {
                 ContainerCache = LoadContainerCacheInternal();
-                Console.WriteLine("done ({0} locations loaded with {1} on the internal map.)", ContainerCache.Count, CountInternalMap(ContainerCache));
+                Utility.Monitor.WriteLineFormat("done ({0} locations loaded with {1} on the internal map.)", ContainerCache.Count, CountInternalMap(ContainerCache));
             }
             else
                 Utility.Monitor.WriteLine("Logic error: ContainerCache still contains {0} containers.", ConsoleColor.Red, ContainerCache.Count);
@@ -506,7 +508,7 @@ namespace Server.Items
         public static List<BaseContainer> LoadContainerCacheInternal()
         {
             List<BaseContainer> list = new List<BaseContainer>();
-            Console.Write("Loading dungeon chest locations...");
+            Utility.Monitor.Write("Loading dungeon chest locations...");
             foreach (Item item in World.Items.Values)
             {
                 if (item is BaseContainer bc && bc.Movable == false && bc.Deleted == false)
@@ -565,7 +567,7 @@ namespace Server.Items
                 //Core.LoggerShortcuts.BootError(string.Format("Error reading \"{0}\", using default values:", filename));
                 return;
             }
-            Console.Write("Unusual Containers Loading... ");
+            Utility.Monitor.Write("Unusual Containers Loading... ");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream(filename, FileMode.Open, FileAccess.Read)));
@@ -595,11 +597,11 @@ namespace Server.Items
                 Utility.Monitor.WriteLine("\nError reading \"{0}\", using default values:", ConsoleColor.Red, filename);
             }
 
-            Console.WriteLine("{0} Unusual Containers Loaded.", UnusualCache.Count);
+            Utility.Monitor.WriteLineFormat("{0} Unusual Containers Loaded.", UnusualCache.Count);
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Saving {0} Unusual Containers ...", UnusualCache.Count);
+            Utility.Monitor.WriteLineFormat("Saving {0} Unusual Containers ...", UnusualCache.Count);
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/UnusualContainers.bin", true);
@@ -621,8 +623,8 @@ namespace Server.Items
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing UnusualContainers.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing UnusualContainers.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
 

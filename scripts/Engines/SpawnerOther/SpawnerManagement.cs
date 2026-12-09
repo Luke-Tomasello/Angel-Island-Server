@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Spawner\SpawnerManagement.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/30/22, Adam
  *      The [ClassicRespawn command will 
  *          1. Respawn the world based upon Nerun's Distro specification (map files) https://github.com/nerun/runuo-nerun-distro
@@ -213,7 +215,7 @@ namespace Server.Engines
             }
             catch (Exception ex)
             {
-                Console.WriteLine("ClassicRespawn: {0}", ex);
+                Utility.Monitor.WriteLineFormat("ClassicRespawn: {0}", ex);
                 LogHelper.LogException(ex);
             }
         }

@@ -21,6 +21,8 @@
 
 /* Scripts/Commands/FindRunes.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/26/22, Adam
  *      Add EventSink_HousePlaced to retarget runes whose destination is somewhere in the house (castle courtyard is the exploit) 
  *  7/6//08, Adam
@@ -227,8 +229,8 @@ namespace Server.Commands
                 {
                     LogHelper.LogException(exc);
                     e.Mobile.SendMessage("Exception in [Retarget -- see console.");
-                    System.Console.WriteLine("Exception in [Retarget: {0}", exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLineFormat("Exception in [Retarget: {0}", exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                     return;
                 }
             }
@@ -346,8 +348,8 @@ namespace Server.Commands
             {
                 LogHelper.LogException(exc);
                 e.Mobile.SendMessage("Exception in [findrunes -- see console.");
-                System.Console.WriteLine("Exception in [findrunes: {0}", exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLineFormat("Exception in [findrunes: {0}", exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
                 return;
             }
         }

@@ -21,6 +21,8 @@
 
 /* Scripts\Items\Containers\LibraryBookCache.cs
  *	ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	10/28/23, Yoar
  *		Initial version.
  *		
@@ -57,7 +59,7 @@ namespace Server.Items
         {
             try
             {
-                Console.WriteLine("LibraryBookCache Saving...");
+                Utility.Monitor.WriteLine("LibraryBookCache Saving...");
 
                 string? directoryName = Path.GetDirectoryName(FilePath);
 
@@ -97,7 +99,7 @@ namespace Server.Items
                 if (!File.Exists(FilePath))
                     return;
 
-                Console.WriteLine("LibraryBookCache Loading...");
+                Utility.Monitor.WriteLine("LibraryBookCache Loading...");
 
                 XmlTextReader reader = new XmlTextReader(FilePath);
                 reader.WhitespaceHandling = WhitespaceHandling.None;

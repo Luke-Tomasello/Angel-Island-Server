@@ -21,6 +21,8 @@
 
 /* Scripts\Mobiles\Townfolk\TaxCollector.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  1/11/23, Adam (OurDistanceToTreasure)
  *      o) OnSee was coded to not add you to the list of tax evaders if you had left the TreasureMapRegion - but this region is tiny.
  *      A better check is to see if the tax collector and the player are near the treasure.. if so, you'll get added.
@@ -406,8 +408,8 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Error (nonfatal) in TaxCollector.OnDragDrop(): " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Error (nonfatal) in TaxCollector.OnDragDrop(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             return bReturn;
         }

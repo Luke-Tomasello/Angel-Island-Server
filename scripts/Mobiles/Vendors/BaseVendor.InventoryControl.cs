@@ -104,6 +104,8 @@
 
 /* Scripts\Mobiles\Vendors\BaseVendor.InventoryControl.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  5/19/2026, Adam
  *      Added declarative Season 2 vendor inventory filtering system.
  *
@@ -410,7 +412,7 @@ namespace Server.Mobiles
 
             if (!File.Exists(path))
             {
-                Console.WriteLine($"Warning: VendorInventory.json not found at {path}");
+                Utility.Monitor.WriteLine($"Warning: VendorInventory.json not found at {path}");
                 return;
             }
 
@@ -433,19 +435,19 @@ namespace Server.Mobiles
                         }
                         else
                         {
-                            Console.WriteLine($"Warning: Could not parse vendor inventory rule '{ruleText}' in VendorInventory.json");
+                            Utility.Monitor.WriteLine($"Warning: Could not parse vendor inventory rule '{ruleText}' in VendorInventory.json");
                         }
                     }
                 }
 
                 m_LastVendorInventoryWrite = File.GetLastWriteTimeUtc(path);
 
-                Console.WriteLine($"Loaded {m_AllowedVendorInventoryRules.Count} allowed vendor inventory rules from JSON.");
+                Utility.Monitor.WriteLine($"Loaded {m_AllowedVendorInventoryRules.Count} allowed vendor inventory rules from JSON.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error loading VendorInventory.json:");
-                Console.WriteLine(ex);
+                Utility.Monitor.WriteLine("Error loading VendorInventory.json:");
+                Utility.Monitor.WriteLineValue(ex);
 
                 m_AllowedVendorInventoryRules.Clear();
                 AddDefaultAllowedVendorInventoryRules();
@@ -466,7 +468,7 @@ namespace Server.Mobiles
         {
             if (!VendorInventoryRule.TryParse(ruleText, out VendorInventoryRule rule))
             {
-                Console.WriteLine($"Warning: Could not parse default vendor inventory rule '{ruleText}'");
+                Utility.Monitor.WriteLine($"Warning: Could not parse default vendor inventory rule '{ruleText}'");
                 return;
             }
 

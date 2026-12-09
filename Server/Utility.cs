@@ -21,6 +21,10 @@
 
 /* Server/Utility.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ *  12/8/2026, Adam (Console output)
+ *      Move Monitor and its original changelog entry to Utility.Monitor.cs.
  *  12/1/2026, Adam (Event building)
  *      Check whether a requested type is an event object for staff command reminders.
  *  11/16/2026, Adam (version)
@@ -145,9 +149,6 @@
  *  public static ConsoleColor BuildColor(int bulidNumber)
  *      gives us a random color for *this* build.
  *      Allows a quick visual to ensure all servers are running the same build
- *  11/29/21, Adam
- *      Add ConsoleOut() methot that accepts a console foreground color.
- *      (restores the old color after the output)
  *  11/11/2021
  *      Added DayMonthCheck() and GetRootName()
  *  11/10/21, Adam (Shuffle)
@@ -2682,83 +2683,21 @@ namespace Server
             }
         }
         #endregion Profiling
-        #region Monitor
-        public static class Monitor
-        {
-            public static void Write(string text, ConsoleColor color)
-            {
-                System.Console.Out.Flush();
-                PushColor(color);
-                System.Console.Write(text);
-                PopColor();
-                System.Console.Out.Flush();
-            }
-            public static void WriteLine(string format, ConsoleColor color, params object?[] args)
-            {
-                Monitor.WriteLine(string.Format(format, args), color);
-            }
-            public static void WriteLine(string text, ConsoleColor color)
-            {
-                System.Console.Out.Flush();
-                PushColor(color);
-                System.Console.WriteLine(text);
-                if (m_ConsoleOutEcho != null)
-                {
-                    EnsurePath(m_ConsoleOutEcho);
-                    File.AppendAllLines(m_ConsoleOutEcho, new string[] { text }, Encoding.UTF8);
-                }
-                PopColor();
-                System.Console.Out.Flush();
-            }
-
-            public static void DebugOut(string text, ConsoleColor color = ConsoleColor.White)
-            {
-#if DEBUG
-                Monitor.WriteLine(text, color);
-#endif
-            }
-            private static string? m_ConsoleOutEcho = null;
-            public static string? ConsoleOutEcho
-            {
-                get { return m_ConsoleOutEcho; }
-                set { m_ConsoleOutEcho = value; }
-            }
-            public static void DebugOut(string format, ConsoleColor color = ConsoleColor.White, params object?[] args)
-            {
-                DebugOut(string.Format(format, args), color);
-            }
-            public static void ErrorOut(string text, ConsoleColor color)
-            {
-                Console.Error.Flush();
-                PushColor(color);
-                Console.Error.WriteLine(text);
-                if (m_ConsoleOutEcho != null)
-                {
-                    EnsurePath(m_ConsoleOutEcho);
-                    File.AppendAllLines(m_ConsoleOutEcho, new string[] { text });
-                }
-                PopColor();
-                Console.Error.Flush();
-            }
-            public static void ErrorOut(string format, ConsoleColor color, params object?[] args)
-            {
-                ErrorOut(string.Format(format, args), color);
-            }
-        }
-        #endregion Monitor
-
         public static string FileInfo([System.Runtime.CompilerServices.CallerFilePath] string filePath = "", [System.Runtime.CompilerServices.CallerLineNumber] int lineNumber = 0)
         {
             return string.Format("in {0} at line number {1}", GetShortPath(filePath), lineNumber);
         }
         #region Console Colors
 
-        private static Stack<ConsoleColor> m_ConsoleColors = new Stack<ConsoleColor>();
+        private static readonly Stack<ConsoleColor> m_ConsoleColors = new Stack<ConsoleColor>();
 
         public static void ResetColor()
         {
-            Console.ForegroundColor = ConsoleColor.Gray;
-            Console.BackgroundColor = ConsoleColor.Black;
+            lock (m_ConsoleColors)
+            {
+                Console.ForegroundColor = ConsoleColor.Gray;
+                Console.BackgroundColor = ConsoleColor.Black;
+            }
         }
         public static void PushColor(ConsoleColor color)
         {
@@ -3650,7 +3589,7 @@ namespace Server
                 Item no_draw = new Item(1);
                 CopyProperties(no_draw, item);
                 no_draw.Delete();
-                Console.WriteLine("No Draw item {0} created", item.Serial);
+                Utility.Monitor.WriteLineFormat("No Draw item {0} created", item.Serial);
 
                 #region old
                 //Item temp = null;
@@ -4753,7 +4692,7 @@ namespace Server
                     if (rect.Contains(new Point2D(px.X, px.Y)))
                         continue;
                     else
-                        Console.WriteLine("DogTag Test failed at {0}", px);
+                        Utility.Monitor.WriteLineFormat("DogTag Test failed at {0}", px);
                 }
             }
         }
@@ -4788,7 +4727,7 @@ namespace Server
             if (!File.Exists("Saves/UtilityData.bin"))
                 return;
 
-            Console.WriteLine("Utility Data Loading...");
+            Utility.Monitor.WriteLine("Utility Data Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/UtilityData.bin", FileMode.Open, FileAccess.Read)));
@@ -4817,7 +4756,7 @@ namespace Server
         }
         public static void SaveUtilityData(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Utility Data Saving...");
+            Utility.Monitor.WriteLine("Utility Data Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/UtilityData.bin", true);

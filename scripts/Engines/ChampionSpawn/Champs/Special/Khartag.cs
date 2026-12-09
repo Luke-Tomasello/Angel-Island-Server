@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\ChampionSpawn\Champs\Special\Khartag.cs
  * CHANGELOG
+ *	12/9/2026, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	11/4/2026, Adam
  *	    TerritoryCampaign (saved, version 2): the TerritoryControl campaign that placed this Warlord
  *	        (TerritoryDistrict.CampaignID). Its death is written to the campaign journal (Logs/TerritoryCampaigns.log):
@@ -333,7 +335,7 @@ namespace Server.Mobiles
                 catch (Exception e)
                 {
                     LogHelper.LogException(e);
-                    Console.WriteLine("Exception (non-fatal) caught at Khartag.Damage: " + e.Message);
+                    Utility.Monitor.WriteLine("Exception (non-fatal) caught at Khartag.Damage: " + e.Message);
                 }
             }
         }

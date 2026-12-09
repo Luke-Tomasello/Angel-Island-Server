@@ -21,6 +21,8 @@
 
 /* Engines/Email/smtp.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/10/22, Adam (IsValidEmail)
  *      Add a new and more robust email address checker IsValidEmail()
  *	9/8/08, Adam
@@ -207,7 +209,7 @@ namespace Server.SMTP
             bool result = false;
             try
             {
-                Console.WriteLine("Email: To: {0} Subject: \"{1}\"",
+                Utility.Monitor.WriteLineFormat("Email: To: {0} Subject: \"{1}\"",
                 message.To.ToString() != null ? message.To.ToString() : "(null)",
                 message.Subject.ToString() != null ? message.Subject.ToString() : "(null)");
                 result = _Send(message);
@@ -216,9 +218,9 @@ namespace Server.SMTP
             catch (Exception ex) { EventSink.InvokeLogException(new LogExceptionEventArgs(ex)); }
 
             if (result == true)
-                Console.WriteLine("Email: Send ok.");
+                Utility.Monitor.WriteLine("Email: Send ok.");
             else
-                Console.WriteLine("Email: Send failed.");
+                Utility.Monitor.WriteLine("Email: Send failed.");
 
             return result;
         }
@@ -248,15 +250,15 @@ namespace Server.SMTP
             catch (System.Net.Sockets.SocketException se)
             {
                 LogHelper.LogException(se);
-                Console.WriteLine("Caught SocketException: {0}", se.Message);
-                Console.WriteLine(se.StackTrace);
+                Utility.Monitor.WriteLineFormat("Caught SocketException: {0}", se.Message);
+                Utility.Monitor.WriteLine(se.StackTrace);
                 return false;
             }
             catch (System.Exception e)
             {
                 LogHelper.LogException(e);
-                Console.WriteLine("Caught Exception: {0}", e.Message);
-                Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLineFormat("Caught Exception: {0}", e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
                 return false;
             }
 

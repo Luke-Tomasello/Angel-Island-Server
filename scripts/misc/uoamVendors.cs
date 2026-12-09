@@ -1,3 +1,8 @@
+/* ChangeLog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
+ */
+
 /***************************************************************************
  *
  *   RunUO                   : May 1, 2002
@@ -287,7 +292,7 @@ namespace Server
                     MakeSpawner(types, x, y, Map.Malas);
                     break;
                 default:
-                    Console.WriteLine("UOAM Vendor Parser: Warning, unknown map {0}", map);
+                    Utility.Monitor.WriteLineFormat("UOAM Vendor Parser: Warning, unknown map {0}", map);
                     break;
             }
         }

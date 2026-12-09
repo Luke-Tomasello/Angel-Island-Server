@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\RecycleBin\RecycleBin.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/12/2023, Adam
  *      Handle reading back a null container
  *      Actually deleted the container if older than 10 days
@@ -114,7 +116,7 @@ namespace Server.Engines.RecycleBin
                         item.GetType().Name,
                         item.Amount,
                         item.Weight);
-                    Console.WriteLine(text);
+                    Utility.Monitor.WriteLine(text);
                     logger = new LogHelper("RecycleBin.log", overwrite: false, sline: false, rolloverMb: 10);
                     logger.Log(LogType.Text, logdata);
                     logger.Log(LogType.Text, text);
@@ -151,7 +153,7 @@ namespace Server.Engines.RecycleBin
             if (!File.Exists("Saves/RecycleBin.bin"))
                 return;
 
-            Console.WriteLine("Recycle Bin Loading...");
+            Utility.Monitor.WriteLine("Recycle Bin Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/RecycleBin.bin", FileMode.Open, FileAccess.Read)));
@@ -214,7 +216,7 @@ namespace Server.Engines.RecycleBin
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("RecycleBin Saving...");
+            Utility.Monitor.WriteLine("RecycleBin Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/RecycleBin.bin", true);
@@ -244,8 +246,8 @@ namespace Server.Engines.RecycleBin
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing Saves/RecycleBin.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing Saves/RecycleBin.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion Serialization

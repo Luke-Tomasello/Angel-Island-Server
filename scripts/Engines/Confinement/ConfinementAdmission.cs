@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Confinement/ConfinementAdmission.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  10/17/26, Adam (admission refactor R1)
  *      Jail and prison admission as explicit, observable steps run by one runner, replacing the workflows owned by
  *      Jail.DoJailing (staff and system), PrisonPlayer.GoToPrison and AIEntrance.OnMoveOver/DoTeleport.
@@ -694,7 +696,7 @@ namespace Server.Engines.ConfinementSystem
         public static void ReportNotCompleted(PlayerMobile? pm, AdmissionResult r)
         {
             string text = "Prison entrance NOT completed: " + r;
-            Console.WriteLine("Prison: {0}: {1}", pm, text);
+            Utility.Monitor.WriteLineFormat("Prison: {0}: {1}", pm, text);
             try
             {
                 LogHelper logger = new LogHelper("Prison.log", false, false);

@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Vendors/GenericBuy.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/14/2023, Adam(FlushInventory())
  *      Add a FlushInventory() function to clear out all inventory in a uniform manner, including unsetting IsIntMapStorage = false;
  *      We do this because IsIntMapStorage items and mobiles are logged as an exception, or at least an alert.
@@ -381,8 +383,8 @@ namespace Server.Mobiles
                 // Adam: Sanity - Why is this NULL?
                 if (m_Type == null)
                 {
-                    System.Console.WriteLine("Error with GetBuyInfo.Amount");
-                    System.Console.WriteLine("In Amount.get(): (m_Type == null)");
+                    Utility.Monitor.WriteLine("Error with GetBuyInfo.Amount");
+                    Utility.Monitor.WriteLine("In Amount.get(): (m_Type == null)");
                     return 0;
                 }
 
@@ -431,12 +433,12 @@ namespace Server.Mobiles
             m_Type = type;
             if (m_Type == null)
             {
-                Console.WriteLine();
-                Console.WriteLine("***WARNING***: GenericBuy constructor passed null for m_Type! BAD!");
-                Console.WriteLine("Item ID of offending object: {0:X}", itemID);
-                Console.WriteLine("Search all files for that ID (and possibly decimal version!) and look for any that pass null to this constructor.");
-                Console.WriteLine("Setting type to recall rune...");
-                Console.WriteLine();
+                Utility.Monitor.WriteLine();
+                Utility.Monitor.WriteLine("***WARNING***: GenericBuy constructor passed null for m_Type! BAD!");
+                Utility.Monitor.WriteLineFormat("Item ID of offending object: {0:X}", itemID);
+                Utility.Monitor.WriteLine("Search all files for that ID (and possibly decimal version!) and look for any that pass null to this constructor.");
+                Utility.Monitor.WriteLine("Setting type to recall rune...");
+                Utility.Monitor.WriteLine();
                 m_Type = typeof(Server.Items.RecallRune);
             }
             else

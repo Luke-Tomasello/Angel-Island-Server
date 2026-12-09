@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Addons/TourneyStone/RuleCondition.cs
  * ChangeLog :
+ * 	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  * 	02/25/07, weaver
  *		Initial creation (code moved out of TournamentStoneAddon.cs)
  *
@@ -128,7 +130,7 @@ namespace Server.Items
                 }
                 catch (Exception exc)
                 {
-                    Console.WriteLine("TourneyStoneAddon: Exception - (trying to convert {1} to integer)", exc, sNum);
+                    Utility.Monitor.WriteLineFormat("TourneyStoneAddon: Exception - (trying to convert {1} to integer)", exc, sNum);
                     return true;
                 }
 

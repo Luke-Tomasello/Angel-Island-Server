@@ -21,6 +21,8 @@
 
 /* Engines/Help/HelpGump.cs
  * Changelog:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  5/20/23, Yoar (Help Stuck)
  *      Complete refactor of help-stuck. Moved all code into StuckMenu.cs.
  *  12/2/22, Adam (Help Stuck)
@@ -318,8 +320,8 @@ namespace Server.Engines.Help
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Exception caught in HelpGump.OnResponse: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace.ToString());
+                Utility.Monitor.WriteLine("Exception caught in HelpGump.OnResponse: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace.ToString());
             }
         }
     }

@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Townfolk/Gypsy.cs
  * ChangeLog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	2/16/11, adam
  *		don't allow profitable farming of blue townsfolk from a region which is usually guarded.
  *		Note: murders already only get 1/3 of creatures loot, so this is a double whammy for them
@@ -193,8 +195,8 @@ namespace Server.Mobiles
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Error (nonfatal) in Gypsy.OnDragDrop(): " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Error (nonfatal) in Gypsy.OnDragDrop(): " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
             return bReturn;
         }

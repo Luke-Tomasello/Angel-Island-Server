@@ -21,6 +21,8 @@
 
 /* Scripts\Engines\Seasons\SeasonalAwardDefinitions.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/27/2026, Adam
  *      First time checkin.
  */
@@ -58,7 +60,7 @@ namespace Server.Engines.Seasons
 
             if (!File.Exists(AwardsXmlPath))
             {
-                Console.WriteLine($"[SeasonalAwards] Warning: {AwardsXmlPath} not found.");
+                Utility.Monitor.WriteLine($"[SeasonalAwards] Warning: {AwardsXmlPath} not found.");
                 return awards;
             }
 
@@ -131,7 +133,7 @@ namespace Server.Engines.Seasons
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SeasonalAwards] Error reading {AwardsXmlPath}: {ex.Message}");
+                Utility.Monitor.WriteLine($"[SeasonalAwards] Error reading {AwardsXmlPath}: {ex.Message}");
                 LogHelper.LogException(ex);
             }
 

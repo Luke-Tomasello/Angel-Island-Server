@@ -21,6 +21,8 @@
 
 /* Misc/StatGain.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/26, Adam (Legacy save loading)
  *      Read older configuration files that include the retired GainFactor element.
  *  12/46/22, Adam (CheckStatGain)
@@ -241,7 +243,7 @@ namespace Server.Misc
 
         private static void Save()
         {
-            Console.WriteLine("Stat Gain Config Saving...");
+            Utility.Monitor.WriteLine("Stat Gain Config Saving...");
 
             try
             {
@@ -264,13 +266,13 @@ namespace Server.Misc
             }
             catch (Exception e)
             {
-                Console.WriteLine("StatGainSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("StatGainSystem Error: {0}", e);
             }
         }
 
         private static bool Load()
         {
-            Console.WriteLine("Stat Gain Config Loading...");
+            Utility.Monitor.WriteLine("Stat Gain Config Loading...");
 
             try
             {
@@ -303,7 +305,7 @@ namespace Server.Misc
             }
             catch (Exception e)
             {
-                Console.WriteLine("StatGainSystem Error: {0}", e);
+                Utility.Monitor.WriteLineFormat("StatGainSystem Error: {0}", e);
                 return false;
             }
         }

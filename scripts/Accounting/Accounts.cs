@@ -21,6 +21,8 @@
 
 /* Scripts/Accounting/Accounts.cs
  * CHANGELOG
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  8/10/2024, Adam: Rework initial account creation 'access'.
  *      Now handled in AccountPrompt and CharacterCreation.
  * 8/18/22, Adam(Utc)
@@ -123,7 +125,7 @@ namespace Server.Accounting
             Byte[] bytes = ax.GetAddressBytes();
             if (bytes.Length != 4)
             {
-                Console.WriteLine("IPAddress error: {0}", ax.ToString());
+                Utility.Monitor.WriteLineFormat("IPAddress error: {0}", ax.ToString());
                 return null;
             }
 
@@ -327,7 +329,7 @@ namespace Server.Accounting
 
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Account information Saving...");
+            Utility.Monitor.WriteLine("Account information Saving...");
 
             if (!Directory.Exists("Saves/Accounts"))
                 Directory.CreateDirectory("Saves/Accounts");
@@ -370,9 +372,9 @@ namespace Server.Accounting
                 catch (Exception ex)
                 {
                     LogHelper.LogException(ex);
-                    System.Console.WriteLine("Caught exception in Accounts.Save: {0}", ex.Message);
-                    System.Console.WriteLine(ex.StackTrace);
-                    System.Console.WriteLine("Will attempt to recover three times.");
+                    Utility.Monitor.WriteLineFormat("Caught exception in Accounts.Save: {0}", ex.Message);
+                    Utility.Monitor.WriteLine(ex.StackTrace);
+                    Utility.Monitor.WriteLine("Will attempt to recover three times.");
                 }
             }
         }
@@ -433,7 +435,7 @@ namespace Server.Accounting
 
         public static void LoadAccountDB(string filePath)
         {
-            Console.Write("Loading account information from '{0}'...", filePath);
+            Utility.Monitor.WriteFormat("Loading account information from '{0}'...", filePath);
 
             int accounts = 0, ips = 0;
 
@@ -444,7 +446,7 @@ namespace Server.Accounting
 
             if (!File.Exists(filePath))
             {
-                Console.WriteLine("No accounts database. Creating...");
+                Utility.Monitor.WriteLine("No accounts database. Creating...");
                 // 7/22/2021, Adam: Create the accounts database if it doesn't exist
                 string[] empty_account_database = {
                      "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n",
@@ -492,12 +494,12 @@ namespace Server.Accounting
                 }
                 catch
                 {
-                    Console.WriteLine();
-                    Console.WriteLine("Warning: Account instance load failed");
+                    Utility.Monitor.WriteLine();
+                    Utility.Monitor.WriteLine("Warning: Account instance load failed");
                 }
             }
 
-            Console.WriteLine("done ({0} accounts, {1}/{2} IP addresses)", accounts, ipDatabase.Count, ips);
+            Utility.Monitor.WriteLineFormat("done ({0} accounts, {1}/{2} IP addresses)", accounts, ipDatabase.Count, ips);
         }
     }
 

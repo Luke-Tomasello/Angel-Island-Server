@@ -21,6 +21,8 @@
 
 /* Scripts/Items/Weapons/BaseWeapon.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  3/26/2024, Adam
  *      Prevent staff with AccessLevel < Owner from setting MaxRange, Speed, MinDamage, and MaxDamage
  *  8/29/2023, Adam (BaseWand)
@@ -722,7 +724,7 @@ namespace Server.Items
                 if ((m_StrReq == -1 ? Core.RuleSets.AOSRules() ? AosStrengthReq : OldStrengthReq : m_StrReq) == 0)
                     if (this is not BaseWand)
                         // Wands actually do have an OldStrengthReq of 0
-                        Console.WriteLine("Strength requirement for {0} is {1}", this, (m_StrReq == -1 ? Core.RuleSets.AOSRules() ? AosStrengthReq : OldStrengthReq : m_StrReq));
+                        Utility.Monitor.WriteLineFormat("Strength requirement for {0} is {1}", this, (m_StrReq == -1 ? Core.RuleSets.AOSRules() ? AosStrengthReq : OldStrengthReq : m_StrReq));
 
                 return (m_StrReq == -1 ? Core.RuleSets.AOSRules() ? AosStrengthReq : OldStrengthReq : m_StrReq);
             }
@@ -973,10 +975,10 @@ namespace Server.Items
                 if (from is PlayerMobile)
                 {
                     PlayerMobile pm = (PlayerMobile)from;
-                    Console.WriteLine("Exception" + ex + from.Name);
+                    Utility.Monitor.WriteLine("Exception" + ex + from.Name);
                 }
                 else
-                    Console.WriteLine("Exception" + ex);
+                    Utility.Monitor.WriteLine("Exception" + ex);
             }
 
             return true;

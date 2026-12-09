@@ -94,6 +94,8 @@
 
 /* Scripts\Engines\TerritoryControl\TerritorySystem.cs
  * CHANGELOG:
+ *   12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *   11/4/2026, Adam:
  *      - TerritorySystem.bin version 4: each district's current campaign start (CampaignStart, CampaignObserved;
  *        TerritoryDistrict.CampaignID, the campaign journal's handle). A version 3 save loads with every campaign
@@ -154,7 +156,7 @@ namespace Server.Engines.TerritoryControl
 
             if (!Initialized)
             {
-                Console.WriteLine("[TerritoryControl] WARNING: Save called but system is not initialized. Run [SetupTerritories] first.");
+                Utility.Monitor.WriteLine("[TerritoryControl] WARNING: Save called but system is not initialized. Run [SetupTerritories] first.");
                 return;
             }
 
@@ -173,11 +175,11 @@ namespace Server.Engines.TerritoryControl
 
             if (!File.Exists(SavePath))
             {
-                Console.WriteLine("[TerritoryControl] No save file found. Fresh start.");
+                Utility.Monitor.WriteLine("[TerritoryControl] No save file found. Fresh start.");
                 return;
             }
 
-            Console.WriteLine("[TerritoryControl] Loading TerritorySystem...");
+            Utility.Monitor.WriteLine("[TerritoryControl] Loading TerritorySystem...");
 
             BinaryFileReader? reader = null;
 
@@ -307,7 +309,7 @@ namespace Server.Engines.TerritoryControl
                         }
 
                     default:
-                        Console.WriteLine($"[TerritoryControl] Unsupported TerritorySystem.bin version: {version}");
+                        Utility.Monitor.WriteLine($"[TerritoryControl] Unsupported TerritorySystem.bin version: {version}");
                         return;
                 }
 
@@ -315,7 +317,7 @@ namespace Server.Engines.TerritoryControl
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[TerritoryControl] Error loading TerritorySystem.bin");
+                Utility.Monitor.WriteLine("[TerritoryControl] Error loading TerritorySystem.bin");
                 LogHelper.LogException(ex);
             }
             finally
@@ -323,12 +325,12 @@ namespace Server.Engines.TerritoryControl
                 reader?.Close();
             }
 
-            Console.WriteLine($"[TerritoryControl] Loaded {_districts.Count} districts, {_activeWebs.Count} active webs with {_activeWebs.Sum(w => w.Spawners.Count)} spawners.");
+            Utility.Monitor.WriteLine($"[TerritoryControl] Loaded {_districts.Count} districts, {_activeWebs.Count} active webs with {_activeWebs.Sum(w => w.Spawners.Count)} spawners.");
         }
 
         private static void Save()
         {
-            Console.WriteLine("[TerritoryControl] Saving TerritorySystem...");
+            Utility.Monitor.WriteLine("[TerritoryControl] Saving TerritorySystem...");
 
             BinaryFileWriter? writer = null;
 
@@ -386,7 +388,7 @@ namespace Server.Engines.TerritoryControl
             }
             catch (Exception ex)
             {
-                Console.WriteLine("[TerritoryControl] Error saving TerritorySystem.bin");
+                Utility.Monitor.WriteLine("[TerritoryControl] Error saving TerritorySystem.bin");
                 LogHelper.LogException(ex);
             }
             finally

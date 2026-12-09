@@ -21,6 +21,8 @@
 
 /* Scripts/Accounting/Account.cs
  * CHANGELOG
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/21/26, Adam (bans kept until moved)
  *      KeepLegacyBans: while PatchV276 hasn't moved every ban into Restrictions (the accounts database couldn't be
  *      written), accounts.xml keeps the Banned flag and ban tags, so a world save can't lose a ban; the patch runs again
@@ -1001,11 +1003,11 @@ namespace Server.Accounting
                 string tip = Accounts.GetText(node["lastgameloginip"], null);
                 if (tip != null)
                     if (IPAddress.TryParse(tip, out m_LastGAMELogin) == false)
-                        Console.WriteLine("Error: while parsing LastGameLoginIP");
+                        Utility.Monitor.WriteLine("Error: while parsing LastGameLoginIP");
             }
             catch
             {
-                Console.WriteLine("Error: Caught exception while loading LastGAMELoginIP");
+                Utility.Monitor.WriteLine("Error: Caught exception while loading LastGAMELoginIP");
             }
         }
 

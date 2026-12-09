@@ -12,6 +12,8 @@
 
 /* Scripts\Engines\DataRecorder\DataRecorder.cs
  * CHANGELOG:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/2026, Adam (Legacy save loading)
  *      Read the sterling total only in legacy recorder files that write it.
  * 11/16/26, Adam (-uomc)
@@ -335,7 +337,7 @@ namespace Server.Engines.DataRecorder
             if (!File.Exists("Saves/DataRecorder.bin"))
                 return;
 
-            Console.WriteLine("Data Recorder Loading...");
+            Utility.Monitor.WriteLine("Data Recorder Loading...");
 
             BinaryFileReader? reader = null;
 
@@ -493,7 +495,7 @@ namespace Server.Engines.DataRecorder
 
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("Data Recorder Saving...");
+            Utility.Monitor.WriteLine("Data Recorder Saving...");
 
             BinaryFileWriter? writer = null;
 
@@ -520,7 +522,7 @@ namespace Server.Engines.DataRecorder
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing DataRecorder.bin");
+                Utility.Monitor.WriteLine("Error writing DataRecorder.bin");
                 LogHelper.LogException(ex);
             }
             finally
@@ -547,7 +549,7 @@ namespace Server.Engines.DataRecorder
                 if (e.Mobile != null)
                     e.Mobile.SendMessage(0x3B2, message);
                 else
-                    Console.WriteLine(message);
+                    Utility.Monitor.WriteLine(message);
             }
             catch (Exception ex)
             {
@@ -556,7 +558,7 @@ namespace Server.Engines.DataRecorder
                 if (e.Mobile != null)
                     e.Mobile.SendMessage(0x25, "Failed to wipe leaderboards. Check logs.");
                 else
-                    Console.WriteLine("Failed to wipe leaderboards. Check logs.");
+                    Utility.Monitor.WriteLine("Failed to wipe leaderboards. Check logs.");
             }
         }
 

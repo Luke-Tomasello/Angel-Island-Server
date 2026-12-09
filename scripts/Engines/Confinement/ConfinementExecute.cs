@@ -71,6 +71,8 @@
  *      Preflight asks the registered release vetoes (ConfinementVetoes) for Release, Transfer and Rejail before anything
  *      changes; a refusal is a Vetoed denial, which the staff callers already report. The coordinator holds no rule of
  *      its own about why (the Test Center quarantine registers one: TestCenterPolicy).
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  */
 
 using Server.Accounting;
@@ -370,7 +372,7 @@ namespace Server.Engines.ConfinementSystem
                         {
                             string held = string.Format("{0}; CHECKED OUT of {1} but NOT admitted to {2}: held at the release point {3} {4}",
                                 reason, plan.Source.Region, plan.DestinationRegion, pm.Location, pm.Map);
-                            Console.WriteLine("Confinement: {0}: {1}", pm, held);
+                            Utility.Monitor.WriteLineFormat("Confinement: {0}: {1}", pm, held);
                             return Partial(plan, steps, held);
                         }
                         return Done(plan, steps, reason);
@@ -534,7 +536,7 @@ namespace Server.Engines.ConfinementSystem
             {
                 unresolved = true;
                 why = "UNRESOLVED: the prison admission did not complete: " + pr.Failure + (pr.NotRun.Count > 0 ? "; not run: " + string.Join(", ", pr.NotRun) : "");
-                Console.WriteLine("Confinement: {0}: {1}", pm, why);
+                Utility.Monitor.WriteLineFormat("Confinement: {0}: {1}", pm, why);
                 return false;
             }
             if (pm.Location == Prison.WardensDeathTrapLocation)
@@ -567,7 +569,7 @@ namespace Server.Engines.ConfinementSystem
         private static ConfinementResult Unresolved(ConfinementPlan plan, List<string> steps, PlayerMobile pm, AdmissionResult r)
         {
             string why = "UNRESOLVED: " + r.Profile + " did not complete: " + r.Failure + (r.NotRun.Count > 0 ? "; not run: " + string.Join(", ", r.NotRun) : "");
-            Console.WriteLine("Confinement: {0}: {1}", pm, why);
+            Utility.Monitor.WriteLineFormat("Confinement: {0}: {1}", pm, why);
             return Partial(plan, steps, why);
         }
 

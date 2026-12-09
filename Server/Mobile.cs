@@ -21,6 +21,8 @@
 
 /* Server/Mobile.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/26, Adam (Legacy mobile saves)
  *     - Recognize Pack32 integers in version 35 mobile records.
  *     - Read the packed four-entry FlyIDs count in version 31 mobile records.
@@ -4516,7 +4518,7 @@ namespace Server
             set
             {
                 if (m_Spell != null && value != null)
-                    Console.WriteLine("Warning: Spell has been overwritten");
+                    Utility.Monitor.WriteLine("Warning: Spell has been overwritten");
 
                 m_Spell = value;
             }

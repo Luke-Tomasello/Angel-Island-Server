@@ -44,6 +44,8 @@
 
 /* Patches001_100/PatchLibrary.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/4/26, Adam (PatchV92)
  *      Handle missing custom regions or region names during the cemetery light update.
  *  11/27/26, Adam (Spawner definitions)
@@ -8719,8 +8721,8 @@ namespace Patches001_100
             catch (Exception e)
             {
                 LogHelper.LogException(e);
-                System.Console.WriteLine("Seasonal champ ResetChamps code: " + e.Message);
-                System.Console.WriteLine(e.StackTrace);
+                Utility.Monitor.WriteLine("Seasonal champ ResetChamps code: " + e.Message);
+                Utility.Monitor.WriteLine(e.StackTrace);
             }
         }
         #endregion PatchV60

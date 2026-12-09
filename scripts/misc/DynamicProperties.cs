@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/DynamicProperties.cs
  * ChangeLog:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	06/18/07 Taran Kain
  *		Added some Uses, fixed FindUse to support derived Properties
  *  1/26/07 Adam
@@ -208,8 +210,8 @@ namespace Server.Items
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("Caught non-fatal exception in class TimedSet : Property: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("Caught non-fatal exception in class TimedSet : Property: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                 }
                 finally
                 {   // final cleanup.

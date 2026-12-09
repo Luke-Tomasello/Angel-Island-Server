@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/Township/TownshipSettings.cs
  * CHANGELOG:
+ * 12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  * 4/29/22, Yoar
  *      Added HouseClearance: Clearance requirement to any house (guilded or not).
  * 2/18/22, Yoar
@@ -100,7 +102,7 @@ namespace Server.Township
         {
             try
             {
-                Console.WriteLine("TownshipSettings Saving...");
+                Utility.Monitor.WriteLine("TownshipSettings Saving...");
 
                 string saveDirectory = Path.Combine(Core.SavesDirectory, Core.Server);
 
@@ -242,7 +244,7 @@ namespace Server.Township
         {
             try
             {
-                Console.WriteLine("TownshipSettings Loading...");
+                Utility.Monitor.WriteLine("TownshipSettings Loading...");
 
                 string filePath = Path.Combine(
                     Core.SavesDirectory,

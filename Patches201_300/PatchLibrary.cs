@@ -44,6 +44,8 @@
 
 /* Patches201_300/PatchLibrary.cs
  * ChangeLog
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  12/8/26, Adam (PatchV292)
  *      Name the four Quiet Room music boxes muse1 through muse4 and the concert room box alexa.
  *  12/7/26, Adam (PatchV289)
@@ -929,7 +931,7 @@ namespace Patches201_300
                     }
                 }
 
-                Console.WriteLine($"Repaired {patched} custom region controllers.");
+                Utility.Monitor.WriteLine($"Repaired {patched} custom region controllers.");
 
                 if (territoriesConfigured)
                 {
@@ -980,11 +982,11 @@ namespace Patches201_300
                         engine.Running = false;
                         engine.ClearMonsters = true;
                         patched++;
-                        Console.WriteLine($"Disabled champion spawn with serial 0x{serial:X}");
+                        Utility.Monitor.WriteLine($"Disabled champion spawn with serial 0x{serial:X}");
                     }
                     else
                     {
-                        Console.WriteLine($"Warning: Could not find ChampEngine with serial 0x{serial:X}");
+                        Utility.Monitor.WriteLine($"Warning: Could not find ChampEngine with serial 0x{serial:X}");
                     }
                 }
 
@@ -1293,7 +1295,7 @@ namespace Patches201_300
                             if (item is SmallForgeAddon && item.Location == loc && !item.Deleted)
                             {
                                 string logMsg = $"[Cleanup] Deleted illegal SmallForgeAddon at {loc} on {map.Name}";
-                                Console.WriteLine(logMsg);
+                                Utility.Monitor.WriteLine(logMsg);
 
                                 item.Delete();
                                 patched++;
@@ -1304,7 +1306,7 @@ namespace Patches201_300
                 }
 
                 string summary = $"Removed {patched} illegal SmallForgeAddons.";
-                Console.WriteLine(summary);
+                Utility.Monitor.WriteLine(summary);
 
                 #endregion Cleanup abandoned small forges across all shards
 
@@ -1319,7 +1321,7 @@ namespace Patches201_300
                     if (item is Spawner && item.Location == from && !item.Deleted)
                     {
                         string logMsg = $"[Cleanup] Moving spawner at {from} to {to}";
-                        Console.WriteLine(logMsg);
+                        Utility.Monitor.WriteLine(logMsg);
                         (item as Spawner).ScheduleRespawn = true;
                         item.MoveToWorld(to, Map.Felucca);
                         patched++;
@@ -1367,7 +1369,7 @@ namespace Patches201_300
                 {
                     skillTP.Running = false;
                     patched++;
-                    Console.WriteLine($"[Patch V160] Disabled SkillTeleporter at {skillTP.Location}");
+                    Utility.Monitor.WriteLine($"[Patch V160] Disabled SkillTeleporter at {skillTP.Location}");
                 }
 
                 // Create new temporary Teleporter at exact location
@@ -1384,13 +1386,13 @@ namespace Patches201_300
                 }
                 else
                 {
-                    Console.WriteLine("[Patch V160] Warning: SkillTeleporter not found at target location!");
+                    Utility.Monitor.WriteLine("[Patch V160] Warning: SkillTeleporter not found at target location!");
                 }
 
                 newTP.MoveToWorld(loc, map);
                 patched++;
 
-                Console.WriteLine($"[Patch V160] Added temporary Teleporter at {loc}");
+                Utility.Monitor.WriteLine($"[Patch V160] Added temporary Teleporter at {loc}");
 
                 #endregion End Implementation
 
@@ -1431,7 +1433,7 @@ namespace Patches201_300
                 {
                     skillTP.Running = true;
                     patched++;
-                    Console.WriteLine($"[Patch V161] Restored SkillTeleporter at {skillTP.Location}");
+                    Utility.Monitor.WriteLine($"[Patch V161] Restored SkillTeleporter at {skillTP.Location}");
                 }
 
                 // Delete the temporary Teleporter
@@ -1441,7 +1443,7 @@ namespace Patches201_300
                     {
                         tp.Delete();
                         patched++;
-                        Console.WriteLine($"[Patch V161] Removed temporary Teleporter at {loc}");
+                        Utility.Monitor.WriteLine($"[Patch V161] Removed temporary Teleporter at {loc}");
                         break;
                     }
                 }
@@ -1622,7 +1624,7 @@ namespace Patches201_300
 
                 #region Add Jhelom and Wind dungeon as conquerable districts
 
-                Console.WriteLine("Adding districts...");
+                Utility.Monitor.WriteLine("Adding districts...");
 
                 // Jhelom - force guarded
                 var jhelomRegion = Region.Regions.OfType<StaticRegion>()
@@ -1635,25 +1637,25 @@ namespace Patches201_300
 
                     if (TerritorySystem.AddDistrict("Jhelom", Map.Felucca, out reason))
                     {
-                        Console.WriteLine("✓ Jhelom district added successfully (guarded).");
+                        Utility.Monitor.WriteLine("✓ Jhelom district added successfully (guarded).");
                         patched++;
                     }
                     else
-                        Console.WriteLine($"✗ Failed to add Jhelom: {reason}");
+                        Utility.Monitor.WriteLine($"✗ Failed to add Jhelom: {reason}");
                 }
                 else
                 {
-                    Console.WriteLine("✗ Jhelom region not found.");
+                    Utility.Monitor.WriteLine("✗ Jhelom region not found.");
                 }
 
                 // Wind Dungeon (no guards)
                 if (TerritorySystem.AddDistrict("Wind Dungeon", Map.Felucca, out reason))
                 {
-                    Console.WriteLine("✓ Wind Dungeon district added successfully.");
+                    Utility.Monitor.WriteLine("✓ Wind Dungeon district added successfully.");
                     patched++;
                 }
                 else
-                    Console.WriteLine($"✗ Failed to add Wind Dungeon: {reason}");
+                    Utility.Monitor.WriteLine($"✗ Failed to add Wind Dungeon: {reason}");
 
                 #endregion Add Jhelom and Wind dungeon as conquerable districts
 
@@ -1720,18 +1722,18 @@ namespace Patches201_300
                 #endregion Clear player aggrression against orcs
 
                 #region Add Ocllo and Magincia as conquerable districts
-                Console.WriteLine("Adding districts...");
+                Utility.Monitor.WriteLine("Adding districts...");
 
                 string reason;
 
                 // Ocllo (no guards)
                 if (TerritorySystem.AddDistrict("Ocllo", Map.Felucca, out reason))
                 {
-                    Console.WriteLine("✓ Ocllo district added successfully.");
+                    Utility.Monitor.WriteLine("✓ Ocllo district added successfully.");
                     patched++;
                 }
                 else
-                    Console.WriteLine($"✗ Failed to add Ocllo: {reason}");
+                    Utility.Monitor.WriteLine($"✗ Failed to add Ocllo: {reason}");
 
                 // Magincia - force guarded
                 var maginciaRegion = Region.Regions.OfType<StaticRegion>()
@@ -1743,18 +1745,18 @@ namespace Patches201_300
 
                     if (TerritorySystem.AddDistrict("Magincia", Map.Felucca, out reason))
                     {
-                        Console.WriteLine("✓ Magincia district added successfully (guarded).");
+                        Utility.Monitor.WriteLine("✓ Magincia district added successfully (guarded).");
                         patched++;
                     }
                     else
-                        Console.WriteLine($"✗ Failed to add Magincia: {reason}");
+                        Utility.Monitor.WriteLine($"✗ Failed to add Magincia: {reason}");
                 }
                 else
                 {
-                    Console.WriteLine("✗ Magincia region not found.");
+                    Utility.Monitor.WriteLine("✗ Magincia region not found.");
                 }
 
-                Console.WriteLine($"Added {patched} districts.");
+                Utility.Monitor.WriteLine($"Added {patched} districts.");
                 #endregion
 
                 #endregion End Implementation
@@ -1941,7 +1943,7 @@ namespace Patches201_300
                         spawner.RemoveObjects();
                         spawner.Running = false;
                         patched++;
-                        Console.WriteLine($"Disabled prison spawner: {spawner.Serial:X8}");
+                        Utility.Monitor.WriteLine($"Disabled prison spawner: {spawner.Serial:X8}");
                     }
                 }
                 #endregion Disable some prison spawn
@@ -2708,7 +2710,7 @@ namespace Patches201_300
 
                 if (xmlRoot == null)
                 {
-                    Console.WriteLine("[PatchV244] StaticRegions root not found.");
+                    Utility.Monitor.WriteLine("[PatchV244] StaticRegions root not found.");
                     return patched;
                 }
 
@@ -2744,7 +2746,7 @@ namespace Patches201_300
 
                         patched++;
 
-                        Console.WriteLine(
+                        Utility.Monitor.WriteLineFormat(
                             "[PatchV244] Restored guardedness: {0} | {1} -> {2}",
                             liveRegion.Map,
                             liveRegion.Name,
@@ -4399,14 +4401,14 @@ namespace Patches201_300
             if (item.GetType() != type || item.Created.Ticks != createdTicks || item.Map != Map.Felucca ||
                 item.Location != location || item.Parent != null || item.IsIntMapStorage)
             {
-                Console.WriteLine($"PatchV282 skipped {serial}. It differs from the reviewed Felucca placement.");
+                Utility.Monitor.WriteLine($"PatchV282 skipped {serial}. It differs from the reviewed Felucca placement.");
                 return 0;
             }
 
             if (World.Items.Values.OfType<FreezeDryPackage.Receipt>()
                 .Any(receipt => !receipt.Deleted && receipt.Members.Contains(item)))
             {
-                Console.WriteLine($"PatchV282 skipped {serial}. A FreezeDry receipt manages this item.");
+                Utility.Monitor.WriteLine($"PatchV282 skipped {serial}. A FreezeDry receipt manages this item.");
                 return 0;
             }
 
@@ -4414,7 +4416,7 @@ namespace Patches201_300
             if (!item.Deleted)
                 throw new InvalidOperationException($"PatchV282 could not delete {serial}.");
 
-            Console.WriteLine($"PatchV282 removed {type.Name} {serial} at {location} on Felucca.");
+            Utility.Monitor.WriteLine($"PatchV282 removed {type.Name} {serial} at {location} on Felucca.");
             return 1;
         }
         #endregion PatchV282
@@ -4488,7 +4490,7 @@ namespace Patches201_300
                     {
                         c.Name = want;
                         changed++;
-                        Console.WriteLine($"PatchV285 set the {addon.Map} addon sign to \"{want}\".");
+                        Utility.Monitor.WriteLine($"PatchV285 set the {addon.Map} addon sign to \"{want}\".");
                     }
                 }
             }
@@ -4533,7 +4535,7 @@ namespace Patches201_300
                         throw new InvalidOperationException($"PatchV285 could not delete {serial}.");
 
                     changed++;
-                    Console.WriteLine($"PatchV285 removed flattened static {serial} (0x{id:X}) at {loc} on {map}.");
+                    Utility.Monitor.WriteLine($"PatchV285 removed flattened static {serial} (0x{id:X}) at {loc} on {map}.");
                 }
             }
 

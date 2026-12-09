@@ -21,6 +21,8 @@
 
 /* Scripts/Misc/Notoriety.cs
  * ChangeLog
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  7/29/2026, Adam
  *      Refactored MobileNotoriety() into an ordered rule pipeline using
  *      focused Try...Notoriety() helpers while preserving behavior.
@@ -125,10 +127,10 @@ namespace Server.Misc
             if (source == null || target == null)
             {
                 if (source == null)
-                    Console.WriteLine("(source == null) in Notoriety::MobileNotoriety");
+                    Utility.Monitor.WriteLine("(source == null) in Notoriety::MobileNotoriety");
 
                 if (target == null)
-                    Console.WriteLine("(target == null) in Notoriety::MobileNotoriety");
+                    Utility.Monitor.WriteLine("(target == null) in Notoriety::MobileNotoriety");
 
                 return Notoriety.Innocent;
             }

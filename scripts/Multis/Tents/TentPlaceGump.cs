@@ -21,6 +21,8 @@
 
 /* Scripts/Multis/Tent/TentPlaceGump.cs
  * ChangeLog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	9/02/06, weaver
  *		Added bool to indicate whether or not the tent has been placed.
  *	8/02/06, weaver
@@ -109,7 +111,7 @@ namespace Server.Gumps
                 }
                 else
                 {
-                    Console.WriteLine("Invalid type detected");
+                    Utility.Monitor.WriteLine("Invalid type detected");
                     return;
                 }
 

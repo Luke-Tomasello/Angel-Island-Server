@@ -17,6 +17,9 @@
 
 /* Server/Diagnostics/Herald.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Admin events)
+ *      Define staff event tags and repeat policies. Queue only published categories.
+ *      Route console output through Utility.Monitor.
  *  11/11/2026, Adam
  *      First version. One place that hears "something worth telling" and decides who is told. Code says what
  *      happened (Interest) and who may hear it (Audience); subscribers (staff alerts now, Discord next) say whether
@@ -51,6 +54,8 @@ namespace Server.Diagnostics
         Test,           // [herald test
         Death,          // "Word reaches the realm: ..." (OnDeathDoppelganger)
         Music,          // a song approved (AngelIslandAimsHost.OnTrackApproved)
+        Connection,     // a completed player login or disconnect
+        Command,        // a completed staff item action
     }
 
     // who may hear it
@@ -87,13 +92,22 @@ namespace Server.Diagnostics
 
     public static class Herald
     {
+        internal sealed record AdminEventDefinition(AdminEvent Category, Interest Interest, string Tag, bool MergeRepeats);
+
+        internal static IReadOnlyList<AdminEventDefinition> AdminEvents { get; } = new AdminEventDefinition[]
+        {
+            new(AdminEvent.Connections, Interest.Connection, "Connection", MergeRepeats: false),
+            new(AdminEvent.Commands, Interest.Command, "Command", MergeRepeats: false),
+            new(AdminEvent.Exception, Interest.Exception, "Exception", MergeRepeats: true),
+        };
+
         public static readonly TimeSpan FloodWindow = TimeSpan.FromMinutes(1);
         private const int MaxQueued = 1000;                 // nobody pumping: drop rather than grow forever
 
         private static readonly ConcurrentQueue<HeraldEvent> s_Queue = new();
         private static readonly List<IHeraldSubscriber> s_Subscribers = new();
         private static readonly object s_FloodLock = new();
-        private static readonly Dictionary<string, FloodEntry> s_Flood = new();
+        private static readonly Dictionary<(Interest, Audience, string), FloodEntry> s_Flood = new();
 
         private sealed class FloodEntry
         {
@@ -113,24 +127,46 @@ namespace Server.Diagnostics
             }
         }
 
-        // safe from any thread; never throws
+        // A local console category is absent from the delivery table.
+        internal static void Publish(AdminEvent category, string text, object? data = null)
+        {
+            foreach (AdminEventDefinition definition in AdminEvents)
+            {
+                if (definition.Category == category)
+                {
+                    Publish(definition.Interest, Audience.Staff, text, data, definition.MergeRepeats);
+                    return;
+                }
+            }
+        }
+
+        // Safe to call from any thread.
         public static void Publish(Interest interest, Audience audience, string text, object? data = null)
+        {
+            Publish(interest, audience, text, data, mergeRepeats: true);
+        }
+
+        private static void Publish(Interest interest, Audience audience, string text, object? data, bool mergeRepeats)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(text))
                     return;
 
-                string key = interest + "|" + FirstLine(text);
-                DateTime now = DateTime.UtcNow;
-                lock (s_FloodLock)
+                if (mergeRepeats)
                 {
-                    if (s_Flood.TryGetValue(key, out FloodEntry? entry) && now < entry.WindowEnds)
+                    string firstLine = FirstLine(text);
+                    var key = (interest, audience, firstLine);
+                    DateTime now = DateTime.UtcNow;
+                    lock (s_FloodLock)
                     {
-                        entry.Repeats++;
-                        return;
+                        if (s_Flood.TryGetValue(key, out FloodEntry? entry) && now < entry.WindowEnds)
+                        {
+                            entry.Repeats++;
+                            return;
+                        }
+                        s_Flood[key] = new FloodEntry { WindowEnds = now + FloodWindow, Interest = interest, Audience = audience, Text = firstLine };
                     }
-                    s_Flood[key] = new FloodEntry { WindowEnds = now + FloodWindow, Interest = interest, Audience = audience, Text = FirstLine(text) };
                 }
 
                 Enqueue(new HeraldEvent(interest, audience, text, data));
@@ -148,8 +184,8 @@ namespace Server.Diagnostics
             List<HeraldEvent>? summaries = null;
             lock (s_FloodLock)
             {
-                List<string>? expired = null;
-                foreach (KeyValuePair<string, FloodEntry> kv in s_Flood)
+                List<(Interest, Audience, string)>? expired = null;
+                foreach (var kv in s_Flood)
                 {
                     if (now < kv.Value.WindowEnds)
                         continue;
@@ -159,7 +195,7 @@ namespace Server.Diagnostics
                             string.Format("{0} (repeated {1} more time{2} in the last minute)", kv.Value.Text, kv.Value.Repeats, kv.Value.Repeats == 1 ? "" : "s"), null));
                 }
                 if (expired != null)
-                    foreach (string key in expired)
+                    foreach (var key in expired)
                         s_Flood.Remove(key);
             }
             if (summaries != null)
@@ -181,13 +217,13 @@ namespace Server.Diagnostics
                     catch (Exception ex)
                     {
                         // not LogException: that would publish again
-                        Console.WriteLine("Herald: {0} failed: {1}", s.GetType().Name, ex.Message);
+                        Utility.Monitor.WriteLineFormat("Herald: {0} failed: {1}", s.GetType().Name, ex.Message);
                     }
                 }
             }
         }
 
-        // one line for an exception: "Exception: NullReferenceException: <message> at <first frame>"
+        // A one-line exception summary for interested staff.
         public static string Describe(Exception ex, string? context = null)
         {
             string frame = FirstLine(ex.StackTrace ?? "").Trim();
@@ -202,7 +238,7 @@ namespace Server.Diagnostics
                 string file = System.IO.Path.GetFileName(frame.Substring(at + 4, line - at - 4));
                 frame = string.Format("{0} ({1}:{2})", frame.Substring(0, at), file, frame.Substring(line + 6));
             }
-            string text = string.Format("Exception: {0}{1}: {2}{3}",
+            string text = string.Format("{0}{1}: {2}{3}",
                 string.IsNullOrWhiteSpace(context) ? "" : FirstLine(context!).Trim() + ": ",
                 ex.GetType().Name, FirstLine(ex.Message), frame.Length > 0 ? " at " + frame : "");
             return text.Length > 300 ? text.Substring(0, 297) + "..." : text;

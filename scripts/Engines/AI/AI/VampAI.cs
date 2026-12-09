@@ -21,6 +21,8 @@
 
 /* Scripts/Engines/AI/AI/VampAI.cs
  * ChangeLog:
+ *  12/9/2026, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/14/2023, Adam (Major rewrite)
  *      See update comments in Scripts/Mobiles/Monsters/Humanoid/Melee/Vampire.cs
  *	7/19/10, adam
@@ -362,9 +364,9 @@ namespace Server.Mobiles
                 catch (Exception exc)
                 {
                     LogHelper.LogException(exc);
-                    System.Console.WriteLine("catch I: Send to Zen please: ");
-                    System.Console.WriteLine("Exception caught in Vampire.OnCombat: " + exc.Message);
-                    System.Console.WriteLine(exc.StackTrace);
+                    Utility.Monitor.WriteLine("catch I: Send to Zen please: ");
+                    Utility.Monitor.WriteLine("Exception caught in Vampire.OnCombat: " + exc.Message);
+                    Utility.Monitor.WriteLine(exc.StackTrace);
                     return false;
                 }
 
@@ -497,9 +499,9 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("catch II: Send to Zen please: ");
-                System.Console.WriteLine("Exception caught in Vampire.OnCombat: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("catch II: Send to Zen please: ");
+                Utility.Monitor.WriteLine("Exception caught in Vampire.OnCombat: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
                 return false;
             }
         }
@@ -661,9 +663,9 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Send to Zen please: ");
-                System.Console.WriteLine("Exception caught in Vampire.CheckLand: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Send to Zen please: ");
+                Utility.Monitor.WriteLine("Exception caught in Vampire.CheckLand: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
             return false;
         }
@@ -855,9 +857,9 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Send to Zen please: ");
-                System.Console.WriteLine("Exception caught in Vampire.OnFailedMove: " + exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Send to Zen please: ");
+                Utility.Monitor.WriteLine("Exception caught in Vampire.OnFailedMove: " + exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
         }
 

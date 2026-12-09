@@ -21,6 +21,8 @@
 
 /* Scripts/Mobiles/Townfolk/FightBroker.cs
  * CHANGELOG:
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *  2010.06.10 - Pix
  *      Changed timeout to 10 seconds.
  *  2010.06.09 - Pix
@@ -226,8 +228,8 @@ namespace Server.Mobiles
             catch (Exception ex)
             {
                 LogHelper.LogException(ex);
-                System.Console.WriteLine("Caught exception in [fightbroker command: " + ex.Message);
-                System.Console.WriteLine(ex.StackTrace);
+                Utility.Monitor.WriteLine("Caught exception in [fightbroker command: " + ex.Message);
+                Utility.Monitor.WriteLine(ex.StackTrace);
             }
         }
 
@@ -606,9 +608,9 @@ namespace Server.Mobiles
             catch (Exception exc)
             {
                 LogHelper.LogException(exc);
-                System.Console.WriteLine("Error in FightBroker.OnSpeech():");
-                System.Console.WriteLine(exc.Message);
-                System.Console.WriteLine(exc.StackTrace);
+                Utility.Monitor.WriteLine("Error in FightBroker.OnSpeech():");
+                Utility.Monitor.WriteLine(exc.Message);
+                Utility.Monitor.WriteLine(exc.StackTrace);
             }
 
             base.OnSpeech(e);

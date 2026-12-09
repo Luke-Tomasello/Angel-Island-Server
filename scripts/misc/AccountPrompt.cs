@@ -21,6 +21,8 @@
 
 /* Scripts\Misc\AccountPrompt.cs
  * CHANGELOG:
+ *  12/9/26, Adam (Console output)
+ *      Route console output through Utility.Monitor.
  *  11/8/26, Adam (login server owner)
  *      The login server prompts too: a login server with no accounts asks for its owner account at startup, like any
  *      shard (it was skipped). This replaces the owner-IP rule in CharacterCreation: the login server keeps its accounts
@@ -47,15 +49,15 @@ namespace Server.Misc
             {
                 if (Accounts.Table.Count == 0 && !Core.Service)
                 {
-                    Console.WriteLine("This server has no accounts.");
-                    Console.WriteLine("Do you want to create an administrator account now? (y/n)");
+                    Utility.Monitor.WriteLine("This server has no accounts.");
+                    Utility.Monitor.WriteLine("Do you want to create an administrator account now? (y/n)");
 
                     if (Console.ReadLine().StartsWith("y"))
                     {
-                        Console.Write("Username: ");
+                        Utility.Monitor.Write("Username: ");
                         string? username = Console.ReadLine();
 
-                        Console.Write("Password: ");
+                        Utility.Monitor.Write("Password: ");
                         string? password = Console.ReadLine();
 
                         Account? a = Accounts.AddAccount(username, password);
@@ -64,15 +66,15 @@ namespace Server.Misc
                         //a.AccessLevel = AccessLevel.Administrator;
                         a.AccessLevelInternal = AccessLevel.Owner;
                         if (a.AccessLevel == AccessLevel.Owner)
-                            Console.WriteLine("Owner account created, continuing");
+                            Utility.Monitor.WriteLine("Owner account created, continuing");
                         else
-                            Console.WriteLine("Administrator account created, continuing");
+                            Utility.Monitor.WriteLine("Administrator account created, continuing");
                         if (Core.UseLoginDB)
-                            Console.WriteLine("(An account already in the login database keeps that database's password.)");
+                            Utility.Monitor.WriteLine("(An account already in the login database keeps that database's password.)");
                     }
                     else
                     {
-                        Console.WriteLine("Account not created.");
+                        Utility.Monitor.WriteLine("Account not created.");
                     }
                 }
             }

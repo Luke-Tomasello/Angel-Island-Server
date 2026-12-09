@@ -21,6 +21,8 @@
 
 /* scripts\Commands\AccessLevel\EventManager.cs
  * Changelog
+ *	12/9/26, Adam (Console output)
+ *		Route console output through Utility.Monitor.
  *	10/16/22, Adam
  *		Initial creation.
  *		1. Allow Seers+ to add (Event)teleporters, spawners, and Sungates to a named event
@@ -386,7 +388,7 @@ namespace Server.Commands
             if (!File.Exists("Saves/EventManager.bin"))
                 return;
 
-            Console.WriteLine("EventManager Loading...");
+            Utility.Monitor.WriteLine("EventManager Loading...");
             try
             {
                 BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new FileStream("Saves/EventManager.bin", FileMode.Open, FileAccess.Read)));
@@ -422,7 +424,7 @@ namespace Server.Commands
         }
         public static void Save(WorldSaveEventArgs e)
         {
-            Console.WriteLine("EventManager Saving...");
+            Utility.Monitor.WriteLine("EventManager Saving...");
             try
             {
                 BinaryFileWriter writer = new BinaryFileWriter("Saves/EventManager.bin", true);
@@ -447,8 +449,8 @@ namespace Server.Commands
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error writing EventManager.bin");
-                Console.WriteLine(ex.ToString());
+                Utility.Monitor.WriteLine("Error writing EventManager.bin");
+                Utility.Monitor.WriteLine(ex.ToString());
             }
         }
         #endregion IO 
